@@ -1,10 +1,9 @@
 // Connects the page to the game compiled from Rust. `web/src/lib.rs` is the
 // other side of this interface, so change the two together.
 
-const SIZE = 4;
 const SLIDE_MS = 200; // Keep in step with --slide-ms in style.css.
 const SWIPE_MIN_PX = 24;
-const BEST_KEY = "stardust-best";
+const BEST_KEY = "stardust-best"; // The first mode's. Other modes add their id.
 const GAME_KEY = "stardust-game";
 const THEME_KEY = "stardust-theme";
 const COLORS_KEY = "stardust-colors"; // Also read by the script in index.html's head.
@@ -18,7 +17,9 @@ const COLOR_SCHEMES = [
   { id: "mocha", name: "Catppuccin Mocha" },
   { id: "latte", name: "Catppuccin Latte" },
 ];
-const GAME_VERSION = 2; // Version 1 saves have no move count and still load.
+// Version 2 added the move count, and version 3 the mode and blocked cells.
+// Older saves still load, as games on the first mode.
+const GAME_VERSION = 3;
 const DIRECTIONS = {
   ArrowUp: 0, ArrowDown: 1, ArrowLeft: 2, ArrowRight: 3,
   w: 0, W: 0, i: 0, I: 0,
@@ -42,6 +43,7 @@ const lightDevice = matchMedia("(prefers-color-scheme: light)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 let game;
+let modes = [];
 let themes = [];
 let currentTheme = 0;
 let settleTimer = null;
@@ -52,9 +54,12 @@ let swipeEnded = false; // The last touch was a swipe, so the click that follows
 let highestTier = 0; // The highest rank on the board, 0 before the game starts.
 let chosenTier = null; // A tier index the player picked to read about, or null to follow the highest.
 
-function loadBest() {
+// Each mode keeps its own best score. The first mode's key predates modes.
+const bestKey = (mode) => (mode === 0 ? BEST_KEY : `${BEST_KEY}-${modes[mode].id}`);
+
+function loadBest(mode) {
   try {
-    return Number.parseInt(localStorage.getItem(BEST_KEY), 10) || 0;
+    return Number.parseInt(localStorage.getItem(bestKey(mode)), 10) || 0;
   } catch {
     return 0; // Storage can be blocked; the game still works without it.
   }
@@ -62,23 +67,28 @@ function loadBest() {
 
 function saveBest(best) {
   try {
-    localStorage.setItem(BEST_KEY, String(best));
+    localStorage.setItem(bestKey(game.stardust_mode()), String(best));
   } catch {
     // A lost best score should never interrupt the game.
   }
 }
 
+// Every cell of the current board, row by row.
+function boardCells() {
+  const size = game.stardust_size();
+  return Array.from({ length: size * size }, (_, i) => [Math.floor(i / size), i % size]);
+}
+
 function saveGame() {
   try {
-    const cells = [];
-    for (let r = 0; r < SIZE; r += 1) {
-      for (let c = 0; c < SIZE; c += 1) cells.push(game.stardust_cell(r, c));
-    }
+    const cells = boardCells();
     localStorage.setItem(
       GAME_KEY,
       JSON.stringify({
         v: GAME_VERSION,
-        board: cells,
+        mode: modes[game.stardust_mode()].id,
+        board: cells.map(([r, c]) => game.stardust_cell(r, c)),
+        blocked: cells.flatMap(([r, c], index) => (game.stardust_blocked(r, c) ? [index] : [])),
         score: game.stardust_score(),
         won: game.stardust_won() === 1,
         continued: game.stardust_continued() === 1,
@@ -95,14 +105,24 @@ function saveGame() {
 function restoreGame() {
   try {
     const saved = JSON.parse(localStorage.getItem(GAME_KEY));
-    if (!saved || (saved.v !== 1 && saved.v !== GAME_VERSION)) return false;
+    if (!saved || ![1, 2, GAME_VERSION].includes(saved.v)) return false;
     const { board: cells, score, won, continued } = saved;
-    if (!Array.isArray(cells) || cells.length !== SIZE * SIZE) return false;
+    const mode = saved.v < 3 ? 0 : modes.findIndex((m) => m.id === saved.mode);
+    const blocked = saved.v < 3 ? [] : saved.blocked;
+    if (mode < 0 || !Array.isArray(blocked)) return false;
+    const { size } = modes[mode];
+    if (!Array.isArray(cells) || cells.length !== size * size) return false;
     if (!cells.every((rank) => Number.isInteger(rank) && rank >= 0)) return false;
+    if (!blocked.every((index) => Number.isInteger(index) && index >= 0)) return false;
     if (!Number.isInteger(score) || score < 0 || score > 0xffffffff) return false;
     if (typeof won !== "boolean" || typeof continued !== "boolean") return false;
+    // Restoring loads onto the current mode, which must be the saved one.
+    if (game.stardust_set_mode(mode, loadBest(mode)) !== 1) return false;
     game.stardust_restore_begin();
-    cells.forEach((rank, index) => game.stardust_restore_cell(index, rank));
+    cells.forEach((rank, index) => {
+      if (blocked.includes(index)) game.stardust_restore_block(index);
+      else game.stardust_restore_cell(index, rank);
+    });
     // Version 1 didn't count moves. A game with a score had moves; one without
     // is treated as untouched.
     let moves;
@@ -136,9 +156,27 @@ function saveTheme() {
   }
 }
 
+function readText(memory, ptr, len) {
+  return new TextDecoder().decode(new Uint8Array(memory.buffer, ptr, len));
+}
+
+function readModes(memory) {
+  const text = (ptr, len) => readText(memory, ptr, len);
+  return Array.from({ length: game.stardust_mode_count() }, (_, mode) => {
+    const rules = game.stardust_mode_rules(mode);
+    return {
+      id: text(game.stardust_mode_id_ptr(mode), game.stardust_mode_id_len(mode)),
+      name: text(game.stardust_mode_name_ptr(mode), game.stardust_mode_name_len(mode)),
+      size: rules & 255,
+      blocked: (rules >> 8) & 255,
+      spawns: (rules >> 16) & 255,
+      topRank: (rules >> 24) & 255,
+    };
+  });
+}
+
 function readThemes(memory) {
-  const decoder = new TextDecoder();
-  const text = (ptr, len) => decoder.decode(new Uint8Array(memory.buffer, ptr, len));
+  const text = (ptr, len) => readText(memory, ptr, len);
   return Array.from({ length: game.stardust_theme_count() }, (_, theme) => ({
     id: text(game.stardust_theme_id_ptr(theme), game.stardust_theme_id_len(theme)),
     name: text(game.stardust_theme_name_ptr(theme), game.stardust_theme_name_len(theme)),
@@ -217,18 +255,27 @@ function cellKey(packed) {
   return `${packed & 15},${(packed >> 4) & 15}`;
 }
 
-// Draws the board at rest, with merge and spawn fades from the move that just ended.
+// Draws the empty cells behind the tiles, with blocked ones shaded. The
+// board's size can change between games, so tiles size themselves from --size.
+function renderCells() {
+  board.style.setProperty("--size", game.stardust_size());
+  document.querySelector(".cells").replaceChildren(
+    ...boardCells().map(([r, c]) => {
+      const cell = document.createElement("div");
+      if (game.stardust_blocked(r, c)) cell.className = "blocked";
+      return cell;
+    }),
+  );
+}
+
+// Draws the board at rest, with spawn fades from the move that just ended.
 function renderTiles(effects) {
   const tiles = [];
-  for (let r = 0; r < SIZE; r += 1) {
-    for (let c = 0; c < SIZE; c += 1) {
-      const rank = game.stardust_cell(r, c);
-      if (rank) {
-        const key = `${r},${c}`;
-        let effect = null;
-        if (effects?.spawned === key) effect = "spawn";
-        tiles.push(createTile(rank, r, c, effect));
-      }
+  for (const [r, c] of boardCells()) {
+    const rank = game.stardust_cell(r, c);
+    if (rank) {
+      const effect = effects?.spawned.has(`${r},${c}`) ? "spawn" : null;
+      tiles.push(createTile(rank, r, c, effect));
     }
   }
   tilesLayer.replaceChildren(...tiles);
@@ -239,11 +286,7 @@ function renderStats() {
   byId("best").textContent = game.stardust_best();
 
   let highest = 0;
-  for (let r = 0; r < SIZE; r += 1) {
-    for (let c = 0; c < SIZE; c += 1) {
-      highest = Math.max(highest, game.stardust_cell(r, c));
-    }
-  }
+  for (const [r, c] of boardCells()) highest = Math.max(highest, game.stardust_cell(r, c));
   tierButtons().forEach((button, index) => {
     button.classList.toggle("reached", index < highest);
     button.classList.toggle("highest", index + 1 === highest);
@@ -472,8 +515,9 @@ function move(direction) {
     if (tile) placeTile(tile, (slide >> 8) & 15, (slide >> 12) & 15);
   }
 
-  const spawned = game.stardust_spawned();
-  pendingEffects = { spawned: spawned < 0 ? null : cellKey(spawned) };
+  const spawned = new Set();
+  for (let i = 0; i < game.stardust_spawn_count(); i += 1) spawned.add(cellKey(game.stardust_spawned(i)));
+  pendingEffects = { spawned };
 
   byId("score").textContent = game.stardust_score();
   byId("best").textContent = game.stardust_best();
@@ -489,6 +533,7 @@ function newGame() {
   pendingEffects = null;
   game.stardust_new_game();
   saveGame();
+  renderCells(); // Blocked cells move to new places.
   settle();
 }
 
@@ -640,8 +685,6 @@ function openColors() {
 }
 
 function buildPage() {
-  const cells = document.querySelector(".cells");
-  cells.append(...Array.from({ length: SIZE * SIZE }, () => document.createElement("div")));
   board.tabIndex = -1;
 
   renderTierList();
@@ -675,13 +718,19 @@ async function start() {
   game = instance.exports;
 
   const [seed] = crypto.getRandomValues(new Uint32Array(1));
-  game.stardust_init(seed, loadBest());
+  game.stardust_init(seed, loadBest(0));
+  modes = readModes(game.memory);
   themes = readThemes(game.memory);
   // Before restoring a game: a game in progress can't change theme, but this isn't a change.
   currentTheme = loadTheme();
   game.stardust_set_theme(currentTheme);
-  if (!restoreGame()) saveGame();
+  if (!restoreGame()) {
+    // A missing or invalid save means a fresh game on the first mode.
+    game.stardust_set_mode(0, loadBest(0));
+    saveGame();
+  }
   buildPage();
+  renderCells();
   settle();
 }
 

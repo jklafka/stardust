@@ -1,7 +1,5 @@
 //! The rules of the game, independent of the terminal.
 
-pub const SIZE: usize = 4;
-
 pub struct Tier {
     pub name: &'static str,
     pub glyph: char,
@@ -382,10 +380,168 @@ pub fn theme_index(id: &str) -> Option<usize> {
     THEMES.iter().position(|theme| theme.id == id)
 }
 
-/// Tile ranks, with 0 for an empty cell.
-pub type Board = [[u8; SIZE]; SIZE];
+/// The widest board any mode uses.
+pub const MAX_SIZE: usize = 6;
+
+/// A way to play: the board's size, how many of its cells are blocked, how
+/// many tiles each move adds, and the rank that wins. Everything else about
+/// the rules is the same on every board.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Mode {
+    /// Stable identifier, used when saving the choice and the best score.
+    pub id: &'static str,
+    pub name: &'static str,
+    /// Cells along each side.
+    pub size: usize,
+    /// Cells that hold no tile and stop slides, placed at random each game.
+    pub blocked: usize,
+    /// Tiles added after each move that changes the board.
+    pub spawns: usize,
+    /// The highest rank, which wins and never merges.
+    pub top_rank: u8,
+}
+
+/// Every mode. The first is the default, and the only one older saves know.
+pub const MODES: [Mode; 1] = [Mode {
+    id: "4x4",
+    name: "4×4",
+    size: 4,
+    blocked: 0,
+    spawns: 1,
+    top_rank: 11,
+}];
+
+/// The index of the mode with this id.
+pub fn mode_index(id: &str) -> Option<usize> {
+    MODES.iter().position(|mode| mode.id == id)
+}
+
 /// (row, column)
 pub type Cell = (usize, usize);
+
+/// Tile ranks, with 0 for an empty cell, on a square grid of up to `MAX_SIZE`
+/// cells a side. Some cells may be blocked: they never hold a tile and tiles
+/// can't slide through them. Index it as `board[row][column]`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Board {
+    size: usize,
+    ranks: [[u8; MAX_SIZE]; MAX_SIZE],
+    blocked: [[bool; MAX_SIZE]; MAX_SIZE],
+}
+
+impl Board {
+    /// An empty board with no blocked cells.
+    ///
+    /// # Panics
+    /// If the size is below 2 or above `MAX_SIZE`.
+    pub fn new(size: usize) -> Self {
+        assert!((2..=MAX_SIZE).contains(&size), "board size {size}");
+        Board {
+            size,
+            ranks: [[0; MAX_SIZE]; MAX_SIZE],
+            blocked: [[false; MAX_SIZE]; MAX_SIZE],
+        }
+    }
+
+    /// A board holding these ranks, with no blocked cells.
+    pub fn from_rows<const N: usize>(rows: [[u8; N]; N]) -> Self {
+        let mut board = Board::new(N);
+        for (r, row) in rows.iter().enumerate() {
+            board[r].copy_from_slice(row);
+        }
+        board
+    }
+
+    pub fn size(&self) -> usize {
+        self.size
+    }
+
+    /// Every cell, row by row, blocked or not.
+    pub fn cells(&self) -> impl Iterator<Item = Cell> + use<> {
+        let size = self.size;
+        (0..size).flat_map(move |r| (0..size).map(move |c| (r, c)))
+    }
+
+    pub fn is_blocked(&self, (r, c): Cell) -> bool {
+        self.blocked[r][c]
+    }
+
+    /// Blocks a cell, removing any tile on it.
+    pub fn block(&mut self, (r, c): Cell) {
+        assert!(r < self.size && c < self.size, "cell ({r}, {c})");
+        self.blocked[r][c] = true;
+        self.ranks[r][c] = 0;
+    }
+
+    pub fn blocked_count(&self) -> usize {
+        self.cells().filter(|&cell| self.is_blocked(cell)).count()
+    }
+
+    /// Cells with no tile that aren't blocked.
+    pub fn empty_cells(&self) -> Vec<Cell> {
+        self.cells()
+            .filter(|&(r, c)| !self.is_blocked((r, c)) && self[r][c] == 0)
+            .collect()
+    }
+
+    /// The same board with every tile removed. Blocked cells stay.
+    pub fn cleared(&self) -> Self {
+        Board {
+            ranks: [[0; MAX_SIZE]; MAX_SIZE],
+            ..*self
+        }
+    }
+
+    /// The highest rank on the board, or 0 if it has no tiles.
+    pub fn highest(&self) -> u8 {
+        self.cells().map(|(r, c)| self[r][c]).max().unwrap_or(0)
+    }
+
+    /// Whether every cell that isn't blocked can be reached from every other
+    /// without crossing a blocked one.
+    pub fn open_cells_connected(&self) -> bool {
+        let open: Vec<Cell> = self.cells().filter(|&c| !self.is_blocked(c)).collect();
+        let Some(&first) = open.first() else {
+            return true;
+        };
+        let mut seen = [[false; MAX_SIZE]; MAX_SIZE];
+        seen[first.0][first.1] = true;
+        let mut stack = vec![first];
+        let mut reached = 1;
+        while let Some((r, c)) = stack.pop() {
+            let neighbors = [
+                (r.wrapping_sub(1), c),
+                (r + 1, c),
+                (r, c.wrapping_sub(1)),
+                (r, c + 1),
+            ];
+            for (nr, nc) in neighbors {
+                if nr < self.size && nc < self.size && !seen[nr][nc] && !self.blocked[nr][nc] {
+                    seen[nr][nc] = true;
+                    reached += 1;
+                    stack.push((nr, nc));
+                }
+            }
+        }
+        reached == open.len()
+    }
+}
+
+impl std::ops::Index<usize> for Board {
+    type Output = [u8];
+
+    fn index(&self, row: usize) -> &[u8] {
+        &self.ranks[..self.size][row][..self.size]
+    }
+}
+
+/// Writing a rank into a blocked cell breaks the board's rules, so only tests
+/// and saved-game loading should write directly.
+impl std::ops::IndexMut<usize> for Board {
+    fn index_mut(&mut self, row: usize) -> &mut [u8] {
+        &mut self.ranks[..self.size][row][..self.size]
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Direction {
@@ -409,7 +565,7 @@ pub struct Slide {
 
 #[derive(Debug)]
 pub struct MoveResult {
-    /// The board after the move, before a new tile spawns.
+    /// The board after the move, before new tiles spawn.
     pub board: Board,
     /// Every tile that was on the board before the move.
     pub slides: Vec<Slide>,
@@ -423,33 +579,41 @@ impl MoveResult {
     }
 }
 
-/// Applies a move. Each tile merges at most once; top-rank tiles never merge.
-pub fn slide(board: &Board, direction: Direction) -> MoveResult {
+/// Applies a move. Each tile merges at most once, tiles of `top_rank` never
+/// merge, and blocked cells stop tiles like the board's edge does.
+pub fn slide(board: &Board, direction: Direction, top_rank: u8) -> MoveResult {
+    let size = board.size();
     let mut result = MoveResult {
-        board: [[0; SIZE]; SIZE],
+        board: board.cleared(),
         slides: Vec::new(),
         merged: Vec::new(),
         gained: 0,
     };
-    for line in 0..SIZE {
-        // Cells ordered from the wall the tiles are moving toward.
+    for line in 0..size {
+        // Cells ordered from the edge the tiles are moving toward.
         let cell_at = |i: usize| match direction {
             Direction::Up => (i, line),
-            Direction::Down => (SIZE - 1 - i, line),
+            Direction::Down => (size - 1 - i, line),
             Direction::Left => (line, i),
-            Direction::Right => (line, SIZE - 1 - i),
+            Direction::Right => (line, size - 1 - i),
         };
         let mut target = 0;
         let mut mergeable = false; // Can the tile just placed still accept a merge?
-        for i in 0..SIZE {
+        for i in 0..size {
             let from = cell_at(i);
+            if board.is_blocked(from) {
+                // Tiles beyond a blocked cell stop against it.
+                target = i + 1;
+                mergeable = false;
+                continue;
+            }
             let rank = board[from.0][from.1];
             if rank == 0 {
                 continue;
             }
-            let previous = (target > 0).then(|| cell_at(target - 1));
+            let previous = mergeable.then(|| cell_at(target - 1));
             let to = match previous {
-                Some(to) if mergeable && rank < MAX_RANK && result.board[to.0][to.1] == rank => {
+                Some(to) if rank < top_rank && result.board[to.0][to.1] == rank => {
                     result.board[to.0][to.1] = rank + 1;
                     result.merged.push(to);
                     result.gained += tile_value(rank + 1);
@@ -470,23 +634,20 @@ pub fn slide(board: &Board, direction: Direction) -> MoveResult {
     result
 }
 
-/// False only when the grid is full and no neighbours can combine.
-pub fn has_moves(board: &Board) -> bool {
-    for r in 0..SIZE {
-        for c in 0..SIZE {
-            let rank = board[r][c];
-            if rank == 0 {
-                return true;
-            }
-            if rank < MAX_RANK
-                && ((c + 1 < SIZE && board[r][c + 1] == rank)
-                    || (r + 1 < SIZE && board[r + 1][c] == rank))
-            {
-                return true;
-            }
+/// False only when every open cell is full and no neighbours can combine.
+pub fn has_moves(board: &Board, top_rank: u8) -> bool {
+    let size = board.size();
+    board.cells().any(|(r, c)| {
+        let rank = board[r][c];
+        if board.is_blocked((r, c)) {
+            return false;
         }
-    }
-    false
+        // Blocked cells hold rank 0, so they never match a tile.
+        rank == 0
+            || (rank < top_rank
+                && ((c + 1 < size && board[r][c + 1] == rank)
+                    || (r + 1 < size && board[r + 1][c] == rank)))
+    })
 }
 
 /// SplitMix64. Tile placement needs variety, not cryptographic strength.
@@ -509,6 +670,7 @@ impl Rng {
 pub struct Game {
     pub board: Board,
     pub score: u32,
+    /// The best score on this game's mode.
     pub best: u32,
     /// The top tile has been made.
     pub won: bool,
@@ -518,34 +680,69 @@ pub struct Game {
     pub moves: u32,
     /// Index into `THEMES`.
     pub theme: usize,
+    mode: &'static Mode,
     rng: Rng,
 }
 
 impl Game {
+    /// A game on the default mode.
     pub fn new(seed: u64, best: u32) -> Self {
+        Self::with_mode(seed, best, &MODES[0])
+    }
+
+    /// A game on any mode. `best` is the best score on that mode.
+    pub fn with_mode(seed: u64, best: u32, mode: &'static Mode) -> Self {
         let mut game = Game {
-            board: [[0; SIZE]; SIZE],
+            board: Board::new(mode.size),
             score: 0,
             best,
             won: false,
             continued: false,
             moves: 0,
             theme: 0,
+            mode,
             rng: Rng(seed),
         };
         game.reset();
         game
     }
 
+    pub fn mode(&self) -> &'static Mode {
+        self.mode
+    }
+
+    /// Switches to another mode and starts a new game on it, with that mode's
+    /// best score. The theme stays.
+    pub fn set_mode(&mut self, mode: &'static Mode, best: u32) {
+        self.mode = mode;
+        self.best = best;
+        self.reset();
+    }
+
     /// Starts a new game, keeping the best score.
     pub fn reset(&mut self) {
-        self.board = [[0; SIZE]; SIZE];
+        self.board = self.blocked_board();
         self.score = 0;
         self.won = false;
         self.continued = false;
         self.moves = 0;
         self.spawn();
         self.spawn();
+    }
+
+    /// An empty board with the mode's blocked cells placed at random, never
+    /// cutting any open cells off from the rest.
+    fn blocked_board(&mut self) -> Board {
+        loop {
+            let mut board = Board::new(self.mode.size);
+            for _ in 0..self.mode.blocked {
+                let open: Vec<Cell> = board.cells().filter(|&c| !board.is_blocked(c)).collect();
+                board.block(open[self.rng.below(open.len())]);
+            }
+            if board.open_cells_connected() {
+                return board;
+            }
+        }
     }
 
     pub fn theme(&self) -> &'static Theme {
@@ -575,15 +772,9 @@ impl Game {
         true
     }
 
+    /// Adds a tile of one of the two lowest ranks to a random empty cell.
     pub fn spawn(&mut self) -> Option<Cell> {
-        let mut empty = Vec::with_capacity(SIZE * SIZE);
-        for r in 0..SIZE {
-            for c in 0..SIZE {
-                if self.board[r][c] == 0 {
-                    empty.push((r, c));
-                }
-            }
-        }
+        let empty = self.board.empty_cells();
         if empty.is_empty() {
             return None;
         }
@@ -593,20 +784,21 @@ impl Game {
     }
 
     pub fn over(&self) -> bool {
-        !has_moves(&self.board)
+        !has_moves(&self.board, self.mode.top_rank)
     }
 
     pub fn highest(&self) -> u8 {
-        self.board.iter().flatten().copied().max().unwrap_or(0)
+        self.board.highest()
     }
 
     pub fn showing_win(&self) -> bool {
         self.won && !self.continued
     }
 
-    /// Returns the move and the spawned cell, or None if nothing could move.
-    pub fn try_move(&mut self, direction: Direction) -> Option<(MoveResult, Option<Cell>)> {
-        let result = slide(&self.board, direction);
+    /// Returns the move and the cells of the tiles it spawned, or None if
+    /// nothing could move.
+    pub fn try_move(&mut self, direction: Direction) -> Option<(MoveResult, Vec<Cell>)> {
+        let result = slide(&self.board, direction, self.mode.top_rank);
         if !result.changed() {
             return None;
         }
@@ -614,10 +806,10 @@ impl Game {
         self.score += result.gained;
         self.moves += 1;
         self.best = self.best.max(self.score);
-        if !self.won && self.highest() == MAX_RANK {
+        if !self.won && self.highest() == self.mode.top_rank {
             self.won = true;
         }
-        let spawned = self.spawn();
+        let spawned = (0..self.mode.spawns).filter_map(|_| self.spawn()).collect();
         Some((result, spawned))
     }
 }
@@ -627,27 +819,62 @@ mod tests {
     use super::Direction::*;
     use super::*;
 
-    const T: u8 = MAX_RANK;
-    const FULL: Board = [[1, 2, 1, 2], [2, 1, 2, 1], [1, 2, 1, 2], [2, 1, 2, 1]];
+    const T: u8 = 11;
+    const FULL: [[u8; 4]; 4] = [[1, 2, 1, 2], [2, 1, 2, 1], [1, 2, 1, 2], [2, 1, 2, 1]];
+
+    /// A bigger board with walls and two spawns, like the modes to come.
+    static WALLED: Mode = Mode {
+        id: "test",
+        name: "Test",
+        size: 6,
+        blocked: 3,
+        spawns: 2,
+        top_rank: 11,
+    };
 
     fn row(line: [u8; 4]) -> Board {
-        [line, [0; 4], [0; 4], [0; 4]]
+        Board::from_rows([line, [0; 4], [0; 4], [0; 4]])
     }
 
     fn slid(line: [u8; 4], direction: Direction) -> [u8; 4] {
-        slide(&row(line), direction).board[0]
+        let board = slide(&row(line), direction, T).board;
+        board[0].try_into().unwrap()
+    }
+
+    /// One row of a board where `x` marks blocked cells.
+    fn walled(line: &str) -> Board {
+        let mut board = Board::new(line.len());
+        for (c, ch) in line.chars().enumerate() {
+            match ch {
+                'x' => board.block((0, c)),
+                '.' => {}
+                digit => board[0][c] = digit.to_digit(10).unwrap() as u8,
+            }
+        }
+        board
+    }
+
+    fn walled_slid(line: &str, direction: Direction) -> String {
+        let board = slide(&walled(line), direction, T).board;
+        (0..board.size())
+            .map(|c| match board[0][c] {
+                _ if board.is_blocked((0, c)) => 'x',
+                0 => '.',
+                rank => char::from_digit(rank as u32, 10).unwrap(),
+            })
+            .collect()
     }
 
     fn count(board: &Board) -> usize {
-        board.iter().flatten().filter(|&&rank| rank != 0).count()
+        board.cells().filter(|&(r, c)| board[r][c] != 0).count()
     }
 
     fn total(board: &Board) -> u32 {
         board
-            .iter()
-            .flatten()
-            .filter(|&&rank| rank != 0)
-            .map(|&rank| tile_value(rank))
+            .cells()
+            .map(|(r, c)| board[r][c])
+            .filter(|&rank| rank != 0)
+            .map(tile_value)
             .sum()
     }
 
@@ -709,6 +936,28 @@ mod tests {
     }
 
     #[test]
+    fn modes_are_playable() {
+        assert_eq!(MODES[0].id, "4x4");
+        assert_eq!(
+            (MODES[0].size, MODES[0].blocked, MODES[0].spawns),
+            (4, 0, 1)
+        );
+        assert_eq!(MODES[0].top_rank, 11);
+        for mode in MODES.iter().chain([&WALLED]) {
+            assert!((2..=MAX_SIZE).contains(&mode.size), "{}", mode.id);
+            assert!(mode.spawns >= 1, "{}", mode.id);
+            // Room for both starting tiles and at least a few more.
+            assert!(mode.blocked + 4 <= mode.size * mode.size, "{}", mode.id);
+            assert!((2..=MAX_RANK).contains(&mode.top_rank), "{}", mode.id);
+            assert_eq!(mode_index(mode.id), MODES.iter().position(|m| m == mode));
+        }
+        let ids: std::collections::HashSet<_> = MODES.iter().map(|m| m.id).collect();
+        assert_eq!(ids.len(), MODES.len());
+        assert_eq!(mode_index("4x4"), Some(0));
+        assert_eq!(mode_index("nope"), None);
+    }
+
+    #[test]
     fn theme_switch_rule() {
         let mut game = Game::new(1, 0);
         assert!(game.can_switch_theme()); // before the first move
@@ -719,7 +968,7 @@ mod tests {
         assert!(!game.cycle_theme());
         assert_eq!(game.theme, 0);
 
-        game.board = FULL; // game over
+        game.board = Board::from_rows(FULL); // game over
         assert!(game.can_switch_theme());
 
         game.board = row([T - 1, T - 1, 0, 0]);
@@ -748,6 +997,20 @@ mod tests {
         assert_eq!((game.board, game.score), (board, 77));
         game.set_theme(99);
         assert_eq!(game.theme, 0);
+    }
+
+    #[test]
+    fn switching_mode_starts_a_new_game_with_its_best() {
+        let mut game = Game::new(1, 50);
+        game.set_theme(2);
+        game.board = row([1, 1, 0, 0]);
+        game.try_move(Left);
+        game.set_mode(&WALLED, 900);
+        assert_eq!(game.mode(), &WALLED);
+        assert_eq!((game.board.size(), game.board.blocked_count()), (6, 3));
+        assert_eq!((game.score, game.best, game.moves), (0, 900, 0));
+        assert_eq!(count(&game.board), 2);
+        assert_eq!(game.theme, 2);
     }
 
     #[test]
@@ -805,58 +1068,144 @@ mod tests {
     }
 
     #[test]
+    fn the_top_rank_comes_from_the_caller() {
+        let board = row([4, 4, 0, 0]);
+        assert_eq!(slide(&board, Left, 4).board, board);
+        assert_eq!(slide(&board, Left, 5).board, row([5, 0, 0, 0]));
+        assert!(!has_moves(&Board::from_rows([[4, 4], [1, 2]]), 4));
+        assert!(has_moves(&Board::from_rows([[4, 4], [1, 2]]), 5));
+    }
+
+    #[test]
     fn all_directions() {
-        let board = [[0, 0, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0], [0, 0, 0, 0]];
-        assert_eq!(slide(&board, Up).board[0][1], 2);
-        assert_eq!(slide(&board, Down).board[3][1], 2);
-        let left = slide(&board, Left).board;
+        let board = Board::from_rows([[0, 0, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0], [0, 0, 0, 0]]);
+        assert_eq!(slide(&board, Up, T).board[0][1], 2);
+        assert_eq!(slide(&board, Down, T).board[3][1], 2);
+        let left = slide(&board, Left, T).board;
         assert_eq!((left[1][0], left[2][0]), (1, 1));
-        let right = slide(&board, Right).board;
+        let right = slide(&board, Right, T).board;
         assert_eq!((right[1][3], right[2][3]), (1, 1));
     }
 
     #[test]
+    fn blocked_cells_stop_tiles_like_an_edge() {
+        assert_eq!(walled_slid("..x.3", Left), "..x3.");
+        assert_eq!(walled_slid("3.x..", Right), ".3x..");
+        assert_eq!(walled_slid(".2x2.", Left), "2.x2.");
+        assert_eq!(walled_slid("1.x.1", Right), ".1x.1");
+        assert_eq!(walled_slid("11x11", Left), "2.x2.");
+        assert_eq!(walled_slid("x111.", Left), "x21..");
+        assert_eq!(walled_slid("1x1x1", Left), "1x1x1");
+    }
+
+    #[test]
+    fn tiles_never_merge_through_a_blocked_cell() {
+        assert!(!slide(&walled("1x1.."), Left, T).changed());
+        assert!(!has_moves(&walled_full_board(), T));
+    }
+
+    /// A full 3x3 board with no pairs except across its blocked centre.
+    fn walled_full_board() -> Board {
+        let mut board = Board::from_rows([[1, 2, 1], [3, 0, 3], [1, 2, 1]]);
+        board.block((1, 1));
+        board
+    }
+
+    #[test]
+    fn blocked_cells_move_in_every_direction() {
+        let mut board = Board::from_rows([[0, 0, 0], [0, 0, 0], [0, 1, 0]]);
+        board.block((1, 1));
+        assert_eq!(slide(&board, Up, T).board[2][1], 1);
+        assert!(!slide(&board, Up, T).changed());
+        assert_eq!(slide(&board, Left, T).board[2][0], 1);
+        assert!(slide(&board, Left, T).board.is_blocked((1, 1)));
+    }
+
+    #[test]
+    fn open_cells_must_stay_connected() {
+        let mut board = Board::new(3);
+        board.block((0, 1));
+        assert!(board.open_cells_connected());
+        board.block((1, 0)); // cuts off the corner
+        assert!(!board.open_cells_connected());
+    }
+
+    #[test]
+    fn new_games_place_the_modes_blocked_cells() {
+        for seed in 0..200 {
+            let game = Game::with_mode(seed, 0, &WALLED);
+            let board = &game.board;
+            assert_eq!(board.size(), 6);
+            assert_eq!(board.blocked_count(), 3);
+            assert!(board.open_cells_connected());
+            assert_eq!(count(board), 2);
+        }
+        let game = Game::new(1, 0);
+        assert_eq!((game.board.size(), game.board.blocked_count()), (4, 0));
+    }
+
+    #[test]
+    fn blocked_cells_vary_between_games() {
+        let walls = |seed| {
+            let game = Game::with_mode(seed, 0, &WALLED);
+            game.board
+                .cells()
+                .filter(|&c| game.board.is_blocked(c))
+                .collect::<Vec<_>>()
+        };
+        assert_ne!(walls(1), walls(2));
+    }
+
+    #[test]
     fn score_is_value_of_created_tile() {
-        assert_eq!(slide(&row([1, 1, 3, 3]), Left).gained, 2 + 8);
+        assert_eq!(slide(&row([1, 1, 3, 3]), Left, T).gained, 2 + 8);
     }
 
     #[test]
     fn blocked_move_is_unchanged() {
-        assert!(!slide(&row([1, 2, 3, 4]), Left).changed());
-        assert!(!slide(&row([T, T, 0, 0]), Left).changed());
+        assert!(!slide(&row([1, 2, 3, 4]), Left, T).changed());
+        assert!(!slide(&row([T, T, 0, 0]), Left, T).changed());
     }
 
     #[test]
     fn empty_cell_means_moves() {
-        let mut board = FULL;
+        let mut board = Board::from_rows(FULL);
         board[2][2] = 0;
-        assert!(has_moves(&board));
+        assert!(has_moves(&board, T));
+    }
+
+    #[test]
+    fn a_blocked_cell_is_not_an_empty_one() {
+        let mut board = Board::from_rows(FULL);
+        board.block((2, 2));
+        assert!(!has_moves(&board, T));
+        assert!(board.empty_cells().is_empty());
     }
 
     #[test]
     fn full_board_without_pairs_is_over() {
         // Every diagonal in FULL matches, so diagonal pairs don't count either.
-        assert!(!has_moves(&FULL));
+        assert!(!has_moves(&Board::from_rows(FULL), T));
     }
 
     #[test]
     fn horizontal_and_vertical_pairs_keep_playing() {
-        let mut board = FULL;
+        let mut board = Board::from_rows(FULL);
         board[3][3] = board[3][2];
-        assert!(has_moves(&board));
-        let mut board = FULL;
+        assert!(has_moves(&board, T));
+        let mut board = Board::from_rows(FULL);
         board[3][3] = board[2][3];
-        assert!(has_moves(&board));
+        assert!(has_moves(&board, T));
     }
 
     #[test]
     fn adjacent_top_tiles_do_not_count_as_a_move() {
-        let mut board = FULL;
+        let mut board = Board::from_rows(FULL);
         board[0][0] = T;
         board[0][1] = T;
         board[1][0] = 3;
         board[1][1] = 4;
-        assert!(!has_moves(&board));
+        assert!(!has_moves(&board, T));
     }
 
     #[test]
@@ -869,7 +1218,7 @@ mod tests {
         let mut game = Game::new(1, 0);
         let (mut lowest, mut second) = (0, 0);
         for _ in 0..2000 {
-            game.board = [[0; SIZE]; SIZE];
+            game.board = Board::new(4);
             let (r, c) = game.spawn().unwrap();
             match game.board[r][c] {
                 1 => lowest += 1,
@@ -882,13 +1231,53 @@ mod tests {
     }
 
     #[test]
+    fn spawns_never_land_on_blocked_cells() {
+        let mut game = Game::new(1, 0);
+        for _ in 0..200 {
+            game.board = Board::new(4);
+            for c in 0..4 {
+                game.board.block((0, c));
+            }
+            let (r, _) = game.spawn().unwrap();
+            assert_ne!(r, 0);
+        }
+    }
+
+    #[test]
     fn move_spawns_one_tile_and_scores() {
         let mut game = Game::new(1, 0);
         game.board = row([1, 1, 0, 0]);
         let (_, spawned) = game.try_move(Left).unwrap();
-        assert!(spawned.is_some());
+        assert_eq!(spawned.len(), 1);
         assert_eq!((game.score, game.best), (2, 2));
         assert_eq!(count(&game.board), 2);
+    }
+
+    #[test]
+    fn moves_spawn_as_many_tiles_as_the_mode_says() {
+        let mut game = Game::with_mode(1, 0, &WALLED);
+        game.board = Board::new(6);
+        game.board[0][1] = 1;
+        let (_, spawned) = game.try_move(Left).unwrap();
+        assert_eq!(spawned.len(), 2);
+        assert_ne!(spawned[0], spawned[1]);
+        assert_eq!(count(&game.board), 3);
+    }
+
+    #[test]
+    fn spawns_stop_when_the_board_fills() {
+        static TINY: Mode = Mode {
+            id: "tiny",
+            name: "Tiny",
+            size: 2,
+            blocked: 0,
+            spawns: 2,
+            top_rank: 11,
+        };
+        let mut game = Game::with_mode(1, 0, &TINY);
+        game.board = Board::from_rows([[0, 1], [2, 3]]);
+        let (_, spawned) = game.try_move(Left).unwrap();
+        assert_eq!(spawned, [(0, 1)]); // the only empty cell
     }
 
     #[test]
@@ -924,8 +1313,9 @@ mod tests {
 
     #[test]
     fn random_games_preserve_invariants_and_end() {
-        for seed in 0..50 {
-            let mut game = Game::new(seed, 0);
+        for (seed, mode) in (0..50).flat_map(|seed| [(seed, &MODES[0]), (seed, &WALLED)]) {
+            let mut game = Game::with_mode(seed, 0, mode);
+            let walls = game.board.cleared();
             let mut chooser = Rng(seed);
             let mut moves = 0;
             while !game.over() {
@@ -934,13 +1324,17 @@ mod tests {
                 let before = total(&game.board);
                 let direction = [Up, Down, Left, Right][chooser.below(4)];
                 if let Some((result, spawned)) = game.try_move(direction) {
-                    // Merging conserves total value, so only the spawn adds to it.
+                    // Merging conserves total value, so only spawns add to it.
                     assert_eq!(total(&result.board), before);
-                    let (r, c) = spawned.unwrap();
-                    assert!(matches!(game.board[r][c], 1 | 2));
+                    assert!(!spawned.is_empty() && spawned.len() <= mode.spawns);
+                    for (r, c) in spawned {
+                        assert!(matches!(game.board[r][c], 1 | 2));
+                    }
                 }
+                assert_eq!(game.board.cleared(), walls, "blocked cells never move");
             }
-            assert_eq!(count(&game.board), SIZE * SIZE);
+            let open = mode.size * mode.size - mode.blocked;
+            assert_eq!(count(&game.board), open);
         }
     }
 }

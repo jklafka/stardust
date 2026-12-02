@@ -4,7 +4,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use stardust::app::App;
 use stardust::{best, terminal, theme};
-use stardust_core::Game;
+use stardust_core::{Game, MODES};
 
 const USAGE: &str = "\
 Merge tiles from an Atom up to a Universe.
@@ -57,7 +57,8 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    let mut game = Game::new(seed, best::load());
+    let mode = &MODES[0];
+    let mut game = Game::with_mode(seed, best::load(mode), mode);
     game.set_theme(theme::load());
     let mut app = App::new(game);
     match terminal::run(&mut app) {

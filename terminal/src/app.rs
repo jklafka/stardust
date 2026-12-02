@@ -7,10 +7,12 @@ use crate::input::{Event, parse_input, swipe_direction};
 use crate::screen::{Screen, Style, text_width};
 use crate::terminal;
 use crate::theme;
-use stardust_core::{Cell, Direction, Game, MoveResult, SIZE};
+use stardust_core::{Cell, Direction, Game, MoveResult};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layout {
+    /// Cells along each side of the board.
+    pub size: usize,
     pub tile_w: usize,
     pub tile_h: usize,
     pub gap_x: usize,
@@ -24,15 +26,25 @@ pub struct Layout {
 
 impl Layout {
     pub const fn board_w(&self) -> usize {
-        SIZE * self.tile_w + (SIZE - 1) * self.gap_x + 2 * self.pad_x
+        self.size * self.tile_w + (self.size - 1) * self.gap_x + 2 * self.pad_x
     }
 
     pub const fn board_h(&self) -> usize {
-        SIZE * self.tile_h + (SIZE - 1) * self.gap_y + 2 * self.pad_y
+        self.size * self.tile_h + (self.size - 1) * self.gap_y + 2 * self.pad_y
+    }
+
+    /// Tall enough tiles show the tier's name under its glyph.
+    const fn shows_names(&self) -> bool {
+        self.tile_h >= 5
     }
 }
 
+// Every board takes the same space on screen, so bigger boards have smaller
+// tiles. Tiles under 5 rows show only the rank and glyph, and the panel names
+// the tiers.
+
 pub const WIDE: Layout = Layout {
+    size: 4,
     tile_w: 10,
     tile_h: 5,
     gap_x: 2,
@@ -46,6 +58,7 @@ pub const WIDE: Layout = Layout {
 
 /// For phones and other narrow terminals.
 pub const COMPACT: Layout = Layout {
+    size: 4,
     tile_w: 10,
     tile_h: 5,
     gap_x: 2,
@@ -57,8 +70,54 @@ pub const COMPACT: Layout = Layout {
     height: 25,
 };
 
-pub fn choose_layout(width: usize, height: usize) -> Option<Layout> {
-    [WIDE, COMPACT]
+const SMALL_TILES: Layout = Layout {
+    size: 5,
+    tile_w: 6,
+    tile_h: 3,
+    gap_x: 2,
+    gap_y: 1,
+    pad_x: 6,
+    pad_y: 2,
+    ..WIDE
+};
+
+/// The wide and compact layouts for each board size, from 4 to 6.
+const LAYOUTS: [[Layout; 2]; 3] = [
+    [WIDE, COMPACT],
+    [
+        SMALL_TILES,
+        Layout {
+            pad_x: 4,
+            ..COMPACT_SMALL_TILES
+        },
+    ],
+    [
+        Layout {
+            size: 6,
+            pad_x: 2,
+            pad_y: 0,
+            ..SMALL_TILES
+        },
+        Layout {
+            size: 6,
+            pad_x: 0,
+            pad_y: 0,
+            ..COMPACT_SMALL_TILES
+        },
+    ],
+];
+
+const COMPACT_SMALL_TILES: Layout = Layout {
+    panel: false,
+    width: COMPACT.width,
+    height: COMPACT.height,
+    ..SMALL_TILES
+};
+
+/// The roomiest layout for a board of this size that fits the terminal.
+pub fn choose_layout(width: usize, height: usize, size: usize) -> Option<Layout> {
+    let index = size.checked_sub(4).filter(|&i| i < LAYOUTS.len())?;
+    LAYOUTS[index]
         .into_iter()
         .find(|layout| width >= layout.width && height >= layout.height)
 }
@@ -69,6 +128,12 @@ const OVERLAY_BG: u8 = 17;
 const ACCENT: u8 = 220;
 const MUTED: u8 = 245;
 const BRIGHT: u8 = 255;
+
+const BLOCKED: Style = Style {
+    fg: Some(EMPTY_BG),
+    bg: Some(BOARD_BG),
+    bold: false,
+};
 
 const fn fg(color: u8) -> Style {
     Style {
@@ -121,7 +186,7 @@ impl App {
         }
         self.size = size;
         self.screen = Screen::new(size.0, size.1);
-        self.layout = choose_layout(size.0, size.1);
+        self.layout = choose_layout(size.0, size.1, self.game.board.size());
         if let Some(layout) = self.layout {
             self.origin = (
                 (size.0 - layout.width) as i32 / 2,
@@ -167,12 +232,14 @@ impl App {
         self.screen.put(x + 1, y, &rank.to_string(), strong);
         self.screen.put(
             x + (w - 2) / 2,
-            y + 2,
+            y + h as i32 / 2,
             tier.glyph.encode_utf8(&mut [0; 4]),
             text,
         );
-        let name_x = x + (w - text_width(tier.name) as i32) / 2;
-        self.screen.put(name_x, y + 3, tier.name, strong);
+        if layout.shows_names() {
+            let name_x = x + (w - text_width(tier.name) as i32) / 2;
+            self.screen.put(name_x, y + 3, tier.name, strong);
+        }
     }
 
     fn draw_chrome(&mut self, layout: &Layout) {
@@ -253,9 +320,15 @@ impl App {
         );
         self.screen
             .fill(bx, by, layout.board_w(), layout.board_h(), BOARD_BG);
-        for r in 0..SIZE {
-            for c in 0..SIZE {
-                let (x, y) = self.cell_pos(layout, (r, c));
+        for cell in self.game.board.cells() {
+            let (x, y) = self.cell_pos(layout, cell);
+            if self.game.board.is_blocked(cell) {
+                // A blocked cell is a shaded hole in the board.
+                let shade = "░".repeat(layout.tile_w);
+                for row in 0..layout.tile_h as i32 {
+                    self.screen.put(x, y + row, &shade, BLOCKED);
+                }
+            } else {
                 self.screen
                     .fill(x, y, layout.tile_w, layout.tile_h, EMPTY_BG);
             }
@@ -288,13 +361,11 @@ impl App {
     /// Paints the resting board.
     fn compose_board(&mut self, layout: &Layout) {
         self.draw_chrome(layout);
-        for r in 0..SIZE {
-            for c in 0..SIZE {
-                let rank = self.game.board[r][c];
-                if rank != 0 {
-                    let position = self.cell_pos(layout, (r, c));
-                    self.draw_tile(layout, position, rank);
-                }
+        for (r, c) in self.game.board.cells() {
+            let rank = self.game.board[r][c];
+            if rank != 0 {
+                let position = self.cell_pos(layout, (r, c));
+                self.draw_tile(layout, position, rank);
             }
         }
     }
@@ -379,7 +450,7 @@ impl App {
             return;
         };
         if self.game.best != best_before {
-            best::save(self.game.best);
+            best::save(self.game.mode(), self.game.best);
         }
         self.animate(&result);
     }
@@ -459,26 +530,53 @@ mod tests {
 
     #[test]
     fn layouts() {
-        assert_eq!(choose_layout(80, 24), Some(WIDE));
-        assert_eq!(choose_layout(46, 30), Some(COMPACT));
-        assert_eq!(choose_layout(30, 30), None);
-        assert!(WIDE.board_w() + 21 <= WIDE.width);
-        assert!(COMPACT.board_w() <= COMPACT.width);
-        assert_eq!(choose_layout(80, 23), None);
-        assert_eq!(choose_layout(71, 24), Some(WIDE));
-        assert_eq!(choose_layout(70, 25), Some(COMPACT));
-        assert_eq!(choose_layout(46, 25), Some(COMPACT));
-        assert_eq!(choose_layout(45, 24), None);
-        assert_eq!(WIDE.board_h() + 1, WIDE.height);
-        assert_eq!(COMPACT.board_h() + 2, COMPACT.height);
+        assert_eq!(choose_layout(80, 24, 4), Some(WIDE));
+        assert_eq!(choose_layout(46, 30, 4), Some(COMPACT));
+        assert_eq!(choose_layout(30, 30, 4), None);
+        assert_eq!(choose_layout(80, 23, 4), None);
+        assert_eq!(choose_layout(71, 24, 4), Some(WIDE));
+        assert_eq!(choose_layout(70, 25, 4), Some(COMPACT));
+        assert_eq!(choose_layout(46, 25, 4), Some(COMPACT));
+        assert_eq!(choose_layout(45, 24, 4), None);
+        assert_eq!(choose_layout(80, 24, 3), None);
+        assert_eq!(choose_layout(80, 24, 7), None);
+    }
+
+    #[test]
+    fn every_board_size_fits_the_same_screens() {
+        for size in 4..=stardust_core::MAX_SIZE {
+            let [wide, compact] = LAYOUTS[size - 4];
+            assert_eq!((wide.size, compact.size), (size, size));
+            assert!(wide.panel && !compact.panel);
+            assert_eq!((wide.width, wide.height), (WIDE.width, WIDE.height));
+            assert_eq!(
+                (compact.width, compact.height),
+                (COMPACT.width, COMPACT.height)
+            );
+            // The panel sits to the right, and the controls line under the board.
+            assert!(wide.board_w() + 21 <= wide.width, "{size}");
+            assert_eq!(wide.board_h() + 1, wide.height, "{size}");
+            // The status line sits above, and the controls line under it.
+            assert!(compact.board_w() <= compact.width, "{size}");
+            assert_eq!(compact.board_h() + 2, compact.height, "{size}");
+            assert_eq!(choose_layout(80, 24, size), Some(wide));
+            assert_eq!(choose_layout(46, 25, size), Some(compact));
+        }
+    }
+
+    #[test]
+    fn the_panel_lists_every_tier() {
+        // Title, score, best and theme rows, a heading, then one row per tier.
+        assert!(6 + stardust_core::MAX_RANK as usize <= WIDE.height);
     }
 
     #[test]
     fn tiles_look_square() {
         // Terminal cells are about twice as tall as wide.
-        for layout in [WIDE, COMPACT] {
+        for layout in LAYOUTS.iter().flatten() {
             assert_eq!(layout.tile_w, 2 * layout.tile_h);
             assert_eq!(layout.gap_x, 2 * layout.gap_y);
+            assert!(layout.tile_h >= 3, "room for the rank and glyph");
         }
     }
 
@@ -494,10 +592,12 @@ mod tests {
     }
 
     #[test]
-    fn names_fit_on_a_compact_tile() {
-        for theme in &stardust_core::THEMES {
-            for tier in &theme.tiers {
-                assert!(tier.name.len() <= COMPACT.tile_w, "{}", tier.name);
+    fn names_fit_on_tiles_that_show_them() {
+        for layout in LAYOUTS.iter().flatten().filter(|l| l.shows_names()) {
+            for theme in &stardust_core::THEMES {
+                for tier in &theme.tiers {
+                    assert!(tier.name.len() <= layout.tile_w, "{}", tier.name);
+                }
             }
         }
     }
