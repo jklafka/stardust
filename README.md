@@ -55,7 +55,7 @@ In a terminal, swipes only work if your terminal app sends touch as mouse input,
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has nine themes, Scale, Plants, Fantasy, Notes, Minerals, Fusion, Computing, Messages and Botany, which change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list.
+The game has ten themes, Scale, Plants, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany and Dynasties, which change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list.
 
 #### Scale
 
@@ -216,6 +216,24 @@ The tiles follow plant groups in the order they first appear in the fossil recor
 | 9 | 🌴 Cycad | 256 |
 | 10 | 🍂 Ginkgo | 512 |
 | 11 | 🌸 Flower | 1024 |
+
+#### Dynasties
+
+The tiles follow China's major dynasties in order, from the Shang, about 1600 BCE, to the Qing, which ended in 1912. The Xia, traditionally the first dynasty, is left out because archaeology hasn't confirmed it, and periods of division such as the Three Kingdoms fall between tiles. The web version draws each tile as a pixel-art sprite and shows a fact about each one, and the terminal uses the emoji shown here.
+
+| Rank | Tile | Points |
+|---:|---|---:|
+| 1 | 🐢 Shang | Starting tile |
+| 2 | 🔔 Zhou | 2 |
+| 3 | 🧱 Qin | 4 |
+| 4 | 🐫 Han | 8 |
+| 5 | 📜 Jin | 16 |
+| 6 | 🛶 Sui | 32 |
+| 7 | 🐎 Tang | 64 |
+| 8 | 🧭 Song | 128 |
+| 9 | 🏹 Yuan | 256 |
+| 10 | 🏺 Ming | 512 |
+| 11 | 🐉 Qing | 1024 |
 
 New tiles are the first tile 90% of the time and the second 10% of the time (Atom or Cell in Scale).
 

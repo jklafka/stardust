@@ -154,6 +154,22 @@
   --tile-11: #005f87; --ink-11: #fff;
 }
 
+/* The dynasties theme only swaps the tile colors. Each background sets off the
+   dynasty's sprite, and the ink is readable on it. */
+:root[data-theme="dynasties"] {
+  --tile-1: #5f5f87; --ink-1: #fff;
+  --tile-2: #ffd7af; --ink-2: #000;
+  --tile-3: #87afaf; --ink-3: #000;
+  --tile-4: #0087af; --ink-4: #fff;
+  --tile-5: #875f5f; --ink-5: #fff;
+  --tile-6: #afd7d7; --ink-6: #000;
+  --tile-7: #005f5f; --ink-7: #fff;
+  --tile-8: #5f875f; --ink-8: #fff;
+  --tile-9: #afaf5f; --ink-9: #000;
+  --tile-10: #d78787; --ink-10: #000;
+  --tile-11: #ffd700; --ink-11: #000;
+}
+
 * {
   box-sizing: border-box;
 }

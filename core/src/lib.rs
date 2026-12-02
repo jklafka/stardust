@@ -47,7 +47,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 9] = [
+pub const THEMES: [Theme; 10] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -341,6 +341,40 @@ pub const THEMES: [Theme; 9] = [
             "Pollen first appears about 135 million years ago. Now about 9 in 10 plant species flower.",
         ],
     },
+    // Chinese dynasties in order, skipping the periods of division between
+    // them. Xia is left out because archaeology hasn't confirmed it. The web
+    // version draws these tiers as sprites too. See web/src/sprites/.
+    Theme {
+        id: "dynasties",
+        name: "Dynasties",
+        win_message: "You reached the Qing!",
+        tiers: [
+            tier("Shang", '🐢', 60, 231),
+            tier("Zhou", '🔔', 223, 16),
+            tier("Qin", '🧱', 109, 16),
+            tier("Han", '🐫', 31, 231),
+            tier("Jin", '📜', 95, 231),
+            tier("Sui", '🛶', 152, 16),
+            tier("Tang", '🐎', 23, 231),
+            tier("Song", '🧭', 65, 231),
+            tier("Yuan", '🏹', 143, 16),
+            tier("Ming", '🏺', 174, 16),
+            tier("Qing", '🐉', 220, 16),
+        ],
+        facts: [
+            "c. 1600–1046 BCE. Oracle bones hold China's oldest writing. The earlier Xia is unproven.",
+            "1046–256 BCE, the longest dynasty. It claimed the Mandate of Heaven. Confucius lived then.",
+            "221–206 BCE. The first unified empire, with one script, one coinage, one set of weights.",
+            "206 BCE–220 CE. Opened the Silk Road and invented paper. The Three Kingdoms followed.",
+            "266–420. Wang Xizhi, the Sage of Calligraphy, wrote the Orchid Pavilion Preface in 353.",
+            "581–618. Ended the Northern and Southern dynasties' split and built the Grand Canal.",
+            "618–907. A golden age of Li Bai's and Du Fu's poems, and of the oldest dated printed book.",
+            "960–1279. After the Five Dynasties came movable type, the sea compass and paper money.",
+            "1271–1368. The Mongol dynasty of Kublai Khan, who made Dadu, now Beijing, his capital.",
+            "1368–1644. Zheng He's fleets sailed to East Africa, and the Forbidden City was built.",
+            "1644–1912. The Manchus' last dynasty, which ended when the child emperor Puyi abdicated.",
+        ],
+    },
 ];
 
 /// The index of the theme with this id.
@@ -628,6 +662,7 @@ mod tests {
         assert_eq!(THEMES[6].id, "computing");
         assert_eq!(THEMES[7].id, "messages");
         assert_eq!(THEMES[8].id, "botany");
+        assert_eq!(THEMES[9].id, "dynasties");
         for theme in &THEMES {
             assert_eq!(theme.tiers.len(), MAX_RANK as usize);
             let names: std::collections::HashSet<_> = theme.tiers.iter().map(|t| t.name).collect();
@@ -659,6 +694,7 @@ mod tests {
         assert_eq!(THEMES[6].win_message, "You built the Internet!");
         assert_eq!(THEMES[7].win_message, "You built a Smartphone!");
         assert_eq!(THEMES[8].win_message, "You grew a Flower!");
+        assert_eq!(THEMES[9].win_message, "You reached the Qing!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("plants"), Some(1));
         assert_eq!(theme_index("fantasy"), Some(2));
@@ -668,6 +704,7 @@ mod tests {
         assert_eq!(theme_index("computing"), Some(6));
         assert_eq!(theme_index("messages"), Some(7));
         assert_eq!(theme_index("botany"), Some(8));
+        assert_eq!(theme_index("dynasties"), Some(9));
         assert_eq!(theme_index("nope"), None);
     }
 
