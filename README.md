@@ -36,9 +36,9 @@ Then open <http://localhost:8000>. After building, `web/www` is a complete stati
 
 ## How to play
 
-Every move slides all the tiles as far as they can go in one direction. When two matching tiles collide, they merge into the next tile up, and a new Atom or Cell tile (Seed or Sprout in the Plants theme, Bard or Rogue in the Fantasy theme, 128th or 64th in the Notes theme, Graphite or Talc in the Minerals theme, Quark or Proton in the Fusion theme, Transistor or Logic gate in the Computing theme) then appears in an empty cell.
+Every move slides all the tiles as far as they can go in one direction. When two matching tiles collide, they merge into the next tile up, and a new tile of one of the two lowest ranks (an Atom or Cell in the default Scale theme) then appears in an empty cell.
 
-Make a Universe (an Oak in the Plants theme, a Wizard in the Fantasy theme, a Maxima in the Notes theme, a Diamond in the Minerals theme, Uranium in the Fusion theme, the Internet in the Computing theme) to win, then keep playing for a higher score if you like. The game ends when the grid is full and no neighboring tiles can merge.
+Make the top tile (a Universe in the Scale theme) to win, then keep playing for a higher score if you like. The game ends when the grid is full and no neighboring tiles can merge.
 
 | Input | Action |
 |---|---|
@@ -55,7 +55,7 @@ In a terminal, swipes only work if your terminal app sends touch as mouse input,
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has seven themes, Scale, Plants, Fantasy, Notes, Minerals, Fusion and Computing, which change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme.
+The game has eight themes, Scale, Plants, Fantasy, Notes, Minerals, Fusion, Computing and Messages, which change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list.
 
 #### Scale
 
@@ -180,6 +180,24 @@ Each layer is built from the ones below it, as in the Nand2Tetris course: transi
 | 9 | 💻 OS | 256 |
 | 10 | 📱 App | 512 |
 | 11 | 🌐 Internet | 1024 |
+
+#### Messages
+
+The history of communication, in the order each way first appeared, from hand stencils on cave walls to the phone in your pocket. The web version shows when and where each one began under the tile list. Like Fantasy, the web version draws each tile as a pixel-art sprite, and the terminal uses the emoji shown here.
+
+| Rank | Tile | Points |
+|---:|---|---:|
+| 1 | 🦬 Cave art | Starting tile |
+| 2 | 🧱 Cuneiform | 2 |
+| 3 | 🔤 Alphabet | 4 |
+| 4 | 📜 Paper | 8 |
+| 5 | 📰 Printing | 16 |
+| 6 | 📨 Telegraph | 32 |
+| 7 | 📞 Telephone | 64 |
+| 8 | 📻 Radio | 128 |
+| 9 | 📺 Television | 256 |
+| 10 | 🌐 Internet | 512 |
+| 11 | 📱 Smartphone | 1024 |
 
 New tiles are the first tile 90% of the time and the second 10% of the time (Atom or Cell in Scale).
 
