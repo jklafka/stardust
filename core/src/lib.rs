@@ -270,7 +270,7 @@ pub const THEMES: [Theme; 7] = [
             "Turns code people write into machine code. Grace Hopper wrote an early one, A-0, in 1952.",
             "Shares the CPU, memory and files among programs. Unix began at Bell Labs in 1969.",
             "VisiCalc (1979), the first PC spreadsheet, made people buy Apple IIs just to run it.",
-            "Links networks worldwide. Its forerunner ARPANET first sent \"lo\" in 1969, then crashed.",
+            "Links networks worldwide. ARPANET switched to the TCP/IP protocols on 1 January 1983.",
         ],
     },
 ];
