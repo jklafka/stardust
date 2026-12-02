@@ -1,11 +1,47 @@
-//! The Dynasties theme's signature objects, from Shang to Qing.
+//! The Dynasties theme's signature objects, from Xia (an Erlitou bronze jue,
+//! from the culture most often linked to it) to Qing.
 
 use super::Sprite;
 
 /// In tier order, lowest first.
-pub const DYNASTIES: [Sprite; 11] = [
+pub const DYNASTIES: [Sprite; 12] = [
     // An oracle bone: a turtle plastron with divination cracks and carved
     // characters.
+    Sprite {
+        name: "Xia",
+        palette: &[
+            ('K', 0x1c1410),
+            ('G', 0x78b098),
+            ('g', 0x3e7060),
+            ('Y', 0xe8c070),
+        ],
+        rows: [
+            "................",
+            "................",
+            "................",
+            ".....KK...KK....",
+            ".....KYK..KYK...",
+            "......K....K....",
+            "KKKKKKKKKKKKKKKK",
+            ".KYGGGGGGGGGGGK.",
+            "..KKKGGGGGGGKKK.",
+            "....KGGGGGGgKK..",
+            "....KYYYYYYYKgK.",
+            "....KGgGgGgGKgK.",
+            "....KGGGGGGgKK..",
+            "....KGGGGGGgK...",
+            ".....KGGGGgK....",
+            ".....KKKKKKK....",
+            "....KK..K..KK...",
+            "...KK...K...KK..",
+            "..KK....K....KK.",
+            ".KK.....K.....KK",
+            ".K......K......K",
+            "................",
+            "................",
+            "................",
+        ],
+    },
     Sprite {
         name: "Shang",
         palette: &[

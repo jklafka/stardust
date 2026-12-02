@@ -1,4 +1,4 @@
-//! The Notes theme's note values, from the 128th note to the medieval maxima.
+//! The Notes theme's note values, from the 256th note to the medieval maxima.
 //! Each lasts twice as long as the one before, so two make the next.
 
 use super::Sprite;
@@ -10,7 +10,37 @@ const FILLED: &[(char, u32)] = &[('K', 0x1c1a2e), ('M', 0x55536e), ('H', 0x8c9ad
 const HOLLOW: &[(char, u32)] = &[('K', 0x1c1a2e), ('M', 0x55536e), ('W', 0xfbf6e6)];
 
 /// In tier order, lowest first.
-pub const NOTES: [Sprite; 11] = [
+pub const NOTES: [Sprite; 12] = [
+    Sprite {
+        name: "256th",
+        palette: FILLED,
+        rows: [
+            "........KKM.....",
+            "........KKKKM...",
+            "........K.MKKK..",
+            "........KKM..MK.",
+            "........KKKKM...",
+            "........K.MKKK..",
+            "........KKM..MK.",
+            "........KKKKM...",
+            "........K.MKKK..",
+            "........KKM..MK.",
+            "........KKKKM...",
+            "........K.MKKK..",
+            "........KKM..MK.",
+            "........KKKKM...",
+            "........K.MKKK..",
+            "........KKM..MK.",
+            "........KKKKM...",
+            ".....MKKK.MKKK..",
+            "...KKKKKK...MKK.",
+            "..KHHKKKK.....K.",
+            ".KKHKKKKK....MK.",
+            ".KKKKKKKM....K..",
+            "..KKKKKM....M...",
+            "...MKM..........",
+        ],
+    },
     Sprite {
         name: "128th",
         palette: FILLED,

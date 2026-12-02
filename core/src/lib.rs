@@ -18,7 +18,8 @@ const fn tier(name: &'static str, glyph: char, bg: u8, fg: u8) -> Tier {
     }
 }
 
-pub const MAX_RANK: u8 = 11;
+/// Every theme has this many tiers, and no board's top rank is higher.
+pub const MAX_RANK: u8 = 12;
 
 /// A set of names, glyphs and colors for the tiles. Themes change only how the
 /// game looks: rules, scoring and tile ranks are the same in every theme.
@@ -27,7 +28,12 @@ pub struct Theme {
     pub id: &'static str,
     pub name: &'static str,
     pub win_message: &'static str,
-    /// Index + 1 is the tile's rank. Two tiles of rank n merge into rank n + 1.
+    /// The index of the tier that only 12-tier boards use. 11-tier boards skip
+    /// it, so they keep the tiers they had before themes had 12. It's never
+    /// the top tier, so the win message suits every board.
+    pub extra_tier: usize,
+    /// Lowest first. Two tiles of one tier merge into the next tier the board
+    /// uses. See `Theme::tier_index`.
     pub tiers: [Tier; MAX_RANK as usize],
     /// One short, true fact about each tier, in tier order. The web version
     /// shows them so a theme can teach something.
@@ -35,9 +41,30 @@ pub struct Theme {
 }
 
 impl Theme {
-    /// The tier for a rank from 1 to `MAX_RANK`.
-    pub fn tier(&self, rank: u8) -> &Tier {
-        &self.tiers[rank as usize - 1]
+    /// The index into `tiers` and `facts` of a rank from 1 to `top_rank`, on a
+    /// board whose top rank is 11 or 12.
+    pub fn tier_index(&self, rank: u8, top_rank: u8) -> usize {
+        let index = rank as usize - 1;
+        if top_rank < MAX_RANK && index >= self.extra_tier {
+            index + 1
+        } else {
+            index
+        }
+    }
+
+    /// The tier for a rank from 1 to `top_rank`.
+    pub fn tier(&self, rank: u8, top_rank: u8) -> &Tier {
+        &self.tiers[self.tier_index(rank, top_rank)]
+    }
+
+    /// The fact for a rank from 1 to `top_rank`.
+    pub fn fact(&self, rank: u8, top_rank: u8) -> &'static str {
+        self.facts[self.tier_index(rank, top_rank)]
+    }
+
+    /// The tiers a board with this top rank uses, lowest first.
+    pub fn tiers_for(&self, top_rank: u8) -> impl Iterator<Item = &Tier> {
+        (1..=top_rank).map(move |rank| self.tier(rank, top_rank))
     }
 }
 
@@ -51,8 +78,10 @@ pub const THEMES: [Theme; 10] = [
         id: "scale",
         name: "Scale",
         win_message: "You made a Universe!",
+        extra_tier: 1,
         tiers: [
             tier("Atom", '🔬', 252, 16),
+            tier("Virus", '🧬', 193, 16),
             tier("Cell", '🦠', 225, 16),
             tier("Flea", '🦗', 223, 16),
             tier("Mouse", '🐁', 151, 16),
@@ -66,6 +95,7 @@ pub const THEMES: [Theme; 10] = [
         ],
         facts: [
             "Typical atoms are 0.1 to 0.5 nanometers wide, too small to see with a light microscope.",
+            "Most are 20 to 300 nanometers wide, small enough to pass filters that stop bacteria.",
             "A human red blood cell is about 7 to 8 micrometers across, a tenth the width of a hair.",
             "Only a few millimeters long, it can jump many times its own body length.",
             "It weighs about 20 grams yet can squeeze through a gap about a centimeter wide.",
@@ -82,12 +112,14 @@ pub const THEMES: [Theme; 10] = [
         id: "plants",
         name: "Plants",
         win_message: "You grew an Oak!",
+        extra_tier: 5,
         tiers: [
             tier("Seed", '🌰', 252, 16),
             tier("Sprout", '🌱', 229, 16),
             tier("Clover", '🍀', 117, 16),
             tier("Herb", '🌿', 130, 231),
             tier("Tulip", '🌷', 194, 16),
+            tier("Rose", '🌹', 22, 231),
             tier("Sunflower", '🌻', 25, 231),
             tier("Bamboo", '🎍', 53, 231),
             tier("Cactus", '🌵', 167, 16),
@@ -101,6 +133,7 @@ pub const THEMES: [Theme; 10] = [
             "Its roots host bacteria that pull nitrogen from the air, which enriches the soil.",
             "Botanically, it means any plant without woody stems, so even banana plants qualify.",
             "Rare bulbs sold for extraordinary prices in the Dutch Republic's mania of the 1630s.",
+            "Botanists call its 'thorns' prickles, because they aren't modified stems like true thorns.",
             "Young ones turn to follow the sun each day, but mature flower heads stay facing east.",
             "It's a grass, and some species can grow almost a meter in a single day.",
             "Its spines are modified leaves, and its green stem does the photosynthesis instead.",
@@ -114,6 +147,7 @@ pub const THEMES: [Theme; 10] = [
         id: "fantasy",
         name: "Fantasy",
         win_message: "You trained a Wizard!",
+        extra_tier: 9,
         tiers: [
             tier("Bard", '🎻', 187, 16),
             tier("Rogue", '🥷', 109, 16),
@@ -124,6 +158,7 @@ pub const THEMES: [Theme; 10] = [
             tier("Druid", '🌿', 222, 16),
             tier("Cleric", '📿', 132, 231),
             tier("Warlock", '💀', 139, 16),
+            tier("Sorcerer", '🔮', 189, 16),
             tier("Paladin", '🏰', 88, 231),
             tier("Wizard", '🧙', 229, 16),
         ],
@@ -137,6 +172,7 @@ pub const THEMES: [Theme; 10] = [
             "Julius Caesar wrote that Celtic priests trained up to 20 years, learning verse by heart.",
             "It shares a Latin root with 'clerk', since medieval clergy were often the literate few.",
             "From Old English wærloga, meaning 'oath-breaker', not from any word for magic.",
+            "From Old French sorcier, from Latin sors, 'lot' or 'fate': once, someone who cast lots.",
             "The word first meant Charlemagne's twelve legendary peers, like Roland, in medieval epics.",
             "The word first meant a wise man or sage, from Middle English 'wys', meaning wise.",
         ],
@@ -147,7 +183,9 @@ pub const THEMES: [Theme; 10] = [
         id: "notes",
         name: "Notes",
         win_message: "You wrote a Maxima!",
+        extra_tier: 0,
         tiers: [
+            tier("256th", '🎤', 225, 16),
             tier("128th", '🎵', 254, 16),
             tier("64th", '🎶', 195, 16),
             tier("32nd", '🥁', 189, 16),
@@ -161,6 +199,7 @@ pub const THEMES: [Theme; 10] = [
             tier("Maxima", '🎼', 221, 16),
         ],
         facts: [
+            "It has six flags, and 256 fill a whole note. Composers use it for fast runs in slow music.",
             "It lasts 1/128 of a whole note and has five flags, so it turns up mostly in fast runs.",
             "Drawn with four flags or beams, sixteen of them fit in one quarter-note beat.",
             "British musicians call it a demisemiquaver. Eight of them fill one quarter-note beat.",
@@ -180,6 +219,7 @@ pub const THEMES: [Theme; 10] = [
         id: "minerals",
         name: "Minerals",
         win_message: "You made a Diamond!",
+        extra_tier: 10,
         tiers: [
             tier("Graphite", '🪨', 247, 16),
             tier("Talc", '🧼', 194, 16),
@@ -191,6 +231,7 @@ pub const THEMES: [Theme; 10] = [
             tier("Quartz", '🔮', 153, 16),
             tier("Topaz", '🟡', 130, 231),
             tier("Corundum", '🔴', 24, 231),
+            tier("Moissanite", '🌠', 53, 231),
             tier("Diamond", '💎', 231, 16),
         ],
         facts: [
@@ -204,6 +245,7 @@ pub const THEMES: [Theme; 10] = [
             "Mohs 7. Its crystals vibrate at a steady rate under voltage, which keeps time in watches.",
             "Mohs 8. Pure stones are colorless, and nearly all blue ones sold are irradiated.",
             "Mohs 9. Red crystals of it are rubies, and other colors are sapphires.",
+            "Mohs 9.5. Henri Moissan found it in 1893 in a meteor crater; nearly all sold is lab-made.",
             "Mohs 10, the hardest natural mineral, yet it's pure carbon, just like soft graphite.",
         ],
     },
@@ -212,6 +254,7 @@ pub const THEMES: [Theme; 10] = [
         id: "fusion",
         name: "Fusion",
         win_message: "You forged Uranium!",
+        extra_tier: 8,
         tiers: [
             tier("Quark", '✨', 54, 231),
             tier("Proton", '🔴', 217, 16),
@@ -221,6 +264,7 @@ pub const THEMES: [Theme; 10] = [
             tier("Oxygen", '💨', 39, 16),
             tier("Neon", '🏮', 202, 16),
             tier("Silicon", '💻', 60, 231),
+            tier("Nickel", '🧲', 183, 16),
             tier("Iron", '🔩', 130, 231),
             tier("Gold", '🪙', 220, 16),
             tier("Uranium", '🟢', 22, 231),
@@ -234,6 +278,7 @@ pub const THEMES: [Theme; 10] = [
             "Stars make it by adding a helium nucleus to carbon. It's the third most common element.",
             "Stars over about eight times the Sun's mass make it by fusing carbon late in their lives.",
             "Massive stars make it by fusing oxygen, then fuse it into iron in about their last day.",
+            "Silicon burning makes it as an unstable isotope, which decays through cobalt into iron.",
             "Fusing it yields no energy, so a massive star's core collapses once it fills with it.",
             "Much of it likely forms when neutron stars collide, as a merger seen in 2017 showed.",
             "Neutron star mergers or rare supernovae make it by rapid neutron capture.",
@@ -244,9 +289,11 @@ pub const THEMES: [Theme; 10] = [
         id: "computing",
         name: "Computing",
         win_message: "You built the Internet!",
+        extra_tier: 2,
         tiers: [
             tier("Transistor", '🔌', 28, 231),
             tier("Logic gate", '🚪', 71, 16),
+            tier("Flip-flop", '🩴', 65, 231),
             tier("Adder", '🧮', 37, 16),
             tier("ALU", '🔣', 30, 231),
             tier("CPU", '🧠', 24, 231),
@@ -260,6 +307,7 @@ pub const THEMES: [Theme; 10] = [
         facts: [
             "A switch with no moving parts, made at Bell Labs in 1947. Chips now hold billions.",
             "Turns on/off inputs into an output. NAND alone can build every other gate.",
+            "Holds one bit. Eccles and Jordan patented the first in 1918, built from vacuum tubes.",
             "A few gates add two binary digits, carrying a 1 just like long addition.",
             "Arithmetic logic unit: adds, compares, does logic. Von Neumann proposed it in 1945.",
             "Runs program instructions. Intel's 4004 (1971) was the first commercial microprocessor.",
@@ -277,6 +325,7 @@ pub const THEMES: [Theme; 10] = [
         id: "messages",
         name: "Messages",
         win_message: "You built a Smartphone!",
+        extra_tier: 10,
         tiers: [
             tier("Cave art", '🦬', 94, 231),
             tier("Cuneiform", '🧱', 109, 16),
@@ -288,6 +337,7 @@ pub const THEMES: [Theme; 10] = [
             tier("Radio", '📻', 152, 16),
             tier("Television", '📺', 61, 231),
             tier("Internet", '🌐', 217, 16),
+            tier("Email", '📧', 24, 231),
             tier("Smartphone", '📱', 220, 16),
         ],
         facts: [
@@ -301,6 +351,7 @@ pub const THEMES: [Theme; 10] = [
             "1901: Marconi reported hearing Morse \"S\" sent across the Atlantic to Newfoundland",
             "London, 1926: John Logie Baird showed moving faces to Royal Institution members",
             "1969: ARPANET's first message, from UCLA, crashed after two letters: \"LO\"",
+            "1971: Ray Tomlinson sent mail between networked computers, choosing @ for user@host",
             "IBM's Simon came first, in 1994; Apple's iPhone in 2007 made touchscreen phones the norm",
         ],
     },
@@ -312,6 +363,7 @@ pub const THEMES: [Theme; 10] = [
         id: "botany",
         name: "Botany",
         win_message: "You grew a Flower!",
+        extra_tier: 6,
         tiers: [
             tier("Algae", '🌊', 31, 231),
             tier("Liverwort", '🍀', 180, 16),
@@ -319,6 +371,7 @@ pub const THEMES: [Theme; 10] = [
             tier("Fern", '🌿', 189, 16),
             tier("Horsetail", '🎋', 223, 16),
             tier("Seed fern", '🌰', 66, 231),
+            tier("Scale tree", '🪵', 194, 16),
             tier("Moss", '🌱', 145, 16),
             tier("Conifer", '🌲', 153, 16),
             tier("Cycad", '🌴', 222, 16),
@@ -332,6 +385,7 @@ pub const THEMES: [Theme; 10] = [
             "Around for at least 380 million years. Its new leaves unroll from coiled fiddleheads.",
             "Known since the Late Devonian. Its stems are gritty with silica, once used to scrub pots.",
             "Bore the first seeds, over 360 million years ago, letting plants spread away from water.",
+            "Kin of clubmosses up to 40 m tall. Its Carboniferous swamp forests left much of our coal.",
             "An old line, but fragile: its first sure fossils are only about 330 million years old.",
             "Appeared about 310 million years ago. Its seeds sit bare on cone scales, not in a fruit.",
             "Known from about 280 million years ago. Its sperm cells swim to the egg, like a fern's.",
@@ -340,13 +394,16 @@ pub const THEMES: [Theme; 10] = [
         ],
     },
     // Chinese dynasties in order, skipping the periods of division between
-    // them. Xia is left out because archaeology hasn't confirmed it. The web
-    // version draws these tiers as sprites too. See web/src/sprites/.
+    // them. Xia, which archaeology hasn't confirmed, is the extra tier, so only
+    // 12-tier boards show it. The web version draws these tiers as sprites too.
+    // See web/src/sprites/.
     Theme {
         id: "dynasties",
         name: "Dynasties",
         win_message: "You reached the Qing!",
+        extra_tier: 0,
         tiers: [
+            tier("Xia", '🌊', 222, 16),
             tier("Shang", '🐢', 60, 231),
             tier("Zhou", '🔔', 223, 16),
             tier("Qin", '🧱', 109, 16),
@@ -360,7 +417,8 @@ pub const THEMES: [Theme; 10] = [
             tier("Qing", '🐉', 220, 16),
         ],
         facts: [
-            "c. 1600–1046 BCE. Oracle bones hold China's oldest writing. The earlier Xia is unproven.",
+            "c. 2070–1600 BCE in tradition, begun by Yu the Great, who tamed floods. Still unproven.",
+            "c. 1600–1046 BCE, the first proven dynasty. Its oracle bones hold China's oldest writing.",
             "1046–256 BCE, the longest dynasty. It claimed the Mandate of Heaven. Confucius lived then.",
             "221–206 BCE. The first unified empire, with one script, one coinage, one set of weights.",
             "206 BCE–220 CE. Opened the Silk Road and invented paper. The Three Kingdoms followed.",
@@ -879,7 +937,7 @@ mod tests {
     }
 
     #[test]
-    fn every_theme_has_eleven_unique_tiers_that_fit() {
+    fn every_theme_has_twelve_unique_tiers_that_fit() {
         assert_eq!(THEMES[0].id, "scale");
         assert_eq!(THEMES[1].id, "plants");
         assert_eq!(THEMES[2].id, "fantasy");
@@ -897,7 +955,8 @@ mod tests {
                 theme.tiers.iter().map(|t| t.glyph).collect();
             let backgrounds: std::collections::HashSet<_> =
                 theme.tiers.iter().map(|t| t.bg).collect();
-            assert_eq!((names.len(), glyphs.len(), backgrounds.len()), (11, 11, 11));
+            assert_eq!((names.len(), glyphs.len(), backgrounds.len()), (12, 12, 12));
+            assert!(theme.extra_tier < MAX_RANK as usize - 1, "{}", theme.id);
             for tier in &theme.tiers {
                 assert!(tier.name.len() <= 10, "{}", tier.name);
                 assert_ne!(tier.fg, tier.bg);
@@ -907,8 +966,10 @@ mod tests {
                 assert!(fact.chars().count() <= MAX_FACT_CHARS, "{fact}");
                 assert_eq!(fact.trim(), *fact, "{fact}");
             }
-            assert_eq!(theme.tier(1).name, theme.tiers[0].name);
-            assert_eq!(theme.tier(MAX_RANK).name, theme.tiers[10].name);
+            assert_eq!(theme.tier(1, MAX_RANK).name, theme.tiers[0].name);
+            assert_eq!(theme.tier(MAX_RANK, MAX_RANK).name, theme.tiers[11].name);
+            // Both boards end on the same tier, so the win message suits both.
+            assert_eq!(theme.tier(11, 11).name, theme.tiers[11].name);
         }
         let ids: std::collections::HashSet<_> = THEMES.iter().map(|t| t.id).collect();
         assert_eq!(ids.len(), THEMES.len());
@@ -936,6 +997,41 @@ mod tests {
     }
 
     #[test]
+    fn eleven_tier_boards_keep_the_tiers_they_had() {
+        let before = [
+            "Atom|Cell|Flea|Mouse|Human|Whale|Mountain|Planet|Star|Galaxy|Universe",
+            "Seed|Sprout|Clover|Herb|Tulip|Sunflower|Bamboo|Cactus|Palm|Pine|Oak",
+            "Bard|Rogue|Fighter|Ranger|Monk|Barbarian|Druid|Cleric|Warlock|Paladin|Wizard",
+            "128th|64th|32nd|16th|Eighth|Quarter|Half|Whole|Breve|Longa|Maxima",
+            "Graphite|Talc|Gypsum|Calcite|Fluorite|Apatite|Feldspar|Quartz|Topaz|Corundum|Diamond",
+            "Quark|Proton|Hydrogen|Helium|Carbon|Oxygen|Neon|Silicon|Iron|Gold|Uranium",
+            "Transistor|Logic gate|Adder|ALU|CPU|Opcode|Assembly|Compiler|OS|App|Internet",
+            "Cave art|Cuneiform|Alphabet|Paper|Printing|Telegraph|Telephone|Radio|Television|Internet|Smartphone",
+            "Algae|Liverwort|Clubmoss|Fern|Horsetail|Seed fern|Moss|Conifer|Cycad|Ginkgo|Flower",
+            "Shang|Zhou|Qin|Han|Jin|Sui|Tang|Song|Yuan|Ming|Qing",
+        ];
+        for (theme, before) in THEMES.iter().zip(before) {
+            let names: Vec<_> = theme.tiers_for(11).map(|t| t.name).collect();
+            assert_eq!(names.join("|"), before, "{}", theme.id);
+            let all: Vec<_> = theme.tiers_for(12).map(|t| t.name).collect();
+            assert_eq!(all, theme.tiers.iter().map(|t| t.name).collect::<Vec<_>>());
+            let extra = theme.tiers[theme.extra_tier].name;
+            assert!(!names.contains(&extra), "{}", theme.id);
+        }
+    }
+
+    #[test]
+    fn tier_index_skips_the_extra_tier_only_on_eleven_tier_boards() {
+        let scale = &THEMES[0]; // Virus, its extra tier, is second.
+        assert_eq!(scale.extra_tier, 1);
+        assert_eq!((scale.tier_index(1, 11), scale.tier_index(2, 11)), (0, 2));
+        assert_eq!((scale.tier_index(1, 12), scale.tier_index(2, 12)), (0, 1));
+        assert_eq!(scale.tier_index(11, 11), 11);
+        assert_eq!(scale.tier(2, 12).name, "Virus");
+        assert_eq!(scale.fact(2, 11), scale.facts[2]);
+    }
+
+    #[test]
     fn modes_are_playable() {
         assert_eq!(MODES[0].id, "4x4");
         assert_eq!(
@@ -948,7 +1044,8 @@ mod tests {
             assert!(mode.spawns >= 1, "{}", mode.id);
             // Room for both starting tiles and at least a few more.
             assert!(mode.blocked + 4 <= mode.size * mode.size, "{}", mode.id);
-            assert!((2..=MAX_RANK).contains(&mode.top_rank), "{}", mode.id);
+            // Themes have tiers for 11- and 12-tier boards.
+            assert!((11..=MAX_RANK).contains(&mode.top_rank), "{}", mode.id);
             assert_eq!(mode_index(mode.id), MODES.iter().position(|m| m == mode));
         }
         let ids: std::collections::HashSet<_> = MODES.iter().map(|m| m.id).collect();

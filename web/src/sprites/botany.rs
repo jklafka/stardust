@@ -4,7 +4,7 @@
 use super::Sprite;
 
 /// In tier order, lowest first.
-pub const BOTANY: [Sprite; 11] = [
+pub const BOTANY: [Sprite; 12] = [
     Sprite {
         name: "Algae",
         palette: &[
@@ -227,6 +227,44 @@ pub const BOTANY: [Sprite; 11] = [
             ".......RR.......",
             ".......RR.......",
             "......KKKK......",
+            "................",
+        ],
+    },
+    Sprite {
+        name: "Scale tree",
+        palette: &[
+            ('K', 0x1c1424),
+            ('L', 0x9ae070),
+            ('G', 0x4aa840),
+            ('D', 0x2a7034),
+            ('R', 0x6a4424),
+            ('T', 0xb08850),
+            ('t', 0x6a4c28),
+        ],
+        rows: [
+            ".KK..KK..KK..KK.",
+            "KLLKKLLKKLLKKLLK",
+            "KGLGKGLDKLGDKGLK",
+            "KDGDKDGKKGDKKDGK",
+            ".KRK.KRK.KRK.KRK",
+            "..R...R...R...R.",
+            "...R.R.....R.R..",
+            "....R.......R...",
+            "....R.......R...",
+            ".....R.....R....",
+            "......RR.RR.....",
+            ".....KTttTK.....",
+            ".....KtTTtK.....",
+            ".....KTttTK.....",
+            ".....KtTTtK.....",
+            ".....KTttTK.....",
+            ".....KtTTtK.....",
+            ".....KTttTK.....",
+            ".....KtTTtK.....",
+            ".....KTttTK.....",
+            "....KtTTtTtK....",
+            "...KTttTTttTK...",
+            "...KKKKKKKKKK...",
             "................",
         ],
     },

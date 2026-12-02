@@ -3,7 +3,7 @@
 use super::Sprite;
 
 /// In tier order, lowest first.
-pub const MESSAGES: [Sprite; 11] = [
+pub const MESSAGES: [Sprite; 12] = [
     Sprite {
         name: "Cave art",
         palette: &[
@@ -379,6 +379,41 @@ pub const MESSAGES: [Sprite; 11] = [
             "...KKDDADDDKK...",
             ".....KKKKKK.....",
             "................",
+            "................",
+            "................",
+            "................",
+            "................",
+        ],
+    },
+    Sprite {
+        name: "Email",
+        palette: &[
+            ('K', 0x1a1028),
+            ('P', 0xf4f0e0),
+            ('p', 0xc8c0a8),
+            ('B', 0x3c88e0),
+        ],
+        rows: [
+            "................",
+            "................",
+            "................",
+            "................",
+            "KKKKKKKKKKKKKKKK",
+            "KKPPPPPPPPPPPPKK",
+            "KpKKPPPPPPPPKKpK",
+            "KPppKKPPPPKKppPK",
+            "KPPPppKKKKppPPPK",
+            "KPPPPPppppPPPPPK",
+            "KPPPPPPPPPPPPPPK",
+            "KPPPPPPBBBPPPPPK",
+            "KPPPPPBPPPBPPPPK",
+            "KPPPPBPPBBPBPPPK",
+            "KPPPPBPBPBPBPPPK",
+            "KPPPPBPPBBBPPPPK",
+            "KPPPPPBPPPPPPPPK",
+            "KpPPPPPBBBBPPPpK",
+            "KppppppppppppppK",
+            "KKKKKKKKKKKKKKKK",
             "................",
             "................",
             "................",

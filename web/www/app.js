@@ -228,12 +228,21 @@ function createPart(className, text) {
   return part;
 }
 
+// The tiers the current board uses, lowest first: a theme's 12, or 11 on a
+// board that skips the theme's extra tier. Index + 1 is the rank.
+function ladder(theme = currentTheme) {
+  const top = modes[game.stardust_mode()].topRank;
+  return Array.from({ length: top }, (_, i) => themes[theme].tiers[game.stardust_tier_index(theme, i + 1)]);
+}
+
 function createTile(rank, r, c, effect) {
-  const tier = themes[currentTheme].tiers[rank - 1];
+  const index = game.stardust_tier_index(currentTheme, rank);
+  const tier = themes[currentTheme].tiers[index];
   const tile = document.createElement("div");
   tile.className = effect ? `tile ${effect}` : "tile";
-  tile.style.setProperty("--tile", `var(--tile-${rank})`);
-  tile.style.setProperty("--ink", `var(--ink-${rank})`);
+  // Colors belong to a theme's tiers, so they follow the tier, not the rank.
+  tile.style.setProperty("--tile", `var(--tile-${index + 1})`);
+  tile.style.setProperty("--ink", `var(--ink-${index + 1})`);
   placeTile(tile, r, c);
 
   tile.classList.toggle("has-sprite", tier.sprite !== null);
@@ -305,7 +314,7 @@ const tierButtons = () => [...byId("tier-list").querySelectorAll(".tier")];
 // Shows the fact for the tier the player picked, or else for the highest one.
 function renderFact() {
   const index = chosenTier ?? Math.max(highestTier, 1) - 1;
-  const tier = themes[currentTheme].tiers[index];
+  const tier = ladder()[index];
   const fact = byId("tier-fact");
   fact.hidden = !tier.fact;
   fact.replaceChildren(createPart("tier-fact-name", tier.name), ` ${tier.fact}`);
@@ -342,7 +351,7 @@ function writeOverlay() {
 function renderTierList() {
   chosenTier = null;
   byId("tier-list").replaceChildren(
-    ...themes[currentTheme].tiers.map((tier, index) => {
+    ...ladder().map((tier, index) => {
       const item = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
@@ -412,8 +421,9 @@ function buildThemeWheel() {
       picture.dataset.theme = theme.id;
       picture.setAttribute("aria-hidden", "true");
       picture.append(themePicture(theme));
-      const first = theme.tiers[0].name;
-      const last = theme.tiers[theme.tiers.length - 1].name;
+      const tiers = ladder(index);
+      const first = tiers[0].name;
+      const last = tiers[tiers.length - 1].name;
       choice.append(
         picture,
         createPart("theme-choice-name", theme.name),
@@ -430,6 +440,7 @@ function buildThemeWheel() {
 // Moves the highlight, which is also the one wheel item reachable with Tab.
 function highlightTheme(index, focus = false) {
   const theme = themes[index];
+  const tiers = ladder(index);
   themeWheel.querySelectorAll(".theme-choice").forEach((choice, i) => {
     choice.tabIndex = i === index ? 0 : -1;
     choice.classList.toggle("highlighted", i === index);
@@ -437,7 +448,7 @@ function highlightTheme(index, focus = false) {
   });
   byId("theme-hub-name").textContent = theme.name;
   byId("theme-hub-range").textContent =
-    `${theme.tiers[0].name} → ${theme.tiers[theme.tiers.length - 1].name}`;
+    `${tiers[0].name} → ${tiers[tiers.length - 1].name}`;
   byId("theme-hub-win").textContent = theme.win;
 }
 

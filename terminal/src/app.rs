@@ -220,7 +220,7 @@ impl App {
     }
 
     fn draw_tile(&mut self, layout: &Layout, (x, y): (i32, i32), rank: u8) {
-        let tier = self.game.theme().tier(rank);
+        let tier = self.game.theme().tier(rank, self.game.mode().top_rank);
         let (w, h) = (layout.tile_w as i32, layout.tile_h);
         let text = Style {
             fg: Some(tier.fg),
@@ -281,7 +281,8 @@ impl App {
                 self.screen.put(hint_x, oy + 4, "(t)", fg(MUTED));
             }
             self.screen.put(px, oy + 5, "Lowest to highest", fg(MUTED));
-            for (i, tier) in self.game.theme().tiers.iter().enumerate() {
+            let top_rank = self.game.mode().top_rank;
+            for (i, tier) in self.game.theme().tiers_for(top_rank).enumerate() {
                 let rank = i as u8 + 1;
                 let row = oy + 6 + i as i32;
                 let number = fg(if rank == highest { ACCENT } else { MUTED });

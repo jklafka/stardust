@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Stardust is a game written in Rust: tiles slide on a 4x4 grid, and two matching tiles merge into the next of 11 tiers, from the lowest tier up to the top one (Atom to Universe, Seed to Oak in the Plants theme, or Bard to Wizard in the Fantasy theme). It has a terminal version for Unix, which uses `termios` through `libc`, and a web version that compiles the same rules to WebAssembly. The web version is live at https://stardust.jklafka.cloud.
+Stardust is a game written in Rust: tiles slide on a 4x4 grid, and two matching tiles merge into the next tier, from the lowest tier up to the top one (Atom to Universe, Seed to Oak in the Plants theme, or Bard to Wizard in the Fantasy theme). It has a terminal version for Unix, which uses `termios` through `libc`, and a web version that compiles the same rules to WebAssembly. The web version is live at https://stardust.jklafka.cloud.
 
 ## Commands
 
@@ -52,6 +52,7 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 
 **Themes**
 - Themes change only names, glyphs, colors, facts and the win message, never the rules.
+- Every theme has 12 tiers. Boards with an 11-tier mode skip the theme's `extra_tier`, so the 4x4 board keeps the tiers it had before. The extra tier is never the top one, so the win message suits every board. Tile colors on the web (`--tile-N` in `style.css`) follow the theme's tier, not the rank.
 - Each theme has one short, true fact per tier (`Theme::facts`, at most `MAX_FACT_CHARS`), which the web version shows under the tier list. Don't repeat the tier's name in its fact, because the page shows the name in front of it. Check facts against a reliable source.
 - Switching is allowed only before the first move, while the win message shows, or when the game is over (`Game::can_switch_theme`).
 - Every glyph must meet the `char_width` rule.

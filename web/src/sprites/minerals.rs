@@ -4,7 +4,7 @@
 use super::Sprite;
 
 /// In tier order, lowest first.
-pub const MINERALS: [Sprite; 11] = [
+pub const MINERALS: [Sprite; 12] = [
     Sprite {
         name: "Graphite",
         palette: &[
@@ -389,6 +389,47 @@ pub const MINERALS: [Sprite; 11] = [
             ".....KRrrDK.....",
             ".....KDDDDK.....",
             "......KKKK......",
+            "................",
+        ],
+    },
+    Sprite {
+        name: "Moissanite",
+        palette: &[
+            ('K', 0x1c1424),
+            ('W', 0xffffff),
+            ('A', 0xd8fff0),
+            ('B', 0x98e8c8),
+            ('C', 0x58c0a0),
+            ('D', 0x2c8070),
+            ('E', 0x1c5048),
+            ('F', 0xff8898),
+            ('G', 0x88a8ff),
+            ('Y', 0xf8e070),
+        ],
+        rows: [
+            "................",
+            "..F.........G...",
+            ".FYF.......GWG..",
+            "..F.........G...",
+            "................",
+            ".....KKKKKK.....",
+            "....KWAAAABK....",
+            "...KAWAAABBCK...",
+            "..KAAAAABBBCCK..",
+            ".KAAAABBBBCCCCK.",
+            "KAAABBBBBCCCCCDK",
+            "KBBBBBBBCCCCCDDK",
+            "KCBBBBBCCCCCDDDK",
+            ".KCCBBCCCCCDDDK.",
+            "..KCCCCCCCDDDK..",
+            "...KDCCCCDDDK...",
+            "....KDDDDDEK....",
+            "....KEEEEEEK....",
+            ".....KKKKKK.....",
+            "................",
+            "................",
+            "................",
+            "................",
             "................",
         ],
     },
