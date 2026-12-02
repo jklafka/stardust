@@ -701,10 +701,10 @@ kbd {
   display: contents;
 }
 
-/* Phones held upright: the game fills exactly one screen, so
-   there's no page to scroll, and the board sits in the middle of it, with equal
-   space above and below. A swipe anywhere moves the tiles (see watchSwipes in
-   app.js). The tier list scrolls inside itself when it doesn't fit. */
+/* Phones held upright: the game fills exactly one screen, so there's no page
+   to scroll, and the board sits in the middle of it, with equal space above
+   and below when there's room. A swipe anywhere moves the tiles (see
+   watchSwipes in app.js). The board shrinks on short screens so the rest fits. */
 @media (pointer: coarse) and (max-width: 799px) and (orientation: portrait) {
   html,
   body {
@@ -718,10 +718,16 @@ kbd {
 
   .app {
     height: 100dvh;
-    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+  }
+
+  /* Leaves room for the header, theme, help and tier strip. */
+  .board {
+    width: min(100%, calc(100dvh - 290px));
+    min-width: min(100%, 240px);
   }
 
   .top {
@@ -732,14 +738,71 @@ kbd {
     display: flex;
     flex-direction: column;
     gap: 14px;
-    min-height: 0;
   }
 
-  .tiers {
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    touch-action: pan-y;
+  /* The disabled button already shows the theme can't change now, and the
+     note still describes it to screen readers through aria-describedby. */
+  .theme-note {
+    display: none;
+  }
+
+  /* The tier list becomes one strip of pictures, smallest on the left. Tiles
+     show names, so the strip drops them, though screen readers still read them.
+     Tiers not reached yet are dimmed and the highest one is marked. */
+  .tiers h2 {
+    margin-bottom: 6px;
+    text-align: center;
+  }
+
+  .tiers ol {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .tiers li {
+    flex-direction: column-reverse;
+    gap: 2px;
+    padding-block: 3px 2px;
+    border-radius: 6px;
+    font-size: 0.7rem;
+  }
+
+  .tiers li .number {
+    min-width: 0;
+    text-align: center;
+  }
+
+  .tiers li .tier-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tiers li .glyph {
+    font-size: 1.15rem;
+    line-height: 24px;
+  }
+
+  .tiers li:not(.reached) .sprite,
+  .tiers li:not(.reached) .glyph {
+    opacity: 0.35;
+  }
+
+  .tiers li.highest {
+    background: var(--panel);
+    box-shadow: inset 0 -2px var(--accent);
+  }
+}
+
+/* Very short phones need the help line's room for the board. */
+@media (pointer: coarse) and (max-width: 799px) and (orientation: portrait) and (max-height: 620px) {
+  .help {
+    display: none;
   }
 }
 

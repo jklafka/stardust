@@ -262,8 +262,9 @@ function renderTierList() {
       const number = document.createElement("span");
       number.className = "number";
       number.textContent = index + 1;
-      if (tier.sprite) item.append(number, createSprite(tier.sprite), tier.name);
-      else item.append(number, `${tier.glyph} ${tier.name}`);
+      const picture = tier.sprite ? createSprite(tier.sprite) : createPart("glyph", tier.glyph);
+      picture.setAttribute("aria-hidden", "true"); // The name says it in words.
+      item.append(number, picture, createPart("tier-name", tier.name));
       return item;
     }),
   );
@@ -461,7 +462,7 @@ function onKeyDown(event) {
 
 // Touches can swipe from anywhere on the page, so a swipe that starts just off
 // the board still moves the tiles instead of scrolling. A mouse drag must start
-// on the board. Buttons, the theme wheel and the tier list keep their own touches.
+// on the board. Buttons and the theme wheel keep their own touches.
 function watchSwipes() {
   const app = document.querySelector(".app");
   let start = null;
@@ -469,7 +470,7 @@ function watchSwipes() {
     if (overlayKind || themeDialog.open) return;
     if (event.pointerType === "mouse") {
       if (event.button !== 0 || !board.contains(event.target)) return;
-    } else if (event.target.closest("button, dialog, a, .tiers")) {
+    } else if (event.target.closest("button, dialog, a")) {
       return;
     }
     start = { x: event.clientX, y: event.clientY, id: event.pointerId };
