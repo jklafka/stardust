@@ -1,11 +1,4 @@
 :root {
-  color-scheme: dark;
-  --space: #0b0d17;
-  --panel: #171a2b;
-  --empty: #232741;
-  --text: #eef0fa;
-  --muted: #a4a9c6;
-  --accent: #ffd75f;
   --slide-ms: 200ms;
   --ending-delay: 300ms; /* Lets the last move finish first. */
   --ending-fade: 700ms;
@@ -24,6 +17,83 @@
   --tile-9: #5f0087; --ink-9: #fff;
   --tile-10: #5f5faf; --ink-10: #fff;
   --tile-11: #ffd700; --ink-11: #000;
+}
+
+/* Page colors, which players can change at any time from the Colors dialog.
+   They color the page around the board, never the tiles. Each scheme sets
+   every token below, and a test in web/src/lib.rs checks their contrast.
+   The selectors leave out :root so the dialog's swatches can use them too.
+   Shades of the page (veils and backdrops) are mixed from --space. */
+:root,
+[data-colors="night"] {
+  color-scheme: dark;
+  --space: #0b0d17;
+  --panel: #171a2b;
+  --empty: #232741;
+  --text: #eef0fa;
+  --muted: #a4a9c6;
+  --accent: #ffd75f;
+  --on-accent: #1a1400;
+}
+
+[data-colors="dracula"] {
+  color-scheme: dark;
+  --space: #21222c;
+  --panel: #282a36;
+  --empty: #44475a;
+  --text: #f8f8f2;
+  --muted: #b4bbe0;
+  --accent: #ff79c6;
+  --on-accent: #21222c;
+}
+
+[data-colors="gruvbox"] {
+  color-scheme: dark;
+  --space: #1d2021;
+  --panel: #282828;
+  --empty: #3c3836;
+  --text: #ebdbb2;
+  --muted: #bdae93;
+  --accent: #fabd2f;
+  --on-accent: #282828;
+}
+
+[data-colors="mocha"] {
+  color-scheme: dark;
+  --space: #181825;
+  --panel: #1e1e2e;
+  --empty: #313244;
+  --text: #cdd6f4;
+  --muted: #a6adc8;
+  --accent: #cba6f7;
+  --on-accent: #1e1e2e;
+}
+
+/* Catppuccin's mauve (#8839ef) is darkened a little to read on the board. */
+[data-colors="latte"] {
+  color-scheme: light;
+  --space: #eff1f5;
+  --panel: #dce0e8;
+  --empty: #ccd0da;
+  --text: #4c4f69;
+  --muted: #5c5f77;
+  --accent: #7a2ee0;
+  --on-accent: #eff1f5;
+}
+
+/* Auto, the default, follows the device: Stardust Night when it's dark and
+   Catppuccin Latte when it's light. Keep this a copy of the latte block. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-colors]) {
+    color-scheme: light;
+    --space: #eff1f5;
+    --panel: #dce0e8;
+    --empty: #ccd0da;
+    --text: #4c4f69;
+    --muted: #5c5f77;
+    --accent: #7a2ee0;
+    --on-accent: #eff1f5;
+  }
 }
 
 /* The plants theme only swaps the tile colors. Each background is light or
@@ -242,7 +312,7 @@ button {
   border: 0;
   border-radius: 8px;
   background: var(--accent);
-  color: #1a1400;
+  color: var(--on-accent);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -375,7 +445,7 @@ button:focus-visible {
   gap: 10px;
   padding: 16px;
   border-radius: 12px;
-  background: #0b0d1740;
+  background: color-mix(in srgb, var(--space) 25%, transparent);
   text-align: center;
   animation: ending-in var(--ending-fade) ease-in-out var(--ending-delay) both;
 }
@@ -391,7 +461,7 @@ button:focus-visible {
   gap: 10px;
   padding: 18px 20px;
   border-radius: 12px;
-  background: #0b0d17eb;
+  background: color-mix(in srgb, var(--space) 92%, transparent);
 }
 
 .board.game-over #tiles {
@@ -503,7 +573,7 @@ button:focus-visible {
 }
 
 .theme-dialog::backdrop {
-  background: #0b0d17cc;
+  background: color-mix(in srgb, var(--space) 80%, transparent);
 }
 
 @keyframes fade-in {
@@ -576,7 +646,8 @@ button:focus-visible {
   border-radius: 50%;
   background: var(--space);
   color: var(--text);
-  font-size: clamp(11px, 3.6cqw, 15px);
+  /* Names shrink with the circles, so long ones like Computing still fit. */
+  font-size: clamp(10px, calc(var(--item) * 0.17cqw), 15px);
   font-weight: 600;
   line-height: 1.1;
   transform: translate(-50%, -50%);
@@ -621,12 +692,10 @@ button:focus-visible {
   color: var(--accent);
 }
 
-/* Says "current" in words too, so the mark doesn't rely on color alone. */
-.theme-choice[aria-current="true"]::after {
-  content: "Current" / "";
-  color: var(--accent);
-  font-size: 0.75em;
-  font-weight: 500;
+/* The current theme's ring is thicker as well as gold, so the mark doesn't
+   rely on color alone. A word or symbol would crowd the small circles. */
+.theme-choice[aria-current="true"] {
+  border-width: 4px;
 }
 
 .theme-close {
@@ -635,6 +704,104 @@ button:focus-visible {
   background: var(--panel);
   color: var(--text);
   font-weight: 600;
+}
+
+/* The Colors button sits beside the theme button and always works. Its icon
+   shows the current scheme's accent, text and board colors. */
+.colors-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 1px solid var(--muted);
+  background: var(--panel);
+}
+
+.colors-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) 0 33%, var(--text) 0 66%, var(--empty) 0);
+  box-shadow: 0 0 0 1px var(--muted);
+}
+
+.colors-dialog {
+  width: min(340px, 100vw - 24px);
+}
+
+.colors-list {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+
+/* Each scheme is a radio button drawn as a row with a swatch. */
+.colors-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 2px solid var(--empty);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.colors-choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.colors-choice:hover {
+  background: var(--empty);
+}
+
+.colors-choice:has(input:checked) {
+  border-color: var(--accent);
+}
+
+/* Says "current" with a mark too, so the choice doesn't rely on color alone. */
+.colors-choice:has(input:checked)::after {
+  content: "✓" / "";
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.colors-choice:has(input:focus-visible) {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.colors-name {
+  font-weight: 600;
+}
+
+.colors-swatch {
+  display: flex;
+  flex: none;
+  overflow: hidden;
+  width: 44px;
+  height: 30px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--muted);
+}
+
+/* Each half carries its own data-colors, so it shows that scheme's colors. */
+.colors-half {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  background: var(--space);
+}
+
+.colors-half span {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--panel);
 }
 
 .theme-note {
