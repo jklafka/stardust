@@ -46,6 +46,7 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 - Each tile merges at most once per move.
 - Top-tier tiles never merge, and adjacent ones don't count as an available move.
 - The game ends only when the grid is full and no neighbors can merge.
+- Board size, blocked cells, tiles spawned per move and the top rank belong to a mode (`Mode` and `MODES` in `core`), never to a theme. Blocked cells stop slides like the board's edge, never hold a tile, are placed at random each game, and never cut open cells off from each other.
 - A blocked move changes nothing and spawns no tile.
 - Making the top tile shows a win message, and the player can keep playing.
 
@@ -58,7 +59,7 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 - Themes drawn with sprites are listed in `web/src/sprites/mod.rs`, and each has its own file there. Sprites stay 16x24 with at most 15 colors plus transparency, like SNES sprites, and in tier order. Tests check all of this. Their tiers still need a glyph, because the terminal's tiles are too small to draw sprites.
 
 **Best score**
-- `~/.stardust_best` holds a plain integer. Keep that format so existing scores still load.
+- Each mode keeps its own best score. `~/.stardust_best` holds the first mode's (4x4) as a plain integer, and other modes use `~/.stardust_best_<mode id>`. Keep that format so existing scores still load. On the web, the first mode's key is `stardust-best` and others add `-<mode id>`.
 - Save failures must never interrupt the game.
 
 **Terminal**
@@ -69,7 +70,7 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 
 **Drawing**
 - `char_width` only knows the characters the game draws. When adding an emoji, add it there if it isn't already covered, and use a single code point that is always double width, with no variation selector.
-- The wide layout must fit a default 80x24 terminal, and the compact layout is for narrow terminals such as phones. Sizes are the `WIDE` and `COMPACT` constants in `terminal/src/app.rs`.
+- The wide layout must fit a default 80x24 terminal, and the compact layout is for narrow terminals such as phones. Sizes are the `WIDE` and `COMPACT` constants in `terminal/src/app.rs`, and `LAYOUTS` there has a wide and a compact layout for each board size, all taking the same space. Tiles under 5 rows show only the rank and glyph.
 
 **Input and animation**
 - Queued input skips animation, so fast play never lags.
@@ -81,7 +82,7 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 - `localStorage` can be blocked, so best-score failures must never interrupt the game.
 - Page color schemes (Colors, `data-colors` on `<html>`) color only the page around the board, never the tiles, so they can change at any time. Each scheme sets every token in its `style.css` block and must pass the contrast test in `web/src/colors.rs`. When adding one, add it to that test's `SCHEMES` and to `COLOR_SCHEMES` in `app.js`. Auto (no attribute) follows the device, and its light block must stay a copy of Catppuccin Latte's.
 - The choice is saved in `localStorage` key `stardust-colors`, and a small inline script in the template's head applies it before the page draws. Keep that script tiny and safe when storage fails.
-- Saved games in `localStorage` key `stardust-game` belong to real players. A format change must keep loading older versions (currently v2, which still accepts v1), and an invalid save must start a fresh game rather than crash.
+- Saved games in `localStorage` key `stardust-game` belong to real players. A format change must keep loading older versions (currently v3, which added the mode and blocked cells and still accepts v1 and v2 as 4x4 games), and an invalid save must start a fresh game rather than crash.
 
 ## Dependencies
 

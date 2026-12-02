@@ -11,12 +11,12 @@ mod sprites;
 use std::sync::Mutex;
 
 use sprites::Sprite;
-use stardust_core::{Cell, Direction, Game, MAX_RANK, SIZE, Slide, THEMES};
+use stardust_core::{Cell, Direction, Game, MAX_RANK, MAX_SIZE, MODES, Slide, THEMES};
 
 struct Session {
     game: Game,
     slides: Vec<Slide>,
-    spawned: Option<Cell>,
+    spawned: Vec<Cell>,
 }
 
 impl Session {
@@ -24,7 +24,7 @@ impl Session {
         Session {
             game: Game::new(seed as u64, best),
             slides: Vec::new(),
-            spawned: None,
+            spawned: Vec::new(),
         }
     }
 
@@ -39,29 +39,47 @@ impl Session {
         continued: bool,
         moves: u32,
     ) -> bool {
-        let all_set = saved.filled == u16::MAX;
+        let mode = self.game.mode();
+        let cells = mode.size * mode.size;
+        let all_set = saved.size == mode.size && saved.filled == (1 << cells) - 1;
         let empty = saved.cells.iter().all(|&rank| rank == 0);
+        let blocked = saved.blocked.iter().filter(|&&b| b).count();
+        let too_high = saved.cells.iter().any(|&rank| rank > mode.top_rank);
         // Scoring, winning and continuing all take at least one move.
         let no_moves_yet = moves == 0 && (score > 0 || won);
-        if saved.bad || !all_set || empty || (continued && !won) || no_moves_yet {
+        if saved.bad
+            || !all_set
+            || empty
+            || blocked != mode.blocked
+            || too_high
+            || (continued && !won)
+            || no_moves_yet
+        {
             return false;
         }
-        for (i, &rank) in saved.cells.iter().enumerate() {
-            self.game.board[i / SIZE][i % SIZE] = rank;
+        let mut board = stardust_core::Board::new(mode.size);
+        for i in 0..cells {
+            let cell = (i / mode.size, i % mode.size);
+            if saved.blocked[i] {
+                board.block(cell);
+            } else {
+                board[cell.0][cell.1] = saved.cells[i];
+            }
         }
+        self.game.board = board;
         self.game.score = score;
         self.game.best = self.game.best.max(score);
         self.game.won = won;
         self.game.continued = continued;
         self.game.moves = moves;
         self.slides.clear();
-        self.spawned = None;
+        self.spawned.clear();
         true
     }
 
     fn try_move(&mut self, direction: Direction) -> bool {
         self.slides.clear();
-        self.spawned = None;
+        self.spawned.clear();
         if self.game.showing_win() || self.game.over() {
             return false;
         }
@@ -100,34 +118,57 @@ fn pack_cell((r, c): Cell) -> u32 {
 
 /// A saved board being loaded cell by cell, checked before it is applied.
 struct Staging {
-    cells: [u8; SIZE * SIZE],
-    /// One bit per cell that has been loaded.
-    filled: u16,
-    /// A cell was out of range, so the whole load is rejected.
+    /// Cells along each side of the board being loaded.
+    size: usize,
+    /// Ranks, row by row. Blocked cells hold 0.
+    cells: [u8; MAX_SIZE * MAX_SIZE],
+    blocked: [bool; MAX_SIZE * MAX_SIZE],
+    /// One bit per cell that has been loaded, as a rank or as blocked.
+    filled: u64,
+    /// A cell was out of range or loaded twice, so the whole load is rejected.
     bad: bool,
 }
 
 impl Staging {
-    const fn new() -> Self {
+    const fn new(size: usize) -> Self {
         Staging {
-            cells: [0; SIZE * SIZE],
+            size,
+            cells: [0; MAX_SIZE * MAX_SIZE],
+            blocked: [false; MAX_SIZE * MAX_SIZE],
             filled: 0,
             bad: false,
         }
     }
 
-    fn set(&mut self, index: u32, rank: u32) -> bool {
-        if index as usize >= SIZE * SIZE || rank > MAX_RANK as u32 {
+    /// Marks a cell loaded. Returns false, and spoils the load, if it can't be.
+    fn fill(&mut self, index: u32, valid: bool) -> bool {
+        let index = index as usize;
+        if !valid || index >= self.size * self.size || self.filled & 1 << index != 0 {
             self.bad = true;
             return false;
         }
-        self.cells[index as usize] = rank as u8;
         self.filled |= 1 << index;
         true
     }
+
+    fn set(&mut self, index: u32, rank: u32) -> bool {
+        let ok = self.fill(index, rank <= MAX_RANK as u32);
+        if ok {
+            self.cells[index as usize] = rank as u8;
+        }
+        ok
+    }
+
+    fn block(&mut self, index: u32) -> bool {
+        let ok = self.fill(index, true);
+        if ok {
+            self.blocked[index as usize] = true;
+        }
+        ok
+    }
 }
 
-static STAGING: Mutex<Staging> = Mutex::new(Staging::new());
+static STAGING: Mutex<Staging> = Mutex::new(Staging::new(0));
 
 static SESSION: Mutex<Option<Session>> = Mutex::new(None);
 
@@ -149,7 +190,7 @@ pub extern "C" fn stardust_new_game() {
     with_session(|session| {
         session.game.reset();
         session.slides.clear();
-        session.spawned = None;
+        session.spawned.clear();
     });
 }
 
@@ -169,17 +210,28 @@ pub extern "C" fn stardust_continue() {
     });
 }
 
-/// Starts loading a saved game. Follow with `stardust_restore_cell` for each of
-/// the 16 cells (index is row * 4 + column), then `stardust_restore_commit`.
+/// Starts loading a saved game on the current mode, so choose the saved
+/// game's mode first. Follow with `stardust_restore_cell` or
+/// `stardust_restore_block` for every cell (index is row * size + column), then
+/// `stardust_restore_commit`.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_restore_begin() {
-    *STAGING.lock().unwrap() = Staging::new();
+    let size = with_session(|session| session.game.mode().size);
+    *STAGING.lock().unwrap() = Staging::new(size);
 }
 
-/// Stages one cell. Returns 0 if the index or rank is out of range.
+/// Stages one cell's rank, 0 if empty. Returns 0 if the index or rank is out
+/// of range, or the cell was already staged.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_restore_cell(index: u32, rank: u32) -> u32 {
     STAGING.lock().unwrap().set(index, rank) as u32
+}
+
+/// Stages one blocked cell. Returns 0 if the index is out of range or the cell
+/// was already staged.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_restore_block(index: u32) -> u32 {
+    STAGING.lock().unwrap().block(index) as u32
 }
 
 /// Applies the staged game if it is valid and returns 1. Otherwise returns 0
@@ -187,23 +239,40 @@ pub extern "C" fn stardust_restore_cell(index: u32, rank: u32) -> u32 {
 /// `moves` is how many moves the game has had.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_restore_commit(score: u32, won: u32, continued: u32, moves: u32) -> u32 {
-    let staged = std::mem::replace(&mut *STAGING.lock().unwrap(), Staging::new());
+    let staged = std::mem::replace(&mut *STAGING.lock().unwrap(), Staging::new(0));
     if won > 1 || continued > 1 {
         return 0;
     }
     with_session(|session| session.restore(&staged, score, won == 1, continued == 1, moves) as u32)
 }
 
-/// The rank at a cell, or 0 if it's empty or off the board.
+/// Cells along each side of the current board.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_size() -> u32 {
+    with_session(|session| session.game.board.size() as u32)
+}
+
+/// The rank at a cell, or 0 if it's empty, blocked or off the board.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_cell(r: u32, c: u32) -> u32 {
     with_session(|session| {
         let (r, c) = (r as usize, c as usize);
-        if r < SIZE && c < SIZE {
+        let size = session.game.board.size();
+        if r < size && c < size {
             session.game.board[r][c] as u32
         } else {
             0
         }
+    })
+}
+
+/// Whether a cell is blocked: it never holds a tile and stops slides.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_blocked(r: u32, c: u32) -> u32 {
+    with_session(|session| {
+        let (r, c) = (r as usize, c as usize);
+        let size = session.game.board.size();
+        (r < size && c < size && session.game.board.is_blocked((r, c))) as u32
     })
 }
 
@@ -250,16 +319,103 @@ pub extern "C" fn stardust_slide(index: u32) -> u32 {
     with_session(|session| session.slides.get(index as usize).map_or(0, pack_slide))
 }
 
-/// The cell of the tile the last move spawned (see `pack_cell`), or -1 if none.
+/// How many tiles the last move spawned.
 #[unsafe(no_mangle)]
-pub extern "C" fn stardust_spawned() -> i32 {
-    with_session(|session| session.spawned.map_or(-1, |cell| pack_cell(cell) as i32))
+pub extern "C" fn stardust_spawn_count() -> u32 {
+    with_session(|session| session.spawned.len() as u32)
+}
+
+/// The cell of a tile the last move spawned (see `pack_cell`), or -1 if the
+/// index is out of range.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_spawned(index: u32) -> i32 {
+    with_session(|session| {
+        session
+            .spawned
+            .get(index as usize)
+            .map_or(-1, |&cell| pack_cell(cell) as i32)
+    })
 }
 
 /// How many moves the current game has had.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_moves() -> u32 {
     with_session(|session| session.game.moves)
+}
+
+/// How many modes (board sizes and their rules) there are.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_mode_count() -> u32 {
+    MODES.len() as u32
+}
+
+/// The current mode's index.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_mode() -> u32 {
+    with_session(|session| {
+        let mode = session.game.mode();
+        MODES.iter().position(|m| m == mode).unwrap_or(0) as u32
+    })
+}
+
+/// Chooses a mode by index, starting a new game on it with `best` as its best
+/// score. Returns 1 if it is now the current mode, and 0 if the index is out
+/// of range or switching isn't allowed. Choosing the current mode changes
+/// nothing. Modes can change when themes can.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_set_mode(index: u32, best: u32) -> u32 {
+    with_session(|session| {
+        let Some(mode) = MODES.get(index as usize) else {
+            return 0;
+        };
+        if mode != session.game.mode() {
+            if !session.game.can_switch_theme() {
+                return 0;
+            }
+            session.game.set_mode(mode, best);
+            session.slides.clear();
+            session.spawned.clear();
+        }
+        1
+    })
+}
+
+/// Where a mode's UTF-8 id is stored in the module's memory.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_mode_id_ptr(mode: u32) -> *const u8 {
+    MODES
+        .get(mode as usize)
+        .map_or(std::ptr::null(), |m| m.id.as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_mode_id_len(mode: u32) -> u32 {
+    MODES.get(mode as usize).map_or(0, |m| m.id.len() as u32)
+}
+
+/// Where a mode's UTF-8 display name is stored.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_mode_name_ptr(mode: u32) -> *const u8 {
+    MODES
+        .get(mode as usize)
+        .map_or(std::ptr::null(), |m| m.name.as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_mode_name_len(mode: u32) -> u32 {
+    MODES.get(mode as usize).map_or(0, |m| m.name.len() as u32)
+}
+
+/// A mode's rules. Bits, lowest first: size, blocked cells, spawns per move,
+/// top rank (8 each).
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_mode_rules(mode: u32) -> u32 {
+    MODES.get(mode as usize).map_or(0, |m| {
+        m.size as u32
+            | (m.blocked as u32) << 8
+            | (m.spawns as u32) << 16
+            | (m.top_rank as u32) << 24
+    })
 }
 
 /// How many themes there are.
@@ -423,13 +579,14 @@ pub extern "C" fn stardust_tier_sprite_pixel(theme: u32, tier_index: u32, x: u32
 #[cfg(test)]
 mod tests {
     use super::*;
+    use stardust_core::{Board, Mode};
 
     /// The exports share one global session, so tests that use them take turns.
     static GLOBAL: Mutex<()> = Mutex::new(());
 
-    fn session(board: stardust_core::Board) -> Session {
+    fn session(rows: [[u8; 4]; 4]) -> Session {
         let mut session = Session::new(1, 0);
-        session.game.board = board;
+        session.game.board = Board::from_rows(rows);
         session
     }
 
@@ -458,17 +615,17 @@ mod tests {
         let mut session = session([[1, 1, 0, 0], [0; 4], [0; 4], [0; 4]]);
         assert!(session.try_move(Direction::Left));
         assert_eq!(session.slides.len(), 2);
-        assert!(session.spawned.is_some());
+        assert_eq!(session.spawned.len(), 1);
     }
 
     #[test]
     fn blocked_move_clears_the_last_move() {
         let mut session = session([[1, 1, 0, 0], [0; 4], [0; 4], [0; 4]]);
         session.try_move(Direction::Left);
-        session.game.board = [[1, 2, 3, 4], [0; 4], [0; 4], [0; 4]];
+        session.game.board = Board::from_rows([[1, 2, 3, 4], [0; 4], [0; 4], [0; 4]]);
         assert!(!session.try_move(Direction::Left));
         assert!(session.slides.is_empty());
-        assert_eq!(session.spawned, None);
+        assert!(session.spawned.is_empty());
     }
 
     #[test]
@@ -490,7 +647,7 @@ mod tests {
     }
 
     fn staged(cells: [u32; 16]) -> Staging {
-        let mut staging = Staging::new();
+        let mut staging = Staging::new(4);
         for (i, rank) in cells.into_iter().enumerate() {
             staging.set(i as u32, rank);
         }
@@ -544,14 +701,20 @@ mod tests {
 
         let mut bad_rank = valid_cells();
         bad_rank[2] = 12;
-        let mut rank_99 = Staging::new();
+        let mut rank_99 = Staging::new(4);
         assert!(!rank_99.set(0, 99));
         let mut bad_index = staged(valid_cells());
         assert!(!bad_index.set(16, 1));
-        let mut partial = Staging::new();
+        let mut partial = Staging::new(4);
         for i in 0..15 {
             partial.set(i, 1);
         }
+        let mut twice = staged(valid_cells());
+        assert!(!twice.set(3, 1));
+        let mut blocked = staged(valid_cells());
+        blocked.blocked[4] = true; // the 4x4 board has no blocked cells
+        let mut wrong_size = staged(valid_cells());
+        wrong_size.size = 5;
 
         let rejected = [
             staged(bad_rank),
@@ -559,6 +722,9 @@ mod tests {
             bad_index,
             partial,
             staged([0; 16]),
+            twice,
+            blocked,
+            wrong_size,
         ];
         for saved in &rejected {
             assert!(!session.restore(saved, 5, false, false, 1));
@@ -636,7 +802,7 @@ mod tests {
 
         // Mid-game switching is refused, and the board is untouched.
         with_session(|session| {
-            session.game.board = [[1, 1, 0, 0], [0; 4], [0; 4], [0; 4]];
+            session.game.board = Board::from_rows([[1, 1, 0, 0], [0; 4], [0; 4], [0; 4]]);
         });
         assert_eq!(stardust_try_move(2), 1);
         assert_eq!(stardust_moves(), 1);
@@ -713,5 +879,108 @@ mod tests {
             (stardust_sprite_width(), stardust_sprite_height()),
             (16, 24)
         );
+    }
+
+    /// A bigger board with blocked cells and two spawns, like the modes to come.
+    static WALLED: Mode = Mode {
+        id: "test",
+        name: "Test",
+        size: 5,
+        blocked: 2,
+        spawns: 2,
+        top_rank: 11,
+    };
+
+    #[test]
+    fn moves_report_every_spawned_tile() {
+        let mut session = Session::new(1, 0);
+        session.game.set_mode(&WALLED, 0);
+        let mut moved = false;
+        for direction in [Direction::Left, Direction::Right, Direction::Up] {
+            if session.try_move(direction) {
+                moved = true;
+                break;
+            }
+        }
+        assert!(moved);
+        assert_eq!(session.spawned.len(), 2);
+        for &(r, c) in &session.spawned {
+            assert!(matches!(session.game.board[r][c], 1 | 2));
+        }
+    }
+
+    #[test]
+    fn restore_loads_blocked_cells_on_a_bigger_board() {
+        let mut session = Session::new(1, 0);
+        session.game.set_mode(&WALLED, 0);
+        let mut staging = Staging::new(5);
+        for i in 0..25 {
+            assert!(match i {
+                6 | 18 => staging.block(i),
+                0 => staging.set(i, 11),
+                _ => staging.set(i, 0),
+            });
+        }
+        assert!(session.restore(&staging, 1024, true, false, 300));
+        let board = &session.game.board;
+        assert_eq!(board.size(), 5);
+        assert!(board.is_blocked((1, 1)) && board.is_blocked((3, 3)));
+        assert_eq!(board.blocked_count(), 2);
+        assert_eq!(board[0][0], 11);
+
+        // The mode's number of blocked cells must match.
+        let mut one_wall = Staging::new(5);
+        for i in 0..25 {
+            if i == 6 {
+                one_wall.block(i);
+            } else {
+                one_wall.set(i, (i == 0) as u32);
+            }
+        }
+        assert!(!session.restore(&one_wall, 0, false, false, 0));
+        // A blocked cell can't also hold a tile.
+        let mut both = Staging::new(5);
+        assert!(both.set(6, 1));
+        assert!(!both.block(6));
+        assert!(both.bad);
+    }
+
+    #[test]
+    fn board_exports_describe_the_current_board() {
+        let _turn = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
+        stardust_init(1, 0);
+        assert_eq!(stardust_size(), 4);
+        with_session(|session| {
+            let mut board = Board::new(4);
+            board.block((2, 1));
+            board[0][0] = 3;
+            session.game.board = board;
+        });
+        assert_eq!(stardust_blocked(2, 1), 1);
+        assert_eq!(stardust_cell(2, 1), 0);
+        assert_eq!((stardust_blocked(0, 0), stardust_cell(0, 0)), (0, 3));
+        assert_eq!(stardust_blocked(9, 9), 0);
+        assert_eq!(stardust_cell(4, 0), 0);
+        assert_eq!(stardust_try_move(3), 1);
+        assert_eq!(stardust_spawn_count(), 1);
+        assert!(stardust_spawned(0) >= 0);
+        assert_eq!(stardust_spawned(1), -1);
+    }
+
+    #[test]
+    fn mode_exports() {
+        let _turn = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
+        stardust_init(1, 0);
+        let past = MODES.len() as u32;
+        assert_eq!(stardust_mode_count(), past);
+        assert_eq!(stardust_mode(), 0);
+        assert_eq!(stardust_mode_id_len(0), 3);
+        assert_eq!(stardust_mode_name_len(0), "4×4".len() as u32);
+        assert_eq!(stardust_mode_rules(0), 4 | 1 << 16 | 11 << 24);
+        assert!(stardust_mode_id_ptr(past).is_null());
+        assert!(stardust_mode_name_ptr(past).is_null());
+        assert_eq!(stardust_mode_rules(past), 0);
+        assert_eq!(stardust_set_mode(past, 0), 0);
+        assert_eq!(stardust_set_mode(0, 0), 1); // already current
     }
 }
