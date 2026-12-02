@@ -106,6 +106,22 @@
   --tile-11: #005f00; --ink-11: #fff;
 }
 
+/* The computing theme only swaps the tile colors. Each background sets off the
+   layer's sprite, and the ink is readable on it. */
+:root[data-theme="computing"] {
+  --tile-1: #008700; --ink-1: #fff;
+  --tile-2: #5faf5f; --ink-2: #000;
+  --tile-3: #00afaf; --ink-3: #000;
+  --tile-4: #008787; --ink-4: #fff;
+  --tile-5: #005f87; --ink-5: #fff;
+  --tile-6: #00005f; --ink-6: #fff;
+  --tile-7: #5f5f87; --ink-7: #fff;
+  --tile-8: #af5f00; --ink-8: #fff;
+  --tile-9: #0087ff; --ink-9: #000;
+  --tile-10: #d787ff; --ink-10: #000;
+  --tile-11: #ffaf00; --ink-11: #000;
+}
+
 * {
   box-sizing: border-box;
 }

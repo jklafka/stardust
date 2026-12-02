@@ -47,7 +47,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 6] = [
+pub const THEMES: [Theme; 7] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -239,6 +239,38 @@ pub const THEMES: [Theme; 6] = [
             "Fusing it yields no energy, so a massive star's core collapses once it fills with it.",
             "Much of it likely forms when neutron stars collide, as a merger seen in 2017 showed.",
             "Neutron star mergers or rare supernovae make it by rapid neutron capture.",
+        ],
+    },
+    // The web version draws these tiers as sprites too. See web/src/sprites/.
+    Theme {
+        id: "computing",
+        name: "Computing",
+        win_message: "You built the Internet!",
+        tiers: [
+            tier("Transistor", '🔌', 28, 231),
+            tier("Logic gate", '🚪', 71, 16),
+            tier("Adder", '🧮', 37, 16),
+            tier("ALU", '🔣', 30, 231),
+            tier("CPU", '🧠', 24, 231),
+            tier("Opcode", '🔢', 17, 231),
+            tier("Assembly", '📝', 60, 231),
+            tier("Compiler", '🏭', 130, 231),
+            tier("OS", '💻', 33, 16),
+            tier("App", '📱', 177, 16),
+            tier("Internet", '🌐', 214, 16),
+        ],
+        facts: [
+            "A switch with no moving parts, made at Bell Labs in 1947. Chips now hold billions.",
+            "Turns on/off inputs into an output. NAND alone can build every other gate.",
+            "A few gates add two binary digits, carrying a 1 just like long addition.",
+            "Arithmetic logic unit: adds, compares, does logic. Von Neumann proposed it in 1945.",
+            "Runs program instructions. Intel's 4004 (1971) was the first commercial microprocessor.",
+            "Picks an instruction, like add or jump, in machine code: the only language chips run.",
+            "Names like ADD and JMP for opcodes. Kathleen Booth is credited with inventing it in 1947.",
+            "Turns code people write into machine code. Grace Hopper wrote an early one, A-0, in 1952.",
+            "Shares the CPU, memory and files among programs. Unix began at Bell Labs in 1969.",
+            "VisiCalc (1979), the first PC spreadsheet, made people buy Apple IIs just to run it.",
+            "Links networks worldwide. Its forerunner ARPANET first sent \"lo\" in 1969, then crashed.",
         ],
     },
 ];
@@ -525,6 +557,7 @@ mod tests {
         assert_eq!(THEMES[3].id, "notes");
         assert_eq!(THEMES[4].id, "minerals");
         assert_eq!(THEMES[5].id, "fusion");
+        assert_eq!(THEMES[6].id, "computing");
         for theme in &THEMES {
             assert_eq!(theme.tiers.len(), MAX_RANK as usize);
             let names: std::collections::HashSet<_> = theme.tiers.iter().map(|t| t.name).collect();
@@ -553,12 +586,14 @@ mod tests {
         assert_eq!(THEMES[3].win_message, "You wrote a Maxima!");
         assert_eq!(THEMES[4].win_message, "You made a Diamond!");
         assert_eq!(THEMES[5].win_message, "You forged Uranium!");
+        assert_eq!(THEMES[6].win_message, "You built the Internet!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("plants"), Some(1));
         assert_eq!(theme_index("fantasy"), Some(2));
         assert_eq!(theme_index("notes"), Some(3));
         assert_eq!(theme_index("minerals"), Some(4));
         assert_eq!(theme_index("fusion"), Some(5));
+        assert_eq!(theme_index("computing"), Some(6));
         assert_eq!(theme_index("nope"), None);
     }
 
@@ -604,6 +639,8 @@ mod tests {
         assert_eq!(game.theme().id, "minerals");
         assert!(game.cycle_theme());
         assert_eq!(game.theme().id, "fusion");
+        assert!(game.cycle_theme());
+        assert_eq!(game.theme().id, "computing");
         assert!(game.cycle_theme());
         assert_eq!(game.theme().id, "scale");
         assert_eq!((game.board, game.score), (board, 77));
