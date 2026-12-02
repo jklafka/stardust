@@ -335,7 +335,7 @@ pub const THEMES: [Theme; 9] = [
             "Known since the Late Devonian. Its stems are gritty with silica, once used to scrub pots.",
             "Bore the first seeds, over 360 million years ago, letting plants spread away from water.",
             "An old line, but fragile: its first sure fossils are only about 330 million years old.",
-            "Appeared about 310 million years ago. A bristlecone pine can live nearly 5,000 years.",
+            "Appeared about 310 million years ago. Its seeds sit bare on cone scales, not in a fruit.",
             "Known from about 280 million years ago. Its sperm cells swim to the egg, like a fern's.",
             "Only one species is left, its fan leaves much like those in Jurassic fossils.",
             "Pollen first appears about 135 million years ago. Now about 9 in 10 plant species flower.",
