@@ -459,14 +459,23 @@ function onKeyDown(event) {
   }
 }
 
+// Touches can swipe from anywhere on the page, so a swipe that starts just off
+// the board still moves the tiles instead of scrolling. A mouse drag must start
+// on the board. Buttons, the theme wheel and the tier list keep their own touches.
 function watchSwipes() {
+  const app = document.querySelector(".app");
   let start = null;
-  board.addEventListener("pointerdown", (event) => {
-    if (overlayKind || (event.pointerType === "mouse" && event.button !== 0)) return;
+  app.addEventListener("pointerdown", (event) => {
+    if (overlayKind || themeDialog.open) return;
+    if (event.pointerType === "mouse") {
+      if (event.button !== 0 || !board.contains(event.target)) return;
+    } else if (event.target.closest("button, dialog, a, .tiers")) {
+      return;
+    }
     start = { x: event.clientX, y: event.clientY, id: event.pointerId };
-    board.setPointerCapture(event.pointerId);
+    app.setPointerCapture(event.pointerId);
   });
-  board.addEventListener("pointerup", (event) => {
+  app.addEventListener("pointerup", (event) => {
     if (!start || event.pointerId !== start.id) return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
@@ -478,7 +487,7 @@ function watchSwipes() {
       move(dy > 0 ? DIRECTIONS.ArrowDown : DIRECTIONS.ArrowUp);
     }
   });
-  board.addEventListener("pointercancel", () => {
+  app.addEventListener("pointercancel", () => {
     start = null;
   });
 }

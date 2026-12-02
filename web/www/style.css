@@ -696,6 +696,53 @@ kbd {
   }
 }
 
+/* Groups what sits under the board, but only phones lay it out as a group. */
+.below {
+  display: contents;
+}
+
+/* Phones held upright: the game fills exactly one screen, so
+   there's no page to scroll, and the board sits in the middle of it, with equal
+   space above and below. A swipe anywhere moves the tiles (see watchSwipes in
+   app.js). The tier list scrolls inside itself when it doesn't fit. */
+@media (pointer: coarse) and (max-width: 799px) and (orientation: portrait) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    min-height: 0;
+  }
+
+  .app {
+    height: 100dvh;
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .top {
+    align-self: end;
+  }
+
+  .below {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+  }
+
+  .tiers {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+}
+
 /* Wide screens: the tile list sits beside the board. */
 @media (min-width: 800px) {
   .app {

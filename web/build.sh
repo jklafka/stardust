@@ -14,6 +14,6 @@ cp target/wasm32-unknown-unknown/release/stardust_web.wasm web/www/stardust.wasm
 # Cloudflare's domain settings let browsers cache .js and .css for 4 hours, but not
 # HTML. Giving each release its own asset URLs stops a browser mixing old code with a
 # new game file, because the always-fresh page links to the current assets.
-version="$(cat web/www/stardust.wasm web/www/app.js web/www/style.css web/index.template.html | cksum | cut -d ' ' -f 1)"
+version="$(cat web/www/stardust.wasm web/www/app.js web/www/style.css web/www/manifest.webmanifest web/index.template.html | cksum | cut -d ' ' -f 1)"
 sed "s/__VERSION__/$version/g" web/index.template.html > web/www/index.html
 echo "Built web/www (release $version)"
