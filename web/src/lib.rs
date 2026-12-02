@@ -500,10 +500,26 @@ pub extern "C" fn stardust_theme_win_len(theme: u32) -> u32 {
         .map_or(0, |t| t.win_message.len() as u32)
 }
 
-/// How many tiers each theme has.
+/// How many tiers each theme has. A board uses all of them or all but its
+/// theme's extra tier. See `stardust_tier_index`.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_tier_count() -> u32 {
     MAX_RANK as u32
+}
+
+/// The tier index (as the other tier exports take) of a rank on the current
+/// board, or -1 if the theme or rank is out of range.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_tier_index(theme: u32, rank: u32) -> i32 {
+    with_session(|session| {
+        let top_rank = session.game.mode().top_rank;
+        match THEMES.get(theme as usize) {
+            Some(theme) if (1..=top_rank as u32).contains(&rank) => {
+                theme.tier_index(rank as u8, top_rank) as i32
+            }
+            _ => -1,
+        }
+    })
 }
 
 fn tier(theme: u32, tier: u32) -> Option<&'static stardust_core::Tier> {
@@ -821,24 +837,51 @@ mod tests {
     #[test]
     fn tier_exports_describe_every_tier() {
         let past = THEMES.len() as u32; // one past the last theme
-        assert_eq!(stardust_tier_count(), 11);
+        assert_eq!(stardust_tier_count(), 12);
         assert_eq!(stardust_tier_name_len(0, 0), 4);
-        assert_eq!(stardust_tier_glyph(0, 10), '🌌' as u32);
-        assert_eq!(stardust_tier_glyph(1, 10), '🌳' as u32);
-        assert_eq!(stardust_tier_name_len(1, 5), 9);
-        assert_eq!(stardust_tier_glyph(0, 11), 0);
-        assert_eq!(stardust_tier_glyph(2, 10), '🧙' as u32);
-        assert_eq!(stardust_tier_glyph(3, 10), '🎼' as u32);
-        assert_eq!(stardust_tier_glyph(4, 10), '💎' as u32);
-        assert_eq!(stardust_tier_glyph(5, 10), '🟢' as u32);
-        assert_eq!(stardust_tier_glyph(6, 10), '🌐' as u32);
-        assert_eq!(stardust_tier_glyph(7, 10), '📱' as u32);
-        assert_eq!(stardust_tier_glyph(8, 10), '🌸' as u32);
-        assert_eq!(stardust_tier_glyph(9, 10), '🐉' as u32);
+        // Tier 1 of Scale is Virus, which only 12-tier boards use.
+        assert_eq!(stardust_tier_name_len(0, 1), 5);
+        assert_eq!(stardust_tier_glyph(0, 11), '🌌' as u32);
+        assert_eq!(stardust_tier_glyph(1, 11), '🌳' as u32);
+        assert_eq!(stardust_tier_name_len(1, 6), 9);
+        assert_eq!(stardust_tier_glyph(0, 12), 0);
+        assert_eq!(stardust_tier_glyph(2, 11), '🧙' as u32);
+        assert_eq!(stardust_tier_glyph(3, 11), '🎼' as u32);
+        assert_eq!(stardust_tier_glyph(4, 11), '💎' as u32);
+        assert_eq!(stardust_tier_glyph(5, 11), '🟢' as u32);
+        assert_eq!(stardust_tier_glyph(6, 11), '🌐' as u32);
+        assert_eq!(stardust_tier_glyph(7, 11), '📱' as u32);
+        assert_eq!(stardust_tier_glyph(8, 11), '🌸' as u32);
+        assert_eq!(stardust_tier_glyph(9, 11), '🐉' as u32);
         assert_eq!(stardust_tier_glyph(past, 0), 0);
-        assert_eq!(stardust_tier_name_len(0, 11), 0);
-        assert!(stardust_tier_name_ptr(0, 11).is_null());
+        assert_eq!(stardust_tier_name_len(0, 12), 0);
+        assert!(stardust_tier_name_ptr(0, 12).is_null());
         assert!(stardust_tier_name_ptr(past, 0).is_null());
+    }
+
+    #[test]
+    fn tier_index_follows_the_current_board() {
+        let _turn = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
+        stardust_init(1, 0);
+        // The 4x4 board has 11 tiers, so Scale skips Virus.
+        assert_eq!(stardust_tier_index(0, 1), 0);
+        assert_eq!(stardust_tier_index(0, 2), 2);
+        assert_eq!(stardust_tier_index(0, 11), 11);
+        assert_eq!(stardust_tier_index(0, 12), -1);
+        assert_eq!(stardust_tier_index(0, 0), -1);
+        assert_eq!(stardust_tier_index(THEMES.len() as u32, 1), -1);
+        static TWELVE: Mode = Mode {
+            id: "twelve",
+            name: "Twelve",
+            size: 4,
+            blocked: 0,
+            spawns: 1,
+            top_rank: 12,
+        };
+        with_session(|session| session.game.set_mode(&TWELVE, 0));
+        assert_eq!(stardust_tier_index(0, 2), 1);
+        assert_eq!(stardust_tier_index(0, 12), 11);
+        stardust_init(1, 0);
     }
 
     #[test]

@@ -3,7 +3,7 @@
 use super::Sprite;
 
 /// In tier order, lowest first.
-pub const FANTASY: [Sprite; 11] = [
+pub const FANTASY: [Sprite; 12] = [
     Sprite {
         name: "Bard",
         palette: &[
@@ -387,6 +387,50 @@ pub const FANTASY: [Sprite; 11] = [
             "....KPKPPVKPpKpK",
             "....KKpKKpKKKKKK",
             ".....KK..K......",
+        ],
+    },
+    Sprite {
+        name: "Sorcerer",
+        palette: &[
+            ('K', 0x1c1424),
+            ('P', 0xf07080),
+            ('R', 0xc83848),
+            ('r', 0x882030),
+            ('H', 0x7050b0),
+            ('h', 0x483078),
+            ('S', 0xf8c8a0),
+            ('s', 0xd08860),
+            ('E', 0x302040),
+            ('O', 0xd8a0ff),
+            ('o', 0x9050e0),
+            ('W', 0xffffff),
+            ('Y', 0xf8d850),
+        ],
+        rows: [
+            "......K..K......",
+            ".....KHKKHK.....",
+            "....KHHHHHHK....",
+            "...KHHhHHhHHK...",
+            "...KHhSSSShHK...",
+            "...KHSESSESHK...",
+            "...KHSSSSSShK...",
+            "....KhSssSSK....",
+            "....KKSSSSKK....",
+            "...KPRKKKKRrK...",
+            "..KPRRYRRYRRrK..",
+            "..KPRRRYYRRRrK..",
+            ".KPRRKKOOKKRrrK.",
+            ".KPRKOWOOOoKrrK.",
+            ".KPKSOOOOooSKrK.",
+            ".KPKSoOOoooSKrK.",
+            ".KPRKKooooKKRrK.",
+            ".KPRRRKKKKRRrrK.",
+            ".KPRRRRYRRRRrrK.",
+            ".KPRRRRYRRRRrrK.",
+            "KPPRRRRYRRRRrrrK",
+            "KPRRRRRYRRRRrrrK",
+            "KYYYYYYYYYYYYYYK",
+            "KKKKKKKKKKKKKKKK",
         ],
     },
     Sprite {

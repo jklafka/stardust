@@ -4,7 +4,7 @@
 use super::Sprite;
 
 /// In tier order, lowest first.
-pub const COMPUTING: [Sprite; 11] = [
+pub const COMPUTING: [Sprite; 12] = [
     Sprite {
         name: "Transistor",
         palette: &[
@@ -70,6 +70,36 @@ pub const COMPUTING: [Sprite; 11] = [
             "KKK.KKK.KKK.K.K.",
             "KKK.K.K.KKK.K.K.",
             "K.K.K.K.K.K.KK..",
+        ],
+    },
+    Sprite {
+        name: "Flip-flop",
+        palette: &[('K', 0x101418), ('W', 0xffffff), ('S', 0xc8d4dc)],
+        rows: [
+            "................",
+            "................",
+            "................",
+            "................",
+            "..KKKKKKKKKKKK..",
+            "..KWWWWWWWWWWK..",
+            "..KWKKWWWKKWWK..",
+            "..KWKWKWKWWKWK..",
+            "KKKWKWKWKWWKWKKK",
+            "..KWKWKWKWKKWK..",
+            "..KWKKWWWKKKWK..",
+            "..KWWWWWWWWWWK..",
+            "..KWWWWWWWWWSK..",
+            "..KKWWWWWWWWSK..",
+            "..KKKWWWWWWWSK..",
+            "KKKKKKWWWWWSSKKK",
+            "..KKKWWWWWWSSK..",
+            "..KKWWWWWWWSSK..",
+            "..KWWWWWWWSSSK..",
+            "..KWSSSSSSSSSK..",
+            "..KKKKKKKKKKKK..",
+            "................",
+            "................",
+            "................",
         ],
     },
     Sprite {

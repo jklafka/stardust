@@ -7,16 +7,17 @@
      palette. Each background sets off the tier's sprite, and the ink is
      readable on it. */
   --tile-1: #d0d0d0; --ink-1: #000;
-  --tile-2: #ffd7ff; --ink-2: #000;
-  --tile-3: #ffd7af; --ink-3: #000;
-  --tile-4: #afd7af; --ink-4: #000;
-  --tile-5: #87d7ff; --ink-5: #000;
-  --tile-6: #008787; --ink-6: #fff;
-  --tile-7: #ff875f; --ink-7: #000;
-  --tile-8: #00005f; --ink-8: #fff;
-  --tile-9: #5f0087; --ink-9: #fff;
-  --tile-10: #5f5faf; --ink-10: #fff;
-  --tile-11: #ffd700; --ink-11: #000;
+  --tile-2: #d7ffaf; --ink-2: #000;
+  --tile-3: #ffd7ff; --ink-3: #000;
+  --tile-4: #ffd7af; --ink-4: #000;
+  --tile-5: #afd7af; --ink-5: #000;
+  --tile-6: #87d7ff; --ink-6: #000;
+  --tile-7: #008787; --ink-7: #fff;
+  --tile-8: #ff875f; --ink-8: #000;
+  --tile-9: #00005f; --ink-9: #fff;
+  --tile-10: #5f0087; --ink-10: #fff;
+  --tile-11: #5f5faf; --ink-11: #fff;
+  --tile-12: #ffd700; --ink-12: #000;
 }
 
 /* Page colors, which players can change at any time from the Colors dialog.
@@ -104,12 +105,13 @@
   --tile-3: #87d7ff; --ink-3: #000;
   --tile-4: #af5f00; --ink-4: #fff;
   --tile-5: #d7ffd7; --ink-5: #000;
-  --tile-6: #005faf; --ink-6: #fff;
-  --tile-7: #5f005f; --ink-7: #fff;
-  --tile-8: #d75f5f; --ink-8: #000;
-  --tile-9: #ffd7af; --ink-9: #000;
-  --tile-10: #d7d7ff; --ink-10: #000;
-  --tile-11: #ffd700; --ink-11: #000;
+  --tile-6: #005f00; --ink-6: #fff;
+  --tile-7: #005faf; --ink-7: #fff;
+  --tile-8: #5f005f; --ink-8: #fff;
+  --tile-9: #d75f5f; --ink-9: #000;
+  --tile-10: #ffd7af; --ink-10: #000;
+  --tile-11: #d7d7ff; --ink-11: #000;
+  --tile-12: #ffd700; --ink-12: #000;
 }
 
 /* The fantasy theme only swaps the tile colors. Each background sets off the
@@ -124,24 +126,26 @@
   --tile-7: #ffd787; --ink-7: #000;
   --tile-8: #af5f87; --ink-8: #fff;
   --tile-9: #af87af; --ink-9: #000;
-  --tile-10: #870000; --ink-10: #fff;
-  --tile-11: #ffffaf; --ink-11: #000;
+  --tile-10: #d7d7ff; --ink-10: #000;
+  --tile-11: #870000; --ink-11: #fff;
+  --tile-12: #ffffaf; --ink-12: #000;
 }
 
 /* The notes theme keeps every tile light, like paper, so the dark ink of each
    note's sprite stands out. */
 :root[data-theme="notes"] {
-  --tile-1: #e4e4e4; --ink-1: #000;
-  --tile-2: #d7ffff; --ink-2: #000;
-  --tile-3: #d7d7ff; --ink-3: #000;
-  --tile-4: #afd7ff; --ink-4: #000;
-  --tile-5: #afffd7; --ink-5: #000;
-  --tile-6: #d7ffaf; --ink-6: #000;
-  --tile-7: #ffffd7; --ink-7: #000;
-  --tile-8: #ffd7af; --ink-8: #000;
-  --tile-9: #ffafaf; --ink-9: #000;
-  --tile-10: #d7afd7; --ink-10: #000;
-  --tile-11: #ffd75f; --ink-11: #000;
+  --tile-1: #ffd7ff; --ink-1: #000;
+  --tile-2: #e4e4e4; --ink-2: #000;
+  --tile-3: #d7ffff; --ink-3: #000;
+  --tile-4: #d7d7ff; --ink-4: #000;
+  --tile-5: #afd7ff; --ink-5: #000;
+  --tile-6: #afffd7; --ink-6: #000;
+  --tile-7: #d7ffaf; --ink-7: #000;
+  --tile-8: #ffffd7; --ink-8: #000;
+  --tile-9: #ffd7af; --ink-9: #000;
+  --tile-10: #ffafaf; --ink-10: #000;
+  --tile-11: #d7afd7; --ink-11: #000;
+  --tile-12: #ffd75f; --ink-12: #000;
 }
 
 /* The minerals theme only swaps the tile colors. Each background sets off the
@@ -157,7 +161,8 @@
   --tile-8: #875f87; --ink-8: #fff;
   --tile-9: #5f5faf; --ink-9: #fff;
   --tile-10: #afd7d7; --ink-10: #000;
-  --tile-11: #303a78; --ink-11: #fff;
+  --tile-11: #5f005f; --ink-11: #fff;
+  --tile-12: #303a78; --ink-12: #fff;
 }
 
 /* The fusion theme only swaps the tile colors. Each background sets off the
@@ -171,9 +176,10 @@
   --tile-6: #00afff; --ink-6: #000;
   --tile-7: #ff5f00; --ink-7: #000;
   --tile-8: #5f5f87; --ink-8: #fff;
-  --tile-9: #af5f00; --ink-9: #fff;
-  --tile-10: #ffd700; --ink-10: #000;
-  --tile-11: #005f00; --ink-11: #fff;
+  --tile-9: #d7afff; --ink-9: #000;
+  --tile-10: #af5f00; --ink-10: #fff;
+  --tile-11: #ffd700; --ink-11: #000;
+  --tile-12: #005f00; --ink-12: #fff;
 }
 
 /* The computing theme only swaps the tile colors. Each background sets off the
@@ -181,15 +187,16 @@
 :root[data-theme="computing"] {
   --tile-1: #008700; --ink-1: #fff;
   --tile-2: #5faf5f; --ink-2: #000;
-  --tile-3: #00afaf; --ink-3: #000;
-  --tile-4: #008787; --ink-4: #fff;
-  --tile-5: #005f87; --ink-5: #fff;
-  --tile-6: #00005f; --ink-6: #fff;
-  --tile-7: #5f5f87; --ink-7: #fff;
-  --tile-8: #af5f00; --ink-8: #fff;
-  --tile-9: #0087ff; --ink-9: #000;
-  --tile-10: #d787ff; --ink-10: #000;
-  --tile-11: #ffaf00; --ink-11: #000;
+  --tile-3: #5f875f; --ink-3: #fff;
+  --tile-4: #00afaf; --ink-4: #000;
+  --tile-5: #008787; --ink-5: #fff;
+  --tile-6: #005f87; --ink-6: #fff;
+  --tile-7: #00005f; --ink-7: #fff;
+  --tile-8: #5f5f87; --ink-8: #fff;
+  --tile-9: #af5f00; --ink-9: #fff;
+  --tile-10: #0087ff; --ink-10: #000;
+  --tile-11: #d787ff; --ink-11: #000;
+  --tile-12: #ffaf00; --ink-12: #000;
 }
 
 /* The messages theme only swaps the tile colors. Each background sets off the
@@ -205,7 +212,8 @@
   --tile-8: #afd7d7; --ink-8: #000;
   --tile-9: #5f5faf; --ink-9: #fff;
   --tile-10: #ffafaf; --ink-10: #000;
-  --tile-11: #ffd700; --ink-11: #000;
+  --tile-11: #005f87; --ink-11: #fff;
+  --tile-12: #ffd700; --ink-12: #000;
 }
 
 /* The botany theme only swaps the tile colors. Each background sets off the
@@ -217,27 +225,29 @@
   --tile-4: #d7d7ff; --ink-4: #000;
   --tile-5: #ffd7af; --ink-5: #000;
   --tile-6: #5f8787; --ink-6: #fff;
-  --tile-7: #afafaf; --ink-7: #000;
-  --tile-8: #afd7ff; --ink-8: #000;
-  --tile-9: #ffd787; --ink-9: #000;
-  --tile-10: #5f5f87; --ink-10: #fff;
-  --tile-11: #005f87; --ink-11: #fff;
+  --tile-7: #d7ffd7; --ink-7: #000;
+  --tile-8: #afafaf; --ink-8: #000;
+  --tile-9: #afd7ff; --ink-9: #000;
+  --tile-10: #ffd787; --ink-10: #000;
+  --tile-11: #5f5f87; --ink-11: #fff;
+  --tile-12: #005f87; --ink-12: #fff;
 }
 
 /* The dynasties theme only swaps the tile colors. Each background sets off the
    dynasty's sprite, and the ink is readable on it. */
 :root[data-theme="dynasties"] {
-  --tile-1: #5f5f87; --ink-1: #fff;
-  --tile-2: #ffd7af; --ink-2: #000;
-  --tile-3: #87afaf; --ink-3: #000;
-  --tile-4: #0087af; --ink-4: #fff;
-  --tile-5: #875f5f; --ink-5: #fff;
-  --tile-6: #afd7d7; --ink-6: #000;
-  --tile-7: #005f5f; --ink-7: #fff;
-  --tile-8: #5f875f; --ink-8: #fff;
-  --tile-9: #afaf5f; --ink-9: #000;
-  --tile-10: #d78787; --ink-10: #000;
-  --tile-11: #ffd700; --ink-11: #000;
+  --tile-1: #ffd787; --ink-1: #000;
+  --tile-2: #5f5f87; --ink-2: #fff;
+  --tile-3: #ffd7af; --ink-3: #000;
+  --tile-4: #87afaf; --ink-4: #000;
+  --tile-5: #0087af; --ink-5: #fff;
+  --tile-6: #875f5f; --ink-6: #fff;
+  --tile-7: #afd7d7; --ink-7: #000;
+  --tile-8: #005f5f; --ink-8: #fff;
+  --tile-9: #5f875f; --ink-9: #fff;
+  --tile-10: #afaf5f; --ink-10: #000;
+  --tile-11: #d78787; --ink-11: #000;
+  --tile-12: #ffd700; --ink-12: #000;
 }
 
 * {

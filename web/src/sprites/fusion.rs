@@ -3,7 +3,7 @@
 use super::Sprite;
 
 /// In tier order, lowest first.
-pub const FUSION: [Sprite; 11] = [
+pub const FUSION: [Sprite; 12] = [
     Sprite {
         name: "Quark",
         palette: &[
@@ -317,6 +317,46 @@ pub const FUSION: [Sprite; 11] = [
             "....KKKWKWK.....",
             "....KWWKKWK.....",
             "....KKKKKKK.....",
+        ],
+    },
+    Sprite {
+        name: "Nickel",
+        palette: &[
+            ('K', 0x1a1028),
+            ('W', 0xffffff),
+            ('A', 0xb0b8a8),
+            ('B', 0x707868),
+            ('D', 0x343830),
+            ('R', 0xd8dce0),
+            ('r', 0x8c9098),
+            ('G', 0x98d0a4),
+            ('g', 0x4c8c60),
+        ],
+        rows: [
+            "....KKKBBKKK....",
+            "...KAGGAARRBK...",
+            "..KAGWGgRWRrDK..",
+            ".KRRGGggRRrrGGK.",
+            "KRWRrgGGArRRWGgD",
+            "KRRrrGWGgRWRrggD",
+            "KArrDGGggRRrrgDK",
+            "BAGGAARRDBGGRRDD",
+            "BGWGgRWGGGWGgRrD",
+            "KGGggRGWGgGggrrD",
+            "KBgRRBGGgggGGrDK",
+            "KDRWRGGRRRRWGgDK",
+            ".KRRGWRWRrRrggD.",
+            "..KrGGRRrrrrgD..",
+            "...KDggrrrrDD...",
+            "....KKDDDKDK....",
+            ".......KK.......",
+            "...KKKKKKKK.....",
+            "...KWKKWKWK.....",
+            "...KWWKWKKK.....",
+            "...KWKWWKWK.....",
+            "...KWKKWKWK.....",
+            "...KWKKWKWK.....",
+            "...KKKKKKKK.....",
         ],
     },
     Sprite {

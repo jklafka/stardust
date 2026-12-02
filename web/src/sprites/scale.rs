@@ -4,7 +4,7 @@
 use super::Sprite;
 
 /// In tier order, lowest first.
-pub const SCALE: [Sprite; 11] = [
+pub const SCALE: [Sprite; 12] = [
     Sprite {
         name: "Atom",
         palette: &[
@@ -41,6 +41,45 @@ pub const SCALE: [Sprite; 11] = [
             ".KOOK.....KEeK..",
             "..KK......KeeK..",
             "...........KK...",
+            "................",
+        ],
+    },
+    Sprite {
+        name: "Virus",
+        palette: &[
+            ('K', 0x1c1424),
+            ('P', 0xf8a0b0),
+            ('R', 0xe05870),
+            ('r', 0xb03850),
+            ('d', 0x702038),
+            ('s', 0xa06878),
+            ('Y', 0xf07888),
+            ('W', 0xffffff),
+        ],
+        rows: [
+            "................",
+            "................",
+            "................",
+            ".......KK.......",
+            "......KYYK......",
+            "..KK..KYYK..KK..",
+            ".KYYK.KssK.KYYK.",
+            ".KYYKKPPPRKsYYK.",
+            "..KKsPPPRRRKsK..",
+            "...KPPWPRRRRK...",
+            "KKKPPPRRRdRddKKK",
+            "YYsPPRRRRRRrdsYY",
+            "YYsPRRRRRRrrdsYY",
+            "KKKRRRdRRrrddKKK",
+            "...KRRRRrrddK...",
+            "..KsKRdrrddsKK..",
+            ".KYYsKddddKKYYK.",
+            ".KYYK.KssK.KYYK.",
+            "..KK..KYYK..KK..",
+            "......KYYK......",
+            ".......KK.......",
+            "................",
+            "................",
             "................",
         ],
     },
