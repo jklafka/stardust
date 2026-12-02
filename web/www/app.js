@@ -33,6 +33,8 @@ let currentTheme = 0;
 let settleTimer = null;
 let pendingEffects = null;
 let overlayKind = null;
+let highestTier = 0; // The highest rank on the board, 0 before the game starts.
+let chosenTier = null; // A tier index the player picked to read about, or null to follow the highest.
 
 function loadBest() {
   try {
@@ -132,6 +134,10 @@ function readThemes(memory) {
         game.stardust_tier_name_ptr(theme, tier),
         game.stardust_tier_name_len(theme, tier),
       ),
+      fact: text(
+        game.stardust_tier_fact_ptr(theme, tier),
+        game.stardust_tier_fact_len(theme, tier),
+      ),
     })),
   }));
 }
@@ -222,10 +228,29 @@ function renderStats() {
       highest = Math.max(highest, game.stardust_cell(r, c));
     }
   }
-  [...byId("tier-list").children].forEach((item, index) => {
-    item.classList.toggle("reached", index < highest);
-    item.classList.toggle("highest", index + 1 === highest);
+  tierButtons().forEach((button, index) => {
+    button.classList.toggle("reached", index < highest);
+    button.classList.toggle("highest", index + 1 === highest);
   });
+  // A new highest tier shows its fact, even over one the player picked.
+  if (highest !== highestTier) {
+    highestTier = highest;
+    chosenTier = null;
+  }
+  document.querySelector(".app").classList.toggle("played", game.stardust_moves() > 0);
+  renderFact();
+}
+
+const tierButtons = () => [...byId("tier-list").querySelectorAll(".tier")];
+
+// Shows the fact for the tier the player picked, or else for the highest one.
+function renderFact() {
+  const index = chosenTier ?? Math.max(highestTier, 1) - 1;
+  const tier = themes[currentTheme].tiers[index];
+  const fact = byId("tier-fact");
+  fact.hidden = !tier.fact;
+  fact.replaceChildren(createPart("tier-fact-name", tier.name), ` ${tier.fact}`);
+  tierButtons().forEach((button, i) => button.setAttribute("aria-pressed", String(i === chosenTier)));
 }
 
 function renderOverlay() {
@@ -256,15 +281,24 @@ function writeOverlay() {
 }
 
 function renderTierList() {
+  chosenTier = null;
   byId("tier-list").replaceChildren(
     ...themes[currentTheme].tiers.map((tier, index) => {
       const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "tier";
+      button.addEventListener("click", () => {
+        chosenTier = index;
+        renderFact();
+      });
       const number = document.createElement("span");
       number.className = "number";
       number.textContent = index + 1;
       const picture = tier.sprite ? createSprite(tier.sprite) : createPart("glyph", tier.glyph);
       picture.setAttribute("aria-hidden", "true"); // The name says it in words.
-      item.append(number, picture, createPart("tier-name", tier.name));
+      button.append(number, picture, createPart("tier-name", tier.name));
+      item.append(button);
       return item;
     }),
   );

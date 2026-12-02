@@ -49,7 +49,8 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 - Making the top tile shows a win message, and the player can keep playing.
 
 **Themes**
-- Themes change only names, glyphs, colors and the win message, never the rules.
+- Themes change only names, glyphs, colors, facts and the win message, never the rules.
+- Each theme has one short, true fact per tier (`Theme::facts`, at most `MAX_FACT_CHARS`), which the web version shows under the tier list. Don't repeat the tier's name in its fact, because the page shows the name in front of it. Check facts against a reliable source.
 - Switching is allowed only before the first move, while the win message shows, or when the game is over (`Game::can_switch_theme`).
 - Every glyph must meet the `char_width` rule.
 - Adding a theme needs a CSS palette in `web/www/style.css` too.
