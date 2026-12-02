@@ -55,7 +55,7 @@ In a terminal, swipes only work if your terminal app sends touch as mouse input,
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has ten themes, Scale, Plants, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany and Dynasties, which change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list.
+The game has ten themes, Scale, Plants, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany and Dynasties, which change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 #### Scale
 

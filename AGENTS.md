@@ -28,6 +28,7 @@ python3 -m http.server -d web/www 8000    # Serve it at http://localhost:8000
 | `terminal/src/theme.rs` | Loads and saves the chosen theme in `~/.stardust_theme`. |
 | `terminal/src/main.rs` | Argument parsing and startup. |
 | `web/src/lib.rs` | Plain functions exported from WebAssembly to the page. |
+| `web/src/colors.rs` | Test only: checks every page color scheme in `web/www/style.css` for complete tokens and readable contrast. |
 | `web/src/sprites/` | Pixel art for the themes drawn with sprites, one file per theme, drawn only by the web version. `mod.rs` lists which themes have sprites. |
 | `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score and theme. |
 | `web/www/style.css`, `web/index.template.html` | The page itself, including the theme palettes. Edit the template, not the generated `web/www/index.html`. |
@@ -78,6 +79,8 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 - Tiles must stay square at every screen size, including phones. Their width and height use the same formula so content can't stretch them.
 - The page uses no build step and no JavaScript dependencies. It loads the module with plain `WebAssembly.instantiate`.
 - `localStorage` can be blocked, so best-score failures must never interrupt the game.
+- Page color schemes (Colors, `data-colors` on `<html>`) color only the page around the board, never the tiles, so they can change at any time. Each scheme sets every token in its `style.css` block and must pass the contrast test in `web/src/colors.rs`. When adding one, add it to that test's `SCHEMES` and to `COLOR_SCHEMES` in `app.js`. Auto (no attribute) follows the device, and its light block must stay a copy of Catppuccin Latte's.
+- The choice is saved in `localStorage` key `stardust-colors`, and a small inline script in the template's head applies it before the page draws. Keep that script tiny and safe when storage fails.
 - Saved games in `localStorage` key `stardust-game` belong to real players. A format change must keep loading older versions (currently v2, which still accepts v1), and an invalid save must start a fresh game rather than crash.
 
 ## Dependencies

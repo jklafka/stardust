@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0b0d17">
   <meta name="description" content="Merge tiles on a 4x4 grid, from an Atom up to a Universe.">
   <title>Stardust</title>
@@ -14,6 +14,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Stardust">
+  <script>
+    // Applies the saved page colors before anything is drawn, so the page
+    // never flashes the default ones first. app.js checks and manages them.
+    try {
+      const colors = localStorage.getItem("stardust-colors");
+      if (colors && colors !== "auto") document.documentElement.dataset.colors = colors;
+    } catch {
+      // Blocked storage just means the default colors.
+    }
+  </script>
   <link rel="stylesheet" href="style.css?v=__VERSION__">
   <script type="module" src="app.js?v=__VERSION__"></script>
 </head>
@@ -51,6 +61,9 @@
             <span id="theme-button-picture" class="theme-picture" aria-hidden="true"></span>
             <span id="theme-button-name"></span>
           </button>
+          <button id="colors-button" class="colors-button" type="button" aria-haspopup="dialog" aria-label="Colors" title="Colors">
+            <span class="colors-icon" aria-hidden="true"></span>
+          </button>
         </div>
         <p id="theme-note" class="theme-note" hidden>Themes can be changed before the first move or when the game ends.</p>
       </div>
@@ -77,6 +90,12 @@
         </div>
       </div>
       <button id="theme-close" class="theme-close" type="button">Close</button>
+    </dialog>
+
+    <dialog id="colors-dialog" class="theme-dialog colors-dialog" aria-labelledby="colors-dialog-title">
+      <h2 id="colors-dialog-title" class="theme-dialog-title">Colors</h2>
+      <div id="colors-list" class="colors-list" role="radiogroup" aria-labelledby="colors-dialog-title"></div>
+      <button id="colors-close" class="theme-close" type="button">Close</button>
     </dialog>
 
     <div id="status" class="visually-hidden" role="status"></div>

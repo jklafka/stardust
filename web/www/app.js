@@ -7,6 +7,17 @@ const SWIPE_MIN_PX = 24;
 const BEST_KEY = "stardust-best";
 const GAME_KEY = "stardust-game";
 const THEME_KEY = "stardust-theme";
+const COLORS_KEY = "stardust-colors"; // Also read by the script in index.html's head.
+// Page color schemes. style.css defines each one, and web/src/colors.rs checks
+// their contrast. Auto follows the device: Stardust Night or Catppuccin Latte.
+const COLOR_SCHEMES = [
+  { id: "auto", name: "Auto" },
+  { id: "night", name: "Stardust Night" },
+  { id: "dracula", name: "Dracula" },
+  { id: "gruvbox", name: "Gruvbox Dark" },
+  { id: "mocha", name: "Catppuccin Mocha" },
+  { id: "latte", name: "Catppuccin Latte" },
+];
 const GAME_VERSION = 2; // Version 1 saves have no move count and still load.
 const DIRECTIONS = {
   ArrowUp: 0, ArrowDown: 1, ArrowLeft: 2, ArrowRight: 3,
@@ -25,6 +36,9 @@ const playAgain = byId("play-again");
 const themeButton = byId("theme-button");
 const themeDialog = byId("theme-dialog");
 const themeWheel = byId("theme-wheel");
+const colorsButton = byId("colors-button");
+const colorsDialog = byId("colors-dialog");
+const lightDevice = matchMedia("(prefers-color-scheme: light)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 let game;
@@ -33,6 +47,7 @@ let currentTheme = 0;
 let settleTimer = null;
 let pendingEffects = null;
 let overlayKind = null;
+let currentColors = "auto";
 let highestTier = 0; // The highest rank on the board, 0 before the game starts.
 let chosenTier = null; // A tier index the player picked to read about, or null to follow the highest.
 
@@ -481,7 +496,7 @@ function continuePlaying() {
 
 function onKeyDown(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  if (themeDialog.open) return; // The wheel has its own keys, and the game waits behind it.
+  if (themeDialog.open || colorsDialog.open) return; // Dialogs have their own keys, and the game waits behind them.
   if (event.key in DIRECTIONS) {
     event.preventDefault();
     move(DIRECTIONS[event.key]);
@@ -501,7 +516,7 @@ function watchSwipes() {
   const app = document.querySelector(".app");
   let start = null;
   app.addEventListener("pointerdown", (event) => {
-    if (overlayKind || themeDialog.open) return;
+    if (overlayKind || themeDialog.open || colorsDialog.open) return;
     if (event.pointerType === "mouse") {
       if (event.button !== 0 || !board.contains(event.target)) return;
     } else if (event.target.closest("button, dialog, a")) {
@@ -527,6 +542,91 @@ function watchSwipes() {
   });
 }
 
+// A click on the backdrop lands on the dialog itself, outside its content box.
+function closeOnBackdrop(dialog) {
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    const inside = event.clientX >= box.left && event.clientX <= box.right &&
+      event.clientY >= box.top && event.clientY <= box.bottom;
+    if (!inside) dialog.close();
+  });
+}
+
+function loadColors() {
+  try {
+    const id = localStorage.getItem(COLORS_KEY);
+    if (COLOR_SCHEMES.some((scheme) => scheme.id === id)) return id;
+  } catch {
+    // Blocked storage just means the default colors.
+  }
+  return "auto";
+}
+
+function saveColors() {
+  try {
+    localStorage.setItem(COLORS_KEY, currentColors);
+  } catch {
+    // Forgotten colors should never interrupt the game.
+  }
+}
+
+// Colors can change at any time, because they never touch the game. The swap
+// is instant, with no transition.
+function applyColors(id) {
+  currentColors = id;
+  if (id === "auto") delete document.documentElement.dataset.colors;
+  else document.documentElement.dataset.colors = id;
+  // The browser's own bars match the page.
+  const space = getComputedStyle(document.documentElement).getPropertyValue("--space").trim();
+  document.querySelector('meta[name="theme-color"]').content = space;
+}
+
+// One radio button per scheme, so arrow keys move between them natively and
+// each choice applies as soon as it's selected.
+function buildColorsList() {
+  byId("colors-list").replaceChildren(
+    ...COLOR_SCHEMES.map((scheme) => {
+      const choice = document.createElement("label");
+      choice.className = "colors-choice";
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "colors";
+      input.value = scheme.id;
+      input.addEventListener("change", () => {
+        applyColors(scheme.id);
+        saveColors();
+      });
+      choice.append(input, colorsSwatch(scheme.id), createPart("colors-name", scheme.name));
+      return choice;
+    }),
+  );
+}
+
+// A small preview of a scheme: its page, board and accent colors. Auto shows
+// its dark and light schemes side by side.
+function colorsSwatch(id) {
+  const swatch = document.createElement("span");
+  swatch.className = "colors-swatch";
+  swatch.setAttribute("aria-hidden", "true");
+  for (const half of id === "auto" ? ["night", "latte"] : [id]) {
+    const part = document.createElement("span");
+    part.className = "colors-half";
+    part.dataset.colors = half;
+    part.append(document.createElement("span"));
+    swatch.append(part);
+  }
+  return swatch;
+}
+
+function openColors() {
+  if (colorsDialog.open) return;
+  const checked = colorsDialog.querySelector(`input[value="${currentColors}"]`);
+  checked.checked = true;
+  colorsDialog.showModal();
+  checked.focus();
+}
+
 function buildPage() {
   const cells = document.querySelector(".cells");
   cells.append(...Array.from({ length: SIZE * SIZE }, () => document.createElement("div")));
@@ -537,16 +637,15 @@ function buildPage() {
   themeButton.addEventListener("click", openThemeWheel);
   themeDialog.addEventListener("keydown", onWheelKeyDown);
   byId("theme-close").addEventListener("click", () => themeDialog.close());
-  // A click on the backdrop lands on the dialog itself, outside its content box.
-  themeDialog.addEventListener("click", (event) => {
-    if (event.target !== themeDialog) return;
-    const box = themeDialog.getBoundingClientRect();
-    const inside = event.clientX >= box.left && event.clientX <= box.right &&
-      event.clientY >= box.top && event.clientY <= box.bottom;
-    if (!inside) themeDialog.close();
-  });
+  closeOnBackdrop(themeDialog);
   // Hand the keyboard back to the button that opened the wheel.
   themeDialog.addEventListener("close", () => themeButton.focus());
+
+  buildColorsList();
+  colorsButton.addEventListener("click", openColors);
+  byId("colors-close").addEventListener("click", () => colorsDialog.close());
+  closeOnBackdrop(colorsDialog);
+  colorsDialog.addEventListener("close", () => colorsButton.focus());
 
   byId("new-game").addEventListener("click", newGame);
   playAgain.addEventListener("click", newGame);
@@ -573,6 +672,10 @@ async function start() {
   buildPage();
   settle();
 }
+
+applyColors(loadColors());
+// Auto's colors follow the device, and so should the browser's bars.
+lightDevice.addEventListener("change", () => applyColors(currentColors));
 
 start().catch((error) => {
   console.error(error);

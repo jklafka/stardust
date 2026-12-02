@@ -4,6 +4,8 @@
 //! These are plain exported functions rather than wasm-bindgen bindings, so
 //! the page can load the module with no generated code or extra dependency.
 
+#[cfg(test)]
+mod colors;
 mod sprites;
 
 use std::sync::Mutex;
