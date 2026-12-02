@@ -31,6 +31,7 @@ python3 -m http.server -d web/www 8000    # Serve it at http://localhost:8000
 | `web/src/sprites/` | Pixel art for the themes drawn with sprites, one file per theme, drawn only by the web version. `mod.rs` lists which themes have sprites. |
 | `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score and theme. |
 | `web/www/style.css`, `web/index.template.html` | The page itself, including the theme palettes. Edit the template, not the generated `web/www/index.html`. |
+| `web/www/manifest.webmanifest` | Lets players add the game to a home screen, where it opens without browser bars. |
 | `web/www/404.html` | The page served for unknown paths. Standalone, with its own styles. |
 | `web/build.sh` | Compiles the game and generates `web/www/stardust.wasm` and `web/www/index.html`, both gitignored. |
 
