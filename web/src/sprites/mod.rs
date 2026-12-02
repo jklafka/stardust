@@ -9,6 +9,7 @@
 mod computing;
 mod fantasy;
 mod fusion;
+mod messages;
 mod minerals;
 mod notes;
 mod scale;
@@ -37,13 +38,14 @@ impl Sprite {
 
 /// Every theme drawn with sprites, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[Sprite]); 6] = [
+const THEMED: [(&str, &[Sprite]); 7] = [
     ("scale", &scale::SCALE),
     ("fantasy", &fantasy::FANTASY),
     ("notes", &notes::NOTES),
     ("minerals", &minerals::MINERALS),
     ("fusion", &fusion::FUSION),
     ("computing", &computing::COMPUTING),
+    ("messages", &messages::MESSAGES),
 ];
 
 /// A theme's sprites, or None if the theme is drawn with its glyphs.
@@ -101,6 +103,7 @@ mod tests {
         assert!(for_theme("minerals").is_some());
         assert!(for_theme("fusion").is_some());
         assert!(for_theme("computing").is_some());
+        assert!(for_theme("messages").is_some());
         assert!(for_theme("nope").is_none());
     }
 

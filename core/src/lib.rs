@@ -47,7 +47,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 7] = [
+pub const THEMES: [Theme; 8] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -271,6 +271,39 @@ pub const THEMES: [Theme; 7] = [
             "Shares the CPU, memory and files among programs. Unix began at Bell Labs in 1969.",
             "VisiCalc (1979), the first PC spreadsheet, made people buy Apple IIs just to run it.",
             "Links networks worldwide. ARPANET switched to the TCP/IP protocols on 1 January 1983.",
+        ],
+    },
+    // The history of communication, in the order each way first appeared. The
+    // web version draws these tiers as sprites too. See web/src/sprites/.
+    Theme {
+        id: "messages",
+        name: "Messages",
+        win_message: "You built a Smartphone!",
+        tiers: [
+            tier("Cave art", '🦬', 94, 231),
+            tier("Cuneiform", '🧱', 109, 16),
+            tier("Alphabet", '🔤', 179, 16),
+            tier("Paper", '📜', 131, 231),
+            tier("Printing", '📰', 189, 16),
+            tier("Telegraph", '📨', 29, 231),
+            tier("Telephone", '📞', 223, 16),
+            tier("Radio", '📻', 152, 16),
+            tier("Television", '📺', 61, 231),
+            tier("Internet", '🌐', 217, 16),
+            tier("Smartphone", '📱', 220, 16),
+        ],
+        facts: [
+            "Muna, Indonesia: a hand stencil at least 67,800 years old, the oldest dated so far",
+            "Sumer, about 3200 BCE: reed wedges pressed into wet clay, at first to keep accounts",
+            "Phoenicia, about 1000 BCE: 22 letters for sounds, ancestor of the Greek and Latin ones",
+            "China, 105 CE: Cai Lun made sheets from bark, hemp, rags and fishnets; older scraps exist",
+            "Mainz, about 1440: Gutenberg's press and metal type made books cheaper and spread ideas",
+            "1844: Samuel Morse sent \"What hath God wrought\" from Washington to Baltimore",
+            "1876: Alexander Graham Bell patented it, and days later said \"Mr. Watson, come here\"",
+            "1901: Marconi reported hearing Morse \"S\" sent across the Atlantic to Newfoundland",
+            "London, 1926: John Logie Baird showed moving faces to Royal Institution members",
+            "1969: ARPANET's first message, from UCLA, crashed after two letters: \"LO\"",
+            "IBM's Simon came first, in 1994; Apple's iPhone in 2007 made touchscreen phones the norm",
         ],
     },
 ];
@@ -558,6 +591,7 @@ mod tests {
         assert_eq!(THEMES[4].id, "minerals");
         assert_eq!(THEMES[5].id, "fusion");
         assert_eq!(THEMES[6].id, "computing");
+        assert_eq!(THEMES[7].id, "messages");
         for theme in &THEMES {
             assert_eq!(theme.tiers.len(), MAX_RANK as usize);
             let names: std::collections::HashSet<_> = theme.tiers.iter().map(|t| t.name).collect();
@@ -587,6 +621,7 @@ mod tests {
         assert_eq!(THEMES[4].win_message, "You made a Diamond!");
         assert_eq!(THEMES[5].win_message, "You forged Uranium!");
         assert_eq!(THEMES[6].win_message, "You built the Internet!");
+        assert_eq!(THEMES[7].win_message, "You built a Smartphone!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("plants"), Some(1));
         assert_eq!(theme_index("fantasy"), Some(2));
@@ -594,6 +629,7 @@ mod tests {
         assert_eq!(theme_index("minerals"), Some(4));
         assert_eq!(theme_index("fusion"), Some(5));
         assert_eq!(theme_index("computing"), Some(6));
+        assert_eq!(theme_index("messages"), Some(7));
         assert_eq!(theme_index("nope"), None);
     }
 
@@ -629,20 +665,11 @@ mod tests {
         game.board = row([3, 2, 0, 0]);
         game.score = 77;
         let board = game.board;
-        assert!(game.cycle_theme());
-        assert_eq!(game.theme().id, "plants");
-        assert!(game.cycle_theme());
-        assert_eq!(game.theme().id, "fantasy");
-        assert!(game.cycle_theme());
-        assert_eq!(game.theme().id, "notes");
-        assert!(game.cycle_theme());
-        assert_eq!(game.theme().id, "minerals");
-        assert!(game.cycle_theme());
-        assert_eq!(game.theme().id, "fusion");
-        assert!(game.cycle_theme());
-        assert_eq!(game.theme().id, "computing");
-        assert!(game.cycle_theme());
-        assert_eq!(game.theme().id, "scale");
+        // Cycling visits every theme in order, then wraps back to the first.
+        for theme in THEMES.iter().skip(1).chain(&THEMES[..1]) {
+            assert!(game.cycle_theme());
+            assert_eq!(game.theme().id, theme.id);
+        }
         assert_eq!((game.board, game.score), (board, 77));
         game.set_theme(99);
         assert_eq!(game.theme, 0);
