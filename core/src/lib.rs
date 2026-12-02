@@ -47,7 +47,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 8] = [
+pub const THEMES: [Theme; 9] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -304,6 +304,41 @@ pub const THEMES: [Theme; 8] = [
             "London, 1926: John Logie Baird showed moving faces to Royal Institution members",
             "1969: ARPANET's first message, from UCLA, crashed after two letters: \"LO\"",
             "IBM's Simon came first, in 1994; Apple's iPhone in 2007 made touchscreen phones the norm",
+        ],
+    },
+    // The web version draws these tiers as sprites too. See web/src/sprites/.
+    // Tiers follow the order the groups first appear in the fossil record. Mosses
+    // come late because their oldest certain fossils are only about 330 million
+    // years old, though their lineage is much older.
+    Theme {
+        id: "botany",
+        name: "Botany",
+        win_message: "You grew a Flower!",
+        tiers: [
+            tier("Algae", '🌊', 31, 231),
+            tier("Liverwort", '🍀', 180, 16),
+            tier("Clubmoss", '🪴', 229, 16),
+            tier("Fern", '🌿', 189, 16),
+            tier("Horsetail", '🎋', 223, 16),
+            tier("Seed fern", '🌰', 66, 231),
+            tier("Moss", '🌱', 145, 16),
+            tier("Conifer", '🌲', 153, 16),
+            tier("Cycad", '🌴', 222, 16),
+            tier("Ginkgo", '🍂', 60, 231),
+            tier("Flower", '🌸', 24, 231),
+        ],
+        facts: [
+            "Green seaweeds left fossils about a billion years ago. Land plants evolved from their kin.",
+            "Spores like its own, about 470 million years old, are the oldest known land plant fossils.",
+            "Among the first plants with veins to carry water, over 420 million years ago.",
+            "Around for at least 380 million years. Its new leaves unroll from coiled fiddleheads.",
+            "Known since the Late Devonian. Its stems are gritty with silica, once used to scrub pots.",
+            "Bore the first seeds, over 360 million years ago, letting plants spread away from water.",
+            "An old line, but fragile: its first sure fossils are only about 330 million years old.",
+            "Appeared about 310 million years ago. A bristlecone pine can live nearly 5,000 years.",
+            "Known from about 280 million years ago. Its sperm cells swim to the egg, like a fern's.",
+            "Only one species is left, its fan leaves much like those in Jurassic fossils.",
+            "Pollen first appears about 135 million years ago. Now about 9 in 10 plant species flower.",
         ],
     },
 ];
@@ -592,6 +627,7 @@ mod tests {
         assert_eq!(THEMES[5].id, "fusion");
         assert_eq!(THEMES[6].id, "computing");
         assert_eq!(THEMES[7].id, "messages");
+        assert_eq!(THEMES[8].id, "botany");
         for theme in &THEMES {
             assert_eq!(theme.tiers.len(), MAX_RANK as usize);
             let names: std::collections::HashSet<_> = theme.tiers.iter().map(|t| t.name).collect();
@@ -622,6 +658,7 @@ mod tests {
         assert_eq!(THEMES[5].win_message, "You forged Uranium!");
         assert_eq!(THEMES[6].win_message, "You built the Internet!");
         assert_eq!(THEMES[7].win_message, "You built a Smartphone!");
+        assert_eq!(THEMES[8].win_message, "You grew a Flower!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("plants"), Some(1));
         assert_eq!(theme_index("fantasy"), Some(2));
@@ -630,6 +667,7 @@ mod tests {
         assert_eq!(theme_index("fusion"), Some(5));
         assert_eq!(theme_index("computing"), Some(6));
         assert_eq!(theme_index("messages"), Some(7));
+        assert_eq!(theme_index("botany"), Some(8));
         assert_eq!(theme_index("nope"), None);
     }
 

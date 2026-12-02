@@ -138,6 +138,22 @@
   --tile-11: #ffd700; --ink-11: #000;
 }
 
+/* The botany theme only swaps the tile colors. Each background sets off the
+   plant's sprite, and the ink is readable on it. */
+:root[data-theme="botany"] {
+  --tile-1: #0087af; --ink-1: #fff;
+  --tile-2: #d7af87; --ink-2: #000;
+  --tile-3: #ffffaf; --ink-3: #000;
+  --tile-4: #d7d7ff; --ink-4: #000;
+  --tile-5: #ffd7af; --ink-5: #000;
+  --tile-6: #5f8787; --ink-6: #fff;
+  --tile-7: #afafaf; --ink-7: #000;
+  --tile-8: #afd7ff; --ink-8: #000;
+  --tile-9: #ffd787; --ink-9: #000;
+  --tile-10: #5f5f87; --ink-10: #fff;
+  --tile-11: #005f87; --ink-11: #fff;
+}
+
 * {
   box-sizing: border-box;
 }

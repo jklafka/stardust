@@ -55,7 +55,7 @@ In a terminal, swipes only work if your terminal app sends touch as mouse input,
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has eight themes, Scale, Plants, Fantasy, Notes, Minerals, Fusion, Computing and Messages, which change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list.
+The game has nine themes, Scale, Plants, Fantasy, Notes, Minerals, Fusion, Computing, Messages and Botany, which change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list.
 
 #### Scale
 
@@ -198,6 +198,24 @@ The history of communication, in the order each way first appeared, from hand st
 | 9 | 📺 Television | 256 |
 | 10 | 🌐 Internet | 512 |
 | 11 | 📱 Smartphone | 1024 |
+
+#### Botany
+
+The tiles follow plant groups in the order they first appear in the fossil record, from green algae about a billion years ago to flowering plants about 135 million years ago. Mosses come late: their lineage is old, but soft plants fossilize poorly, and the oldest certain moss fossils are only about 330 million years old. The web version draws each tile as a pixel-art sprite and shows a fact about each one, and the terminal uses the emoji shown here.
+
+| Rank | Tile | Points |
+|---:|---|---:|
+| 1 | 🌊 Algae | Starting tile |
+| 2 | 🍀 Liverwort | 2 |
+| 3 | 🪴 Clubmoss | 4 |
+| 4 | 🌿 Fern | 8 |
+| 5 | 🎋 Horsetail | 16 |
+| 6 | 🌰 Seed fern | 32 |
+| 7 | 🌱 Moss | 64 |
+| 8 | 🌲 Conifer | 128 |
+| 9 | 🌴 Cycad | 256 |
+| 10 | 🍂 Ginkgo | 512 |
+| 11 | 🌸 Flower | 1024 |
 
 New tiles are the first tile 90% of the time and the second 10% of the time (Atom or Cell in Scale).
 
