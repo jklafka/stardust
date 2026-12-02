@@ -48,6 +48,7 @@ let settleTimer = null;
 let pendingEffects = null;
 let overlayKind = null;
 let currentColors = "auto";
+let swipeEnded = false; // The last touch was a swipe, so the click that follows it isn't a tap.
 let highestTier = 0; // The highest rank on the board, 0 before the game starts.
 let chosenTier = null; // A tier index the player picked to read about, or null to follow the highest.
 
@@ -304,6 +305,9 @@ function renderTierList() {
       button.type = "button";
       button.className = "tier";
       button.addEventListener("click", () => {
+        // A swipe that starts on a tier moves the tiles, but the browser
+        // still sends the tier a click when the finger lifts.
+        if (swipeEnded) return;
         chosenTier = index;
         renderFact();
       });
@@ -511,19 +515,26 @@ function onKeyDown(event) {
 
 // Touches can swipe from anywhere on the page, so a swipe that starts just off
 // the board still moves the tiles instead of scrolling. A mouse drag must start
-// on the board. Buttons and the theme wheel keep their own touches.
+// on the board. Buttons and dialogs keep their own touches, except the tiers
+// in the tier list: they sit where a thumb rests on a big phone, so a swipe
+// can start on one while a tap still shows its fact.
 function watchSwipes() {
   const app = document.querySelector(".app");
   let start = null;
   app.addEventListener("pointerdown", (event) => {
+    swipeEnded = false;
     if (overlayKind || themeDialog.open || colorsDialog.open) return;
+    const onTier = event.target.closest(".tier");
     if (event.pointerType === "mouse") {
       if (event.button !== 0 || !board.contains(event.target)) return;
-    } else if (event.target.closest("button, dialog, a")) {
+    } else if (!onTier && event.target.closest("button, dialog, a")) {
       return;
     }
     start = { x: event.clientX, y: event.clientY, id: event.pointerId };
-    app.setPointerCapture(event.pointerId);
+    // Capturing would send a tap's click to the page instead of the tier. A
+    // touch stays with the element it started on anyway, and its pointerup
+    // still bubbles up to here.
+    if (!onTier) app.setPointerCapture(event.pointerId);
   });
   app.addEventListener("pointerup", (event) => {
     if (!start || event.pointerId !== start.id) return;
@@ -531,6 +542,7 @@ function watchSwipes() {
     const dy = event.clientY - start.y;
     start = null;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_MIN_PX) return;
+    swipeEnded = true;
     if (Math.abs(dx) >= Math.abs(dy)) {
       move(dx > 0 ? DIRECTIONS.ArrowRight : DIRECTIONS.ArrowLeft);
     } else {
