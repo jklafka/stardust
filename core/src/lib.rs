@@ -32,7 +32,7 @@ pub struct Theme {
     /// Index + 1 is the tile's rank. Two tiles of rank n merge into rank n + 1.
     pub tiers: [Tier; MAX_RANK as usize],
     /// One short, true fact about each tier, in tier order. The web version
-    /// shows them so a theme can teach something. Empty means no fact yet.
+    /// shows them so a theme can teach something.
     pub facts: [&'static str; MAX_RANK as usize],
 }
 
@@ -42,9 +42,6 @@ impl Theme {
         &self.tiers[rank as usize - 1]
     }
 }
-
-/// For a theme whose facts aren't written yet.
-const NO_FACTS: [&str; MAX_RANK as usize] = [""; MAX_RANK as usize];
 
 /// The longest fact, in characters, so it fits in two or three lines on a phone.
 pub const MAX_FACT_CHARS: usize = 90;
@@ -69,7 +66,19 @@ pub const THEMES: [Theme; 6] = [
             tier("Galaxy", '🌀', 61, 231),
             tier("Universe", '🌌', 220, 16),
         ],
-        facts: NO_FACTS,
+        facts: [
+            "Typical atoms are 0.1 to 0.5 nanometers wide, too small to see with a light microscope.",
+            "A human red blood cell is about 7 to 8 micrometers across, a tenth the width of a hair.",
+            "Only a few millimeters long, it can jump many times its own body length.",
+            "A house one weighs about 20 grams and can squeeze through a gap about a centimeter wide.",
+            "You're made of roughly 30 trillion cells, and you host about as many bacteria.",
+            "Blue whales reach about 30 meters long, the largest animals known to have ever lived.",
+            "Mount Everest rises 8,849 meters above sea level, higher than any other summit on Earth.",
+            "Earth is about 12,700 km wide, and Jupiter, the largest planet, is about 11 times wider.",
+            "About 109 Earths would fit side by side across the Sun, which is a fairly average star.",
+            "Light takes about 100,000 years to cross the Milky Way, home to over 100 billion stars.",
+            "The observable universe is about 93 billion light-years across, and it is still expanding.",
+        ],
     },
     Theme {
         id: "plants",
@@ -88,7 +97,19 @@ pub const THEMES: [Theme; 6] = [
             tier("Pine", '🌲', 189, 16),
             tier("Oak", '🌳', 220, 16),
         ],
-        facts: NO_FACTS,
+        facts: [
+            "A date palm seed about 2,000 years old was sprouted in 2005 and grew into a healthy tree.",
+            "Its first leaves, called cotyledons, come from the seed and often look unlike later ones.",
+            "Its roots host bacteria that pull nitrogen from the air, which enriches the soil.",
+            "Botanically, it means any plant without woody stems, so even banana plants qualify.",
+            "Rare bulbs sold for extraordinary prices in the Dutch Republic's mania of the 1630s.",
+            "Young ones turn to follow the sun each day, but mature flower heads stay facing east.",
+            "It's a grass, and some species can grow almost a meter in a single day.",
+            "Its spines are modified leaves, and its green stem does the photosynthesis instead.",
+            "A coconut can float for months at sea and still sprout, carrying palms to far islands.",
+            "A bristlecone in California is about 4,800 years old, among the oldest trees on Earth.",
+            "A mature tree can drop thousands of acorns a year, feeding jays, squirrels and deer.",
+        ],
     },
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
@@ -108,7 +129,19 @@ pub const THEMES: [Theme; 6] = [
             tier("Paladin", '🏰', 88, 231),
             tier("Wizard", '🧙', 229, 16),
         ],
-        facts: NO_FACTS,
+        facts: [
+            "In Celtic lands, they trained for years to keep history and family lines in verse.",
+            "Tudor laws used the word for wandering vagrants, who could be whipped or branded.",
+            "The oldest known European fencing manual, Royal Armouries Ms. I.33, dates to about 1300.",
+            "In medieval England, they patrolled the edges of royal forests, guarding the king's game.",
+            "China's Shaolin Temple, founded around 495 CE, became famous for its martial arts.",
+            "Ancient Greeks called non-Greek speakers barbaroi, as their speech sounded like 'bar-bar'.",
+            "Julius Caesar wrote that Celtic priests trained up to 20 years, learning verse by heart.",
+            "It shares a Latin root with 'clerk', since medieval clergy were often the literate few.",
+            "From Old English wærloga, meaning 'oath-breaker', not from any word for magic.",
+            "At first, Charlemagne's twelve legendary peers, such as Roland, in medieval epic poems.",
+            "The word first meant a wise man or sage, from Middle English 'wys', meaning wise.",
+        ],
     },
     // Two of each note value last as long as the next. The web version draws
     // these tiers as sprites.
@@ -129,7 +162,19 @@ pub const THEMES: [Theme; 6] = [
             tier("Longa", '🔔', 182, 16),
             tier("Maxima", '🎼', 221, 16),
         ],
-        facts: NO_FACTS,
+        facts: [
+            "It lasts 1/128 of a whole note and has five flags, so it turns up mostly in fast runs.",
+            "Drawn with four flags or beams, sixteen of them fit in one quarter-note beat.",
+            "British musicians call it a demisemiquaver. Eight of them fill one quarter-note beat.",
+            "British musicians call it a semiquaver. Four of them fill one quarter-note beat.",
+            "It has one flag, and British musicians call it a quaver. Two fill one quarter-note beat.",
+            "In 4/4 time it gets one beat, so four fill a bar. British musicians call it a crotchet.",
+            "A hollow head with a stem, it lasts two beats in 4/4 time. In Britain it's called a minim.",
+            "A hollow head with no stem, it fills a whole bar of 4/4 time. In Britain it's a semibreve.",
+            "Its name means 'short', because it was once the short note. It's worth two whole notes.",
+            "Medieval music's 'long' note: a square head with a stem, worth two or three breves.",
+            "The longest medieval note value, worth two or three longas. It faded out by the 1600s.",
+        ],
     },
     // The web version draws these tiers as sprites too. The middle tiers are
     // the Mohs hardness scale, between the softest and hardest forms of carbon.
@@ -150,7 +195,19 @@ pub const THEMES: [Theme; 6] = [
             tier("Corundum", '🔴', 24, 231),
             tier("Diamond", '💎', 231, 16),
         ],
-        facts: NO_FACTS,
+        facts: [
+            "Mohs 1 to 2. It's the 'lead' in pencils, and unlike most minerals it conducts electricity.",
+            "Mohs 1, the softest mineral. A fingernail scratches it, and it's ground into baby powder.",
+            "Mohs 2, so a fingernail scratches it. Heated, it makes plaster of Paris and drywall.",
+            "Mohs 3. It fizzes in weak acid, and it makes up limestone and marble.",
+            "Mohs 4. It often glows under ultraviolet light, and fluorescence was named after it.",
+            "Mohs 5. A form of it makes up tooth enamel, and it's mined for phosphate fertilizer.",
+            "Mohs 6. The most common mineral group in Earth's crust, it's used in glass and ceramics.",
+            "Mohs 7. Its crystals vibrate at a steady rate under voltage, which keeps time in watches.",
+            "Mohs 8. Pure stones are colorless, and nearly all blue ones sold are irradiated.",
+            "Mohs 9. Red crystals of it are rubies, and other colors are sapphires.",
+            "Mohs 10, the hardest natural mineral, yet it's pure carbon, just like soft graphite.",
+        ],
     },
     // The web version draws these tiers as sprites too. See web/src/sprites/.
     Theme {
@@ -170,7 +227,19 @@ pub const THEMES: [Theme; 6] = [
             tier("Gold", '🪙', 220, 16),
             tier("Uranium", '🟢', 22, 231),
         ],
-        facts: NO_FACTS,
+        facts: [
+            "In the first few millionths of a second after the Big Bang, they roamed free in a plasma.",
+            "Quarks joined in threes to make these about a millionth of a second after the Big Bang.",
+            "Its atoms formed about 380,000 years after the Big Bang, when nuclei captured electrons.",
+            "Most formed in the Big Bang's first few minutes, and stars like the Sun still make more.",
+            "Aging stars make it by fusing three helium nuclei at once, in the triple-alpha process.",
+            "Stars make it by adding a helium nucleus to carbon. It's the third most common element.",
+            "Stars over about eight times the Sun's mass make it by fusing carbon late in their lives.",
+            "Massive stars make it by fusing oxygen, then fuse it into iron in about their last day.",
+            "Fusing it yields no energy, so a massive star's core collapses once it fills with it.",
+            "Much of it likely forms when neutron stars collide, as a merger seen in 2017 showed.",
+            "Neutron star mergers or rare supernovae make it by rapid neutron capture.",
+        ],
     },
 ];
 
@@ -469,6 +538,7 @@ mod tests {
                 assert_ne!(tier.fg, tier.bg);
             }
             for fact in &theme.facts {
+                assert!(!fact.is_empty(), "{} has an empty fact", theme.id);
                 assert!(fact.chars().count() <= MAX_FACT_CHARS, "{fact}");
                 assert_eq!(fact.trim(), *fact, "{fact}");
             }
