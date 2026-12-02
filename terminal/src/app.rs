@@ -213,8 +213,7 @@ impl App {
                 let hint_x = px + 8 + text_width(theme_name) as i32;
                 self.screen.put(hint_x, oy + 4, "(t)", fg(MUTED));
             }
-            self.screen
-                .put(px, oy + 5, "Smallest to largest", fg(MUTED));
+            self.screen.put(px, oy + 5, "Lowest to highest", fg(MUTED));
             for (i, tier) in self.game.theme().tiers.iter().enumerate() {
                 let rank = i as u8 + 1;
                 let row = oy + 6 + i as i32;
