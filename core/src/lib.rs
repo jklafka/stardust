@@ -31,6 +31,9 @@ pub struct Theme {
     pub win_message: &'static str,
     /// Index + 1 is the tile's rank. Two tiles of rank n merge into rank n + 1.
     pub tiers: [Tier; MAX_RANK as usize],
+    /// One short, true fact about each tier, in tier order. The web version
+    /// shows them so a theme can teach something. Empty means no fact yet.
+    pub facts: [&'static str; MAX_RANK as usize],
 }
 
 impl Theme {
@@ -39,6 +42,12 @@ impl Theme {
         &self.tiers[rank as usize - 1]
     }
 }
+
+/// For a theme whose facts aren't written yet.
+const NO_FACTS: [&str; MAX_RANK as usize] = [""; MAX_RANK as usize];
+
+/// The longest fact, in characters, so it fits in two or three lines on a phone.
+pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
 pub const THEMES: [Theme; 6] = [
@@ -60,6 +69,7 @@ pub const THEMES: [Theme; 6] = [
             tier("Galaxy", '🌀', 61, 231),
             tier("Universe", '🌌', 220, 16),
         ],
+        facts: NO_FACTS,
     },
     Theme {
         id: "plants",
@@ -78,6 +88,7 @@ pub const THEMES: [Theme; 6] = [
             tier("Pine", '🌲', 189, 16),
             tier("Oak", '🌳', 220, 16),
         ],
+        facts: NO_FACTS,
     },
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
@@ -97,6 +108,7 @@ pub const THEMES: [Theme; 6] = [
             tier("Paladin", '🏰', 88, 231),
             tier("Wizard", '🧙', 229, 16),
         ],
+        facts: NO_FACTS,
     },
     // Two of each note value last as long as the next. The web version draws
     // these tiers as sprites.
@@ -117,6 +129,7 @@ pub const THEMES: [Theme; 6] = [
             tier("Longa", '🔔', 182, 16),
             tier("Maxima", '🎼', 221, 16),
         ],
+        facts: NO_FACTS,
     },
     // The web version draws these tiers as sprites too. The middle tiers are
     // the Mohs hardness scale, between the softest and hardest forms of carbon.
@@ -137,6 +150,7 @@ pub const THEMES: [Theme; 6] = [
             tier("Corundum", '🔴', 24, 231),
             tier("Diamond", '💎', 231, 16),
         ],
+        facts: NO_FACTS,
     },
     // The web version draws these tiers as sprites too. See web/src/sprites/.
     Theme {
@@ -156,6 +170,7 @@ pub const THEMES: [Theme; 6] = [
             tier("Gold", '🪙', 220, 16),
             tier("Uranium", '🟢', 22, 231),
         ],
+        facts: NO_FACTS,
     },
 ];
 
@@ -452,6 +467,10 @@ mod tests {
             for tier in &theme.tiers {
                 assert!(tier.name.len() <= 10, "{}", tier.name);
                 assert_ne!(tier.fg, tier.bg);
+            }
+            for fact in &theme.facts {
+                assert!(fact.chars().count() <= MAX_FACT_CHARS, "{fact}");
+                assert_eq!(fact.trim(), *fact, "{fact}");
             }
             assert_eq!(theme.tier(1).name, theme.tiers[0].name);
             assert_eq!(theme.tier(MAX_RANK).name, theme.tiers[10].name);

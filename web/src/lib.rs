@@ -369,6 +369,26 @@ pub extern "C" fn stardust_tier_name_len(theme: u32, tier_index: u32) -> u32 {
     tier(theme, tier_index).map_or(0, |t| t.name.len() as u32)
 }
 
+fn fact(theme: u32, tier_index: u32) -> Option<&'static str> {
+    THEMES
+        .get(theme as usize)?
+        .facts
+        .get(tier_index as usize)
+        .copied()
+}
+
+/// Where a tier's UTF-8 fact is stored in the module's memory. Its length is 0
+/// when the theme has no fact for that tier yet.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_tier_fact_ptr(theme: u32, tier_index: u32) -> *const u8 {
+    fact(theme, tier_index).map_or(std::ptr::null(), str::as_ptr)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_tier_fact_len(theme: u32, tier_index: u32) -> u32 {
+    fact(theme, tier_index).map_or(0, |f| f.len() as u32)
+}
+
 fn sprite(theme: u32, tier_index: u32) -> Option<&'static Sprite> {
     sprites::for_theme(THEMES.get(theme as usize)?.id)?.get(tier_index as usize)
 }
