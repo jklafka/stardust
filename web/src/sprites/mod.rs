@@ -6,6 +6,7 @@
 //! Each theme's sprites live in their own file. In each drawing, `.` is
 //! transparent and every other character is a palette entry.
 
+mod botany;
 mod computing;
 mod fantasy;
 mod fusion;
@@ -38,7 +39,7 @@ impl Sprite {
 
 /// Every theme drawn with sprites, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[Sprite]); 7] = [
+const THEMED: [(&str, &[Sprite]); 8] = [
     ("scale", &scale::SCALE),
     ("fantasy", &fantasy::FANTASY),
     ("notes", &notes::NOTES),
@@ -46,6 +47,7 @@ const THEMED: [(&str, &[Sprite]); 7] = [
     ("fusion", &fusion::FUSION),
     ("computing", &computing::COMPUTING),
     ("messages", &messages::MESSAGES),
+    ("botany", &botany::BOTANY),
 ];
 
 /// A theme's sprites, or None if the theme is drawn with its glyphs.
@@ -104,6 +106,7 @@ mod tests {
         assert!(for_theme("fusion").is_some());
         assert!(for_theme("computing").is_some());
         assert!(for_theme("messages").is_some());
+        assert!(for_theme("botany").is_some());
         assert!(for_theme("nope").is_none());
     }
 
