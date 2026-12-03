@@ -462,7 +462,7 @@ pub struct Mode {
 /// Every mode. The first is the default, and the only one older saves know.
 /// Bigger boards add blocked cells, more spawns and a 12th tier to stay about
 /// as hard and as long as the 4x4 board.
-pub const MODES: [Mode; 2] = [
+pub const MODES: [Mode; 3] = [
     Mode {
         id: "4x4",
         name: "4×4",
@@ -476,6 +476,14 @@ pub const MODES: [Mode; 2] = [
         name: "5×5",
         size: 5,
         blocked: 1,
+        spawns: 2,
+        top_rank: 12,
+    },
+    Mode {
+        id: "6x6",
+        name: "6×6",
+        size: 6,
+        blocked: 2,
         spawns: 2,
         top_rank: 12,
     },
@@ -1073,6 +1081,12 @@ mod tests {
         assert_eq!(
             (five.size, five.blocked, five.spawns, five.top_rank),
             (5, 1, 2, 12)
+        );
+        assert_eq!(mode_index("6x6"), Some(2));
+        let six = &MODES[2];
+        assert_eq!(
+            (six.size, six.blocked, six.spawns, six.top_rank),
+            (6, 2, 2, 12)
         );
         assert_eq!(mode_index("nope"), None);
     }

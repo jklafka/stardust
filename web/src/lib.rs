@@ -1032,6 +1032,7 @@ mod tests {
         assert_eq!(stardust_set_mode(past, 0), 0);
         assert_eq!(stardust_set_mode(0, 0), 1); // already current
         assert_eq!(stardust_mode_rules(1), 5 | 1 << 8 | 2 << 16 | 12 << 24);
+        assert_eq!(stardust_mode_rules(2), 6 | 2 << 8 | 2 << 16 | 12 << 24);
 
         // Switching starts a new game on the new board with that board's best.
         assert_eq!(stardust_can_switch_mode(), 1);

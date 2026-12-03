@@ -269,6 +269,7 @@ function cellKey(packed) {
 // board's size can change between games, so tiles size themselves from --size.
 function renderCells() {
   board.style.setProperty("--size", game.stardust_size());
+  board.dataset.size = game.stardust_size();
   document.querySelector(".cells").replaceChildren(
     ...boardCells().map(([r, c]) => {
       const cell = document.createElement("div");
