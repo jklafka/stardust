@@ -8,6 +8,7 @@ pub enum Event {
     Quit,
     New,
     Theme,
+    Board,
     Continue,
     Press(i32, i32),
     Release(i32, i32),
@@ -39,6 +40,7 @@ fn key(byte: u8) -> Option<Event> {
         b'n' | b'N' => Some(Event::New),
         b'c' | b'C' => Some(Event::Continue),
         b't' | b'T' => Some(Event::Theme),
+        b'b' | b'B' => Some(Event::Board),
         b'w' | b'W' | b'i' | b'I' => Some(Event::Move(Direction::Up)),
         b's' | b'S' | b'k' | b'K' => Some(Event::Move(Direction::Down)),
         b'a' | b'A' | b'j' | b'J' => Some(Event::Move(Direction::Left)),
@@ -166,6 +168,11 @@ mod tests {
     #[test]
     fn theme_key_in_both_cases() {
         assert_eq!(events(b"tT"), [Theme, Theme]);
+    }
+
+    #[test]
+    fn board_key_in_both_cases() {
+        assert_eq!(events(b"bB"), [Board, Board]);
     }
 
     #[test]

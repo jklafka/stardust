@@ -550,7 +550,19 @@ button:focus-visible {
   font-weight: 600;
 }
 
-.theme-button:disabled {
+/* Shows the board's size, and starts a game on the next board when pressed. */
+.board-button {
+  min-width: 64px;
+  padding-inline: 10px;
+  border: 1px solid var(--muted);
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.theme-button:disabled,
+.board-button:disabled {
   border-color: transparent;
   color: var(--muted);
   cursor: default;
@@ -1031,6 +1043,12 @@ kbd {
     display: none;
   }
 
+  /* The board button's size says what it is, so the theme row fits on one
+     line. Screen readers still read the label through aria-labelledby. */
+  #board-label {
+    display: none;
+  }
+
   /* The tier list becomes one strip of pictures, smallest on the left. Tiles
      show names, so the strip drops them, though screen readers still read them.
      Tiers not reached yet are dimmed and the highest one is marked. */
@@ -1114,6 +1132,14 @@ kbd {
     content: "";
     display: block;
     height: calc(3 * 1.35 * 0.8rem + 14px);
+  }
+}
+
+/* The narrowest phones also drop the theme's label, so the theme row still
+   fits on one line. Screen readers read it through aria-labelledby. */
+@media (pointer: coarse) and (max-width: 359px) and (orientation: portrait) {
+  #theme-label {
+    display: none;
   }
 }
 

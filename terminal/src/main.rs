@@ -3,11 +3,11 @@ use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use stardust::app::App;
-use stardust::{best, terminal, theme};
+use stardust::{best, board, terminal, theme};
 use stardust_core::{Game, MODES};
 
 const USAGE: &str = "\
-Merge tiles from an Atom up to a Universe.
+Merge tiles from an Atom up to a Universe. Press b to change the board.
 
 Usage: stardust [--seed N]
 
@@ -57,7 +57,7 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    let mode = &MODES[0];
+    let mode = &MODES[board::load()];
     let mut game = Game::with_mode(seed, best::load(mode), mode);
     game.set_theme(theme::load());
     let mut app = App::new(game);

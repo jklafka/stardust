@@ -369,7 +369,7 @@ pub extern "C" fn stardust_set_mode(index: u32, best: u32) -> u32 {
             return 0;
         };
         if mode != session.game.mode() {
-            if !session.game.can_switch_theme() {
+            if !session.game.can_switch_mode() {
                 return 0;
             }
             session.game.set_mode(mode, best);
@@ -378,6 +378,12 @@ pub extern "C" fn stardust_set_mode(index: u32, best: u32) -> u32 {
         }
         1
     })
+}
+
+/// Whether the mode may be changed now, which is when the theme may.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_can_switch_mode() -> u32 {
+    with_session(|session| session.game.can_switch_mode() as u32)
 }
 
 /// Where a mode's UTF-8 id is stored in the module's memory.
@@ -1025,5 +1031,28 @@ mod tests {
         assert_eq!(stardust_mode_rules(past), 0);
         assert_eq!(stardust_set_mode(past, 0), 0);
         assert_eq!(stardust_set_mode(0, 0), 1); // already current
+        assert_eq!(stardust_mode_rules(1), 5 | 1 << 8 | 2 << 16 | 12 << 24);
+
+        // Switching starts a new game on the new board with that board's best.
+        assert_eq!(stardust_can_switch_mode(), 1);
+        assert_eq!(stardust_set_mode(1, 300), 1);
+        assert_eq!(
+            (stardust_mode(), stardust_size(), stardust_best()),
+            (1, 5, 300)
+        );
+        let blocked: u32 = (0..5)
+            .flat_map(|r| (0..5).map(move |c| stardust_blocked(r, c)))
+            .sum();
+        assert_eq!(blocked, 1);
+
+        // Mid-game, the board can't change.
+        let moved = (0..4).any(|d| stardust_try_move(d) == 1);
+        assert!(moved);
+        assert_eq!(stardust_can_switch_mode(), 0);
+        assert_eq!(stardust_set_mode(0, 0), 0);
+        assert_eq!(stardust_mode(), 1);
+        stardust_new_game();
+        assert_eq!(stardust_set_mode(0, 7), 1);
+        assert_eq!((stardust_mode(), stardust_best()), (0, 7));
     }
 }

@@ -1,7 +1,8 @@
-//! Stardust: merge tiles on a 4x4 grid, from an Atom up to a Universe.
+//! Stardust: merge tiles on a square grid, from an Atom up to a Universe.
 
 pub mod app;
 pub mod best;
+pub mod board;
 pub mod input;
 pub mod screen;
 pub mod terminal;
