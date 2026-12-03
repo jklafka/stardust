@@ -38,6 +38,7 @@ const themeButton = byId("theme-button");
 const themeDialog = byId("theme-dialog");
 const themeWheel = byId("theme-wheel");
 const colorsButton = byId("colors-button");
+const boardButton = byId("board-button");
 const colorsDialog = byId("colors-dialog");
 const lightDevice = matchMedia("(prefers-color-scheme: light)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -381,6 +382,27 @@ function themePicture(theme) {
   return top.sprite ? createSprite(top.sprite) : createPart("glyph", top.glyph);
 }
 
+// A mode's rules in words, such as "5×5: 1 blocked cell, 2 new tiles per move, 12 tiers".
+function describeMode(index) {
+  const mode = modes[index];
+  const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const rules = [`${count(mode.spawns, "new tile")} per move`, count(mode.topRank, "tier")];
+  if (mode.blocked) rules.unshift(count(mode.blocked, "blocked cell"));
+  return `${mode.name}: ${rules.join(", ")}`;
+}
+
+// Shows which board is current and whether it can be changed now, which is
+// when the theme can.
+function renderBoardControl() {
+  const allowed = game.stardust_can_switch_mode() === 1;
+  const mode = game.stardust_mode();
+  boardButton.textContent = modes[mode].name;
+  boardButton.title = describeMode(mode);
+  byId("board-rules").textContent = describeMode(mode);
+  boardButton.disabled = !allowed;
+  boardButton.setAttribute("aria-describedby", allowed ? "board-rules" : "board-rules theme-note");
+}
+
 // Shows which theme is current and whether it can be changed now. While it
 // can't, the button is disabled and the note says when it can.
 function renderThemeControl() {
@@ -397,6 +419,7 @@ function renderThemeControl() {
   if (allowed) themeButton.removeAttribute("aria-describedby");
   else themeButton.setAttribute("aria-describedby", "theme-note");
   byId("theme-note").hidden = allowed;
+  renderBoardControl();
 }
 
 // Builds the wheel: one button per theme, spaced evenly around a circle and
@@ -427,7 +450,7 @@ function buildThemeWheel() {
       choice.append(
         picture,
         createPart("theme-choice-name", theme.name),
-        createPart("visually-hidden", `, ${first} to ${last}`),
+        createPart("visually-hidden theme-choice-range", `, ${first} to ${last}`),
       );
       choice.addEventListener("click", () => pickTheme(index));
       choice.addEventListener("focus", () => highlightTheme(index));
@@ -458,6 +481,10 @@ function openThemeWheel() {
   themeWheel.querySelectorAll(".theme-choice").forEach((choice, i) => {
     if (i === currentTheme) choice.setAttribute("aria-current", "true");
     else choice.removeAttribute("aria-current");
+    // The lowest tier depends on the board, which may have changed.
+    const tiers = ladder(i);
+    choice.querySelector(".theme-choice-range").textContent =
+      `, ${tiers[0].name} to ${tiers[tiers.length - 1].name}`;
   });
   themeDialog.showModal();
   highlightTheme(currentTheme, true);
@@ -491,6 +518,22 @@ function chooseTheme(index) {
   if (overlayKind) writeOverlay();
   renderThemeControl();
 }
+
+// Starts a new game on another board if the game allows it now. Each board
+// has its own best score.
+function chooseMode(index) {
+  if (index === game.stardust_mode() || game.stardust_can_switch_mode() !== 1) return;
+  settle(); // Finish any slide first, so nothing animates across the switch.
+  if (game.stardust_set_mode(index, loadBest(index)) !== 1) return;
+  pendingEffects = null;
+  saveGame();
+  renderCells();
+  renderTierList();
+  settle();
+  byId("status").textContent = `New game. ${describeMode(index)}.`;
+}
+
+const nextMode = () => (game.stardust_mode() + 1) % modes.length;
 
 // Finishes any running animation, so fast input never waits for one.
 function settle() {
@@ -564,6 +607,8 @@ function onKeyDown(event) {
     newGame();
   } else if (event.key === "t" || event.key === "T") {
     if (game.stardust_can_switch_theme() === 1) chooseTheme((currentTheme + 1) % themes.length);
+  } else if (event.key === "b" || event.key === "B") {
+    chooseMode(nextMode());
   } else if ((event.key === "c" || event.key === "C") && overlayKind === "win") {
     continuePlaying();
   }
@@ -706,6 +751,8 @@ function buildPage() {
   closeOnBackdrop(themeDialog);
   // Hand the keyboard back to the button that opened the wheel.
   themeDialog.addEventListener("close", () => themeButton.focus());
+
+  boardButton.addEventListener("click", () => chooseMode(nextMode()));
 
   buildColorsList();
   colorsButton.addEventListener("click", openColors);

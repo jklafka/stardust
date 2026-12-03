@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Stardust is a game written in Rust: tiles slide on a 4x4 grid, and two matching tiles merge into the next tier, from the lowest tier up to the top one (Atom to Universe, Seed to Oak in the Plants theme, or Bard to Wizard in the Fantasy theme). It has a terminal version for Unix, which uses `termios` through `libc`, and a web version that compiles the same rules to WebAssembly. The web version is live at https://stardust.jklafka.cloud.
+Stardust is a game written in Rust: tiles slide on a 4x4 or bigger grid, and two matching tiles merge into the next tier, from the lowest tier up to the top one (Atom to Universe, Seed to Oak in the Plants theme, or Bard to Wizard in the Fantasy theme). It has a terminal version for Unix, which uses `termios` through `libc`, and a web version that compiles the same rules to WebAssembly. The web version is live at https://stardust.jklafka.cloud.
 
 ## Commands
 
@@ -26,6 +26,7 @@ python3 -m http.server -d web/www 8000    # Serve it at http://localhost:8000
 | `terminal/src/terminal.rs` | All `libc` and `unsafe` code: raw mode, size, input, signals. |
 | `terminal/src/best.rs` | Loads and saves the best score. |
 | `terminal/src/theme.rs` | Loads and saves the chosen theme in `~/.stardust_theme`. |
+| `terminal/src/board.rs` | Loads and saves the chosen board (mode) in `~/.stardust_board`. |
 | `terminal/src/main.rs` | Argument parsing and startup. |
 | `web/src/lib.rs` | Plain functions exported from WebAssembly to the page. |
 | `web/src/colors.rs` | Test only: checks every page color scheme in `web/www/style.css` for complete tokens and readable contrast. |
@@ -54,7 +55,7 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 - Themes change only names, glyphs, colors, facts and the win message, never the rules.
 - Every theme has 12 tiers. Boards with an 11-tier mode skip the theme's `extra_tier`, so the 4x4 board keeps the tiers it had before. The extra tier is never the top one, so the win message suits every board. Tile colors on the web (`--tile-N` in `style.css`) follow the theme's tier, not the rank.
 - Each theme has one short, true fact per tier (`Theme::facts`, at most `MAX_FACT_CHARS`), which the web version shows under the tier list. Don't repeat the tier's name in its fact, because the page shows the name in front of it. Check facts against a reliable source.
-- Switching is allowed only before the first move, while the win message shows, or when the game is over (`Game::can_switch_theme`).
+- Switching is allowed only before the first move, while the win message shows, or when the game is over (`Game::can_switch_theme`). Boards follow the same rule (`Game::can_switch_mode`), and changing board starts a new game.
 - Every glyph must meet the `char_width` rule.
 - Adding a theme needs a CSS palette in `web/www/style.css` too.
 - Themes drawn with sprites are listed in `web/src/sprites/mod.rs`, and each has its own file there. Sprites stay 16x24 with at most 15 colors plus transparency, like SNES sprites, and in tier order. Tests check all of this. Their tiers still need a glyph, because the terminal's tiles are too small to draw sprites.

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0b0d17">
-  <meta name="description" content="Merge tiles on a 4x4 grid, from an Atom up to a Universe.">
+  <meta name="description" content="Merge tiles on a square grid, from an Atom up to a Universe.">
   <title>Stardust</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>">
   <!-- Added to a home screen, the game opens without the browser's bars and edge gestures. -->
@@ -61,15 +61,18 @@
             <span id="theme-button-picture" class="theme-picture" aria-hidden="true"></span>
             <span id="theme-button-name"></span>
           </button>
+          <span id="board-label" class="theme-label">Board</span>
+          <button id="board-button" class="board-button" type="button" aria-labelledby="board-label board-button" aria-describedby="board-rules"></button>
+          <span id="board-rules" class="visually-hidden"></span>
           <button id="colors-button" class="colors-button" type="button" aria-haspopup="dialog" aria-label="Colors" title="Colors">
             <span class="colors-icon" aria-hidden="true"></span>
           </button>
         </div>
-        <p id="theme-note" class="theme-note" hidden>Themes can be changed before the first move or when the game ends.</p>
+        <p id="theme-note" class="theme-note" hidden>Themes and boards can be changed before the first move or when the game ends.</p>
       </div>
 
       <p id="help" class="help">
-        <span class="key-help">Use the arrow keys, <kbd>WASD</kbd> or <kbd>IJKL</kbd>, or drag, to move. Press <kbd>n</kbd> for a new game and <kbd>t</kbd> to change theme.</span>
+        <span class="key-help">Use the arrow keys, <kbd>WASD</kbd> or <kbd>IJKL</kbd>, or drag, to move. Press <kbd>n</kbd> for a new game, <kbd>t</kbd> to change theme and <kbd>b</kbd> to change board.</span>
         <span class="touch-help">Swipe anywhere to move.</span>
       </p>
 

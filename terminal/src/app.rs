@@ -3,11 +3,12 @@
 use std::io::ErrorKind;
 
 use crate::best;
+use crate::board;
 use crate::input::{Event, parse_input, swipe_direction};
 use crate::screen::{Screen, Style, text_width};
 use crate::terminal;
 use crate::theme;
-use stardust_core::{Cell, Direction, Game, MoveResult};
+use stardust_core::{Cell, Direction, Game, MODES, MoveResult};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layout {
@@ -122,6 +123,10 @@ pub fn choose_layout(width: usize, height: usize, size: usize) -> Option<Layout>
         .find(|layout| width >= layout.width && height >= layout.height)
 }
 
+/// The panel's first tier row, under the title, score, best, theme and board
+/// rows and a heading.
+const PANEL_TIERS_ROW: i32 = 7;
+
 const BOARD_BG: u8 = 235;
 const EMPTY_BG: u8 = 238;
 const OVERLAY_BG: u8 = 17;
@@ -185,6 +190,14 @@ impl App {
             return false;
         }
         self.size = size;
+        self.relayout();
+        true
+    }
+
+    /// Chooses the layout for the terminal's size and the board's size, and
+    /// clears the screen so everything is redrawn.
+    fn relayout(&mut self) {
+        let size = self.size;
         self.screen = Screen::new(size.0, size.1);
         self.layout = choose_layout(size.0, size.1, self.game.board.size());
         if let Some(layout) = self.layout {
@@ -194,7 +207,19 @@ impl App {
             );
         }
         terminal::write_out("\x1b[0m\x1b[2J");
-        true
+    }
+
+    /// Starts a new game on the next board, if boards can change now.
+    fn cycle_board(&mut self) {
+        if !self.game.can_switch_mode() {
+            return;
+        }
+        let current = MODES.iter().position(|m| m == self.game.mode());
+        let next = current.map_or(0, |i| (i + 1) % MODES.len());
+        let mode = &MODES[next];
+        self.game.set_mode(mode, best::load(mode));
+        board::save(next);
+        self.relayout();
     }
 
     fn board_origin(&self, layout: &Layout) -> (i32, i32) {
@@ -280,11 +305,19 @@ impl App {
                 let hint_x = px + 8 + text_width(theme_name) as i32;
                 self.screen.put(hint_x, oy + 4, "(t)", fg(MUTED));
             }
-            self.screen.put(px, oy + 5, "Lowest to highest", fg(MUTED));
+            let board_name = self.game.mode().name;
+            self.screen.put(px, oy + 5, "BOARD", fg(MUTED));
+            self.screen
+                .put(px + 7, oy + 5, board_name, Style::default());
+            if switchable {
+                let hint_x = px + 8 + text_width(board_name) as i32;
+                self.screen.put(hint_x, oy + 5, "(b)", fg(MUTED));
+            }
+            self.screen.put(px, oy + 6, "Lowest to highest", fg(MUTED));
             let top_rank = self.game.mode().top_rank;
             for (i, tier) in self.game.theme().tiers_for(top_rank).enumerate() {
                 let rank = i as u8 + 1;
-                let row = oy + 6 + i as i32;
+                let row = oy + PANEL_TIERS_ROW + i as i32;
                 let number = fg(if rank == highest { ACCENT } else { MUTED });
                 self.screen.put(px, row, &format!("{rank:>2}"), number);
                 self.screen.put(
@@ -310,7 +343,7 @@ impl App {
         let controls = match (switchable, layout.panel) {
             (false, _) => "Arrows/WASD/IJKL/swipe: move  n: new  q: quit",
             (true, true) => "Arrows/WASD/swipe: move  n: new  t: theme  q: quit",
-            (true, false) => "WASD/swipe: move  n: new  t: theme  q: quit",
+            (true, false) => "WASD: move n: new t: theme b: board q: quit",
         };
         let controls_x = ox + (layout.board_w() as i32 - controls.len() as i32) / 2;
         self.screen.put(
@@ -398,7 +431,7 @@ impl App {
                     (format!("Score {score}"), false),
                     ("c: keep going".into(), false),
                     ("n: new game   q: quit".into(), false),
-                    ("t: change theme".into(), false),
+                    ("t: theme   b: board".into(), false),
                 ],
             );
         } else if self.game.over() {
@@ -408,7 +441,7 @@ impl App {
                     ("No moves left".into(), true),
                     (format!("Score {score}   Best {best}"), false),
                     ("n: new game   q: quit".into(), false),
-                    ("t: change theme".into(), false),
+                    ("t: theme   b: board".into(), false),
                 ],
             );
         }
@@ -466,6 +499,7 @@ impl App {
                     theme::save(self.game.theme);
                 }
             }
+            Event::Board => self.cycle_board(),
             Event::Continue => {
                 if self.game.showing_win() {
                     self.game.continued = true;
@@ -567,8 +601,16 @@ mod tests {
 
     #[test]
     fn the_panel_lists_every_tier() {
-        // Title, score, best and theme rows, a heading, then one row per tier.
-        assert!(6 + stardust_core::MAX_RANK as usize <= WIDE.height);
+        let last_row = PANEL_TIERS_ROW as usize + stardust_core::MAX_RANK as usize - 1;
+        assert!(last_row < WIDE.height);
+    }
+
+    #[test]
+    fn every_mode_has_layouts() {
+        for mode in &MODES {
+            assert!(choose_layout(80, 24, mode.size).is_some(), "{}", mode.id);
+            assert!(choose_layout(46, 25, mode.size).is_some(), "{}", mode.id);
+        }
     }
 
     #[test]
@@ -584,7 +626,7 @@ mod tests {
     #[test]
     fn controls_lines_fit_the_compact_width() {
         for text in [
-            "WASD/swipe: move  n: new  t: theme  q: quit",
+            "WASD: move n: new t: theme b: board q: quit",
             "Arrows/WASD/IJKL/swipe: move  n: new  q: quit",
         ] {
             assert!(text.len() <= COMPACT.width, "{text}");

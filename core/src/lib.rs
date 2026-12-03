@@ -460,14 +460,26 @@ pub struct Mode {
 }
 
 /// Every mode. The first is the default, and the only one older saves know.
-pub const MODES: [Mode; 1] = [Mode {
-    id: "4x4",
-    name: "4×4",
-    size: 4,
-    blocked: 0,
-    spawns: 1,
-    top_rank: 11,
-}];
+/// Bigger boards add blocked cells, more spawns and a 12th tier to stay about
+/// as hard and as long as the 4x4 board.
+pub const MODES: [Mode; 2] = [
+    Mode {
+        id: "4x4",
+        name: "4×4",
+        size: 4,
+        blocked: 0,
+        spawns: 1,
+        top_rank: 11,
+    },
+    Mode {
+        id: "5x5",
+        name: "5×5",
+        size: 5,
+        blocked: 1,
+        spawns: 2,
+        top_rank: 12,
+    },
+];
 
 /// The index of the mode with this id.
 pub fn mode_index(id: &str) -> Option<usize> {
@@ -820,6 +832,11 @@ impl Game {
         self.moves == 0 || self.over() || self.showing_win()
     }
 
+    /// Boards may change when themes may. Changing one starts a new game.
+    pub fn can_switch_mode(&self) -> bool {
+        self.can_switch_theme()
+    }
+
     /// Moves to the next theme if switching is allowed. Returns true if it
     /// changed. The board and score are never touched.
     pub fn cycle_theme(&mut self) -> bool {
@@ -1051,6 +1068,12 @@ mod tests {
         let ids: std::collections::HashSet<_> = MODES.iter().map(|m| m.id).collect();
         assert_eq!(ids.len(), MODES.len());
         assert_eq!(mode_index("4x4"), Some(0));
+        assert_eq!(mode_index("5x5"), Some(1));
+        let five = &MODES[1];
+        assert_eq!(
+            (five.size, five.blocked, five.spawns, five.top_rank),
+            (5, 1, 2, 12)
+        );
         assert_eq!(mode_index("nope"), None);
     }
 
@@ -1410,7 +1433,8 @@ mod tests {
 
     #[test]
     fn random_games_preserve_invariants_and_end() {
-        for (seed, mode) in (0..50).flat_map(|seed| [(seed, &MODES[0]), (seed, &WALLED)]) {
+        let modes: Vec<&Mode> = MODES.iter().chain([&WALLED]).collect();
+        for (seed, &mode) in (0..50).flat_map(|seed| modes.iter().map(move |m| (seed, m))) {
             let mut game = Game::with_mode(seed, 0, mode);
             let walls = game.board.cleared();
             let mut chooser = Rng(seed);
