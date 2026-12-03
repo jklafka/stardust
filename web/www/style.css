@@ -449,6 +449,21 @@ button:focus-visible {
   white-space: nowrap;
 }
 
+/* Tiles under about 40px have no room for a name, so they show the rank and
+   picture, and the tier list names them. That only happens on bigger boards
+   on the smallest phones. Widths are the board's, where tiles reach 40px. */
+@container (max-width: 285px) {
+  .board[data-size="6"] .tile .name {
+    display: none;
+  }
+}
+
+@container (max-width: 231px) {
+  .board[data-size="5"] .tile .name {
+    display: none;
+  }
+}
+
 .tile.spawn {
   animation: spawn 250ms ease-in-out;
 }

@@ -40,6 +40,7 @@ mod tests {
     fn parses_ids_and_falls_back_to_the_first_board() {
         assert_eq!(parse("4x4"), 0);
         assert_eq!(parse("5x5\n"), 1);
+        assert_eq!(parse("6x6"), 2);
         assert_eq!(parse("5X5"), 0);
         assert_eq!(parse(""), 0);
         assert_eq!(parse("garbage"), 0);
