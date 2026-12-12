@@ -20,6 +20,7 @@ python3 -m http.server -d web/www 8000    # Serve it at http://localhost:8000
 | File | Responsibility |
 |---|---|
 | `core/src/lib.rs` | Rules, tiers, themes, scoring, spawning. No terminal or web code. |
+| `core/src/tetris.rs` | Tetris's rules, driven by `tick(ms)` so they never read a clock. |
 | `terminal/src/input.rs` | Turns raw bytes into events and drags into swipes. |
 | `terminal/src/screen.rs` | Cell buffer that redraws only changed rows. |
 | `terminal/src/app.rs` | Layouts, drawing, animation, main loop. |
@@ -33,6 +34,7 @@ python3 -m http.server -d web/www 8000    # Serve it at http://localhost:8000
 | `web/src/sprites/` | Pixel art for the themes drawn with sprites, one file per theme, drawn only by the web version. `mod.rs` lists which themes have sprites. |
 | `web/src/labels/` | Short text labels, such as IPA symbols, for the themes drawn with labels, drawn only by the web version. `mod.rs` lists which themes have labels. |
 | `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score and theme. |
+| `web/www/tetris.js` | Tetris on the page: canvas drawing, key repeat, touch gestures and the frame loop. `app.js` loads it with the release's `?v=`. |
 | `web/www/style.css`, `web/index.template.html` | The page itself, including the theme palettes. Edit the template, not the generated `web/www/index.html`. |
 | `web/www/manifest.webmanifest` | Lets players add the game to a home screen, where it opens without browser bars. |
 | `web/www/404.html` | The page served for unknown paths. Standalone, with its own styles. |
@@ -62,6 +64,13 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 - Themes drawn with sprites are listed in `web/src/sprites/mod.rs`, and each has its own file there. Sprites stay 16x24 with at most 15 colors plus transparency, like SNES sprites, and in tier order. Tests check all of this. Their tiers still need a glyph, because the terminal's tiles are too small to draw sprites.
 - Themes drawn with text labels are listed in `web/src/labels/mod.rs`, one label per tier in tier order, each short (at most `MAX_CHARS`) and unique within its theme. A theme uses sprites or labels, never both. Each theme with labels sets its font stack in `--label-font` in `style.css`. Their tiers still need a glyph for the terminal.
 
+**Tetris** (web only for now)
+- Tetris is a mode after the merge boards, with id `tetris`: the web exports number it `MODES.len()`, so its best score key is `stardust-best-tetris`. It isn't in `MODES`, because none of a `Mode`'s fields fit it.
+- Themes skin it without changing its rules. Each piece is drawn as a fixed tier (`PIECE_TIERS`, never the top one), and level N stands for tier N, so level 12 shows the win message. Only themes with 12 tiers fit it (`tetris::theme_fits`), and switching to Tetris with one that doesn't falls back to the default theme. A test checks that the piece tiers have clearly different colors in every theme, so a new theme must pass it too.
+- Pieces don't fall until the first action, so themes and boards can change until then, as before a merge game's first move.
+- Gravity is capped at level 8 (`GRAVITY_MS`) to keep motion calm. Pieces move a whole cell at a time, and cleared rows disappear at once, with no flash.
+- The page pauses a game when it's hidden or loses focus.
+
 **Best score**
 - Each mode keeps its own best score. `~/.stardust_best` holds the first mode's (4x4) as a plain integer, and other modes use `~/.stardust_best_<mode id>`. Keep that format so existing scores still load. On the web, the first mode's key is `stardust-best` and others add `-<mode id>`.
 - Save failures must never interrupt the game.
@@ -86,7 +95,7 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 - `localStorage` can be blocked, so best-score failures must never interrupt the game.
 - Page color schemes (Colors, `data-colors` on `<html>`) color only the page around the board, never the tiles, so they can change at any time. Each scheme sets every token in its `style.css` block and must pass the contrast test in `web/src/colors.rs`. When adding one, add it to that test's `SCHEMES` and to `COLOR_SCHEMES` in `app.js`. Auto (no attribute) follows the device, and its light block must stay a copy of Catppuccin Latte's.
 - The choice is saved in `localStorage` key `stardust-colors`, and a small inline script in the template's head applies it before the page draws. Keep that script tiny and safe when storage fails.
-- Saved games in `localStorage` key `stardust-game` belong to real players. A format change must keep loading older versions (currently v3, which added the mode and blocked cells and still accepts v1 and v2 as 4x4 games), and an invalid save must start a fresh game rather than crash.
+- Saved games in `localStorage` key `stardust-game` belong to real players. A format change must keep loading older versions (currently v3, which added the mode and blocked cells and still accepts v1 and v2 as 4x4 games), and an invalid save must start a fresh game rather than crash. Tetris games aren't saved mid-play: the save is just `{ v: 3, mode: "tetris" }`, so a reload returns to Tetris.
 
 ## Dependencies
 
