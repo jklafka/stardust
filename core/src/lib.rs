@@ -74,7 +74,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 10] = [
+pub const THEMES: [Theme; 9] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -108,40 +108,6 @@ pub const THEMES: [Theme; 10] = [
             "About 109 Earths would fit side by side across the Sun, which is a fairly average star.",
             "Light takes about 100,000 years to cross the Milky Way, home to over 100 billion stars.",
             "The observable universe is about 93 billion light-years across, and it is still expanding.",
-        ],
-    },
-    Theme {
-        id: "plants",
-        name: "Plants",
-        win_message: "You grew an Oak!",
-        extra_tier: 5,
-        tiers: [
-            tier("Seed", '🌰', 252, 16),
-            tier("Sprout", '🌱', 229, 16),
-            tier("Clover", '🍀', 117, 16),
-            tier("Herb", '🌿', 130, 231),
-            tier("Tulip", '🌷', 194, 16),
-            tier("Rose", '🌹', 22, 231),
-            tier("Sunflower", '🌻', 25, 231),
-            tier("Bamboo", '🎍', 53, 231),
-            tier("Cactus", '🌵', 167, 16),
-            tier("Palm", '🌴', 223, 16),
-            tier("Pine", '🌲', 189, 16),
-            tier("Oak", '🌳', 220, 16),
-        ],
-        facts: [
-            "A date palm seed about 2,000 years old was sprouted in 2005 and grew into a healthy tree.",
-            "Its first leaves, called cotyledons, come from the seed and often look unlike later ones.",
-            "Its roots host bacteria that pull nitrogen from the air, which enriches the soil.",
-            "Botanically, it means any plant without woody stems, so even banana plants qualify.",
-            "Rare bulbs sold for extraordinary prices in the Dutch Republic's mania of the 1630s.",
-            "Botanists call its 'thorns' prickles, because they aren't modified stems like true thorns.",
-            "Young ones turn to follow the sun each day, but mature flower heads stay facing east.",
-            "It's a grass, and some species can grow almost a meter in a single day.",
-            "Its spines are modified leaves, and its green stem does the photosynthesis instead.",
-            "A coconut can float for months at sea and still sprout, carrying palms to far islands.",
-            "A bristlecone in California is about 4,800 years old, among the oldest trees on Earth.",
-            "A mature tree can drop thousands of acorns a year, feeding jays, squirrels and deer.",
         ],
     },
     // The web version draws these tiers as sprites. See web/src/sprites/.
@@ -338,7 +304,7 @@ pub const THEMES: [Theme; 10] = [
             tier("Telephone", '📞', 223, 16),
             tier("Radio", '📻', 152, 16),
             tier("Television", '📺', 61, 231),
-            tier("Internet", '🌐', 217, 16),
+            tier("Satellite", '📡', 217, 16),
             tier("Email", '📧', 24, 231),
             tier("Smartphone", '📱', 220, 16),
         ],
@@ -352,7 +318,7 @@ pub const THEMES: [Theme; 10] = [
             "1876: Alexander Graham Bell patented it, and days later said \"Mr. Watson, come here\"",
             "1901: Marconi reported hearing Morse \"S\" sent across the Atlantic to Newfoundland",
             "London, 1926: John Logie Baird showed moving faces to Royal Institution members",
-            "1969: ARPANET's first message, from UCLA, crashed after two letters: \"LO\"",
+            "1962: Telstar 1 relayed the first live TV pictures across the Atlantic",
             "1971: Ray Tomlinson sent mail between networked computers, choosing @ for user@host",
             "IBM's Simon came first, in 1994; Apple's iPhone in 2007 made touchscreen phones the norm",
         ],
@@ -966,15 +932,14 @@ mod tests {
     #[test]
     fn every_theme_has_twelve_unique_tiers_that_fit() {
         assert_eq!(THEMES[0].id, "scale");
-        assert_eq!(THEMES[1].id, "plants");
-        assert_eq!(THEMES[2].id, "fantasy");
-        assert_eq!(THEMES[3].id, "notes");
-        assert_eq!(THEMES[4].id, "minerals");
-        assert_eq!(THEMES[5].id, "fusion");
-        assert_eq!(THEMES[6].id, "computing");
-        assert_eq!(THEMES[7].id, "messages");
-        assert_eq!(THEMES[8].id, "botany");
-        assert_eq!(THEMES[9].id, "dynasties");
+        assert_eq!(THEMES[1].id, "fantasy");
+        assert_eq!(THEMES[2].id, "notes");
+        assert_eq!(THEMES[3].id, "minerals");
+        assert_eq!(THEMES[4].id, "fusion");
+        assert_eq!(THEMES[5].id, "computing");
+        assert_eq!(THEMES[6].id, "messages");
+        assert_eq!(THEMES[7].id, "botany");
+        assert_eq!(THEMES[8].id, "dynasties");
         for theme in &THEMES {
             assert_eq!(theme.tiers.len(), MAX_RANK as usize);
             let names: std::collections::HashSet<_> = theme.tiers.iter().map(|t| t.name).collect();
@@ -1001,25 +966,24 @@ mod tests {
         let ids: std::collections::HashSet<_> = THEMES.iter().map(|t| t.id).collect();
         assert_eq!(ids.len(), THEMES.len());
         assert_eq!(THEMES[0].win_message, "You made a Universe!");
-        assert_eq!(THEMES[1].win_message, "You grew an Oak!");
-        assert_eq!(THEMES[2].win_message, "You trained a Wizard!");
-        assert_eq!(THEMES[3].win_message, "You wrote a Maxima!");
-        assert_eq!(THEMES[4].win_message, "You made a Diamond!");
-        assert_eq!(THEMES[5].win_message, "You forged Uranium!");
-        assert_eq!(THEMES[6].win_message, "You built the Internet!");
-        assert_eq!(THEMES[7].win_message, "You built a Smartphone!");
-        assert_eq!(THEMES[8].win_message, "You grew a Flower!");
-        assert_eq!(THEMES[9].win_message, "You reached the Qing!");
+        assert_eq!(THEMES[1].win_message, "You trained a Wizard!");
+        assert_eq!(THEMES[2].win_message, "You wrote a Maxima!");
+        assert_eq!(THEMES[3].win_message, "You made a Diamond!");
+        assert_eq!(THEMES[4].win_message, "You forged Uranium!");
+        assert_eq!(THEMES[5].win_message, "You built the Internet!");
+        assert_eq!(THEMES[6].win_message, "You built a Smartphone!");
+        assert_eq!(THEMES[7].win_message, "You grew a Flower!");
+        assert_eq!(THEMES[8].win_message, "You reached the Qing!");
         assert_eq!(theme_index("scale"), Some(0));
-        assert_eq!(theme_index("plants"), Some(1));
-        assert_eq!(theme_index("fantasy"), Some(2));
-        assert_eq!(theme_index("notes"), Some(3));
-        assert_eq!(theme_index("minerals"), Some(4));
-        assert_eq!(theme_index("fusion"), Some(5));
-        assert_eq!(theme_index("computing"), Some(6));
-        assert_eq!(theme_index("messages"), Some(7));
-        assert_eq!(theme_index("botany"), Some(8));
-        assert_eq!(theme_index("dynasties"), Some(9));
+        assert_eq!(theme_index("fantasy"), Some(1));
+        assert_eq!(theme_index("notes"), Some(2));
+        assert_eq!(theme_index("minerals"), Some(3));
+        assert_eq!(theme_index("fusion"), Some(4));
+        assert_eq!(theme_index("computing"), Some(5));
+        assert_eq!(theme_index("messages"), Some(6));
+        assert_eq!(theme_index("botany"), Some(7));
+        assert_eq!(theme_index("dynasties"), Some(8));
+        assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("nope"), None);
     }
 
@@ -1027,13 +991,12 @@ mod tests {
     fn eleven_tier_boards_keep_the_tiers_they_had() {
         let before = [
             "Atom|Cell|Flea|Mouse|Human|Whale|Mountain|Planet|Star|Galaxy|Universe",
-            "Seed|Sprout|Clover|Herb|Tulip|Sunflower|Bamboo|Cactus|Palm|Pine|Oak",
             "Bard|Rogue|Fighter|Ranger|Monk|Barbarian|Druid|Cleric|Warlock|Paladin|Wizard",
             "128th|64th|32nd|16th|Eighth|Quarter|Half|Whole|Breve|Longa|Maxima",
             "Graphite|Talc|Gypsum|Calcite|Fluorite|Apatite|Feldspar|Quartz|Topaz|Corundum|Diamond",
             "Quark|Proton|Hydrogen|Helium|Carbon|Oxygen|Neon|Silicon|Iron|Gold|Uranium",
             "Transistor|Logic gate|Adder|ALU|CPU|Opcode|Assembly|Compiler|OS|App|Internet",
-            "Cave art|Cuneiform|Alphabet|Paper|Printing|Telegraph|Telephone|Radio|Television|Internet|Smartphone",
+            "Cave art|Cuneiform|Alphabet|Paper|Printing|Telegraph|Telephone|Radio|Television|Satellite|Smartphone",
             "Algae|Liverwort|Clubmoss|Fern|Horsetail|Seed fern|Moss|Conifer|Cycad|Ginkgo|Flower",
             "Shang|Zhou|Qin|Han|Jin|Sui|Tang|Song|Yuan|Ming|Qing",
         ];

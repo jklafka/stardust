@@ -55,7 +55,7 @@ In a terminal, swipes only work if your terminal app sends touch as mouse input,
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has ten themes, Scale, Plants, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany and Dynasties, which change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has nine themes, Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany and Dynasties, which change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 #### Scale
 
@@ -74,22 +74,6 @@ From tiny to vast, each tile much bigger than the last. The web version draws ea
 | 9 | ⭐ Star | 256 |
 | 10 | 🌀 Galaxy | 512 |
 | 11 | 🌌 Universe | 1024 |
-
-#### Plants
-
-| Rank | Tile | Points |
-|---:|---|---:|
-| 1 | 🌰 Seed | Starting tile |
-| 2 | 🌱 Sprout | 2 |
-| 3 | 🍀 Clover | 4 |
-| 4 | 🌿 Herb | 8 |
-| 5 | 🌷 Tulip | 16 |
-| 6 | 🌻 Sunflower | 32 |
-| 7 | 🎍 Bamboo | 64 |
-| 8 | 🌵 Cactus | 128 |
-| 9 | 🌴 Palm | 256 |
-| 10 | 🌲 Pine | 512 |
-| 11 | 🌳 Oak | 1024 |
 
 #### Fantasy
 
@@ -196,7 +180,7 @@ The history of communication, in the order each way first appeared, from hand st
 | 7 | 📞 Telephone | 64 |
 | 8 | 📻 Radio | 128 |
 | 9 | 📺 Television | 256 |
-| 10 | 🌐 Internet | 512 |
+| 10 | 📡 Satellite | 512 |
 | 11 | 📱 Smartphone | 1024 |
 
 #### Botany

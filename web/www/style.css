@@ -97,23 +97,6 @@
   }
 }
 
-/* The plants theme only swaps the tile colors. Each background is light or
-   dark enough that its glyph stands out, and the ink is readable on it. */
-:root[data-theme="plants"] {
-  --tile-1: #d0d0d0; --ink-1: #000;
-  --tile-2: #ffffaf; --ink-2: #000;
-  --tile-3: #87d7ff; --ink-3: #000;
-  --tile-4: #af5f00; --ink-4: #fff;
-  --tile-5: #d7ffd7; --ink-5: #000;
-  --tile-6: #005f00; --ink-6: #fff;
-  --tile-7: #005faf; --ink-7: #fff;
-  --tile-8: #5f005f; --ink-8: #fff;
-  --tile-9: #d75f5f; --ink-9: #000;
-  --tile-10: #ffd7af; --ink-10: #000;
-  --tile-11: #d7d7ff; --ink-11: #000;
-  --tile-12: #ffd700; --ink-12: #000;
-}
-
 /* The fantasy theme only swaps the tile colors. Each background sets off the
    class's sprite, and the ink is readable on it. */
 :root[data-theme="fantasy"] {
