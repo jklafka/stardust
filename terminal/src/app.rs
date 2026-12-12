@@ -1,6 +1,9 @@
 //! Draws the game and connects it to player input.
 
 use std::io::ErrorKind;
+use std::time::Instant;
+
+mod well;
 
 use crate::best;
 use crate::board;
@@ -9,8 +12,9 @@ use crate::screen::{Screen, Style, text_width};
 use crate::terminal;
 use crate::theme;
 use crate::unlocks;
+use stardust_core::tetris::{self, Tetris};
 use stardust_core::tree::{self, POINTS_GLYPH, TREE, Unlocks, dust_for_move};
-use stardust_core::{Cell, Direction, Game, MAX_RANK, MODES, MoveResult, THEMES};
+use stardust_core::{Cell, Direction, Game, MAX_RANK, MODES, MoveResult, THEMES, Theme};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layout {
@@ -204,6 +208,9 @@ pub struct App {
     pub unlocks: Unlocks,
     /// The node chosen in the theme tree overlay, or None while it's closed.
     tree: Option<usize>,
+    pub tetris: Tetris,
+    /// Tetris is the current mode, rather than the merge game.
+    pub playing_tetris: bool,
     screen: Screen,
     layout: Option<Layout>,
     size: (usize, usize),
@@ -211,14 +218,22 @@ pub struct App {
     press: Option<(i32, i32)>,
     /// More input is already waiting to be handled.
     queued: bool,
+    /// When Tetris's clock last advanced.
+    last_tick: Instant,
+    /// What Tetris showed when last drawn, to tell when to draw again.
+    tetris_seen: Option<well::Seen>,
 }
 
 impl App {
-    pub fn new(game: Game, unlocks: Unlocks) -> Self {
+    pub fn new(game: Game, unlocks: Unlocks, tetris: Tetris, playing_tetris: bool) -> Self {
         App {
             game,
             unlocks,
             tree: None,
+            tetris,
+            playing_tetris,
+            last_tick: Instant::now(),
+            tetris_seen: None,
             screen: Screen::new(0, 0),
             layout: None,
             size: (0, 0),
@@ -244,7 +259,11 @@ impl App {
     fn relayout(&mut self) {
         let size = self.size;
         self.screen = Screen::new(size.0, size.1);
-        self.layout = choose_layout(size.0, size.1, self.game.board.size());
+        self.layout = if self.playing_tetris {
+            well::choose_layout(size.0, size.1)
+        } else {
+            choose_layout(size.0, size.1, self.game.board.size())
+        };
         if let Some(layout) = self.layout {
             self.origin = (
                 (size.0 - layout.width) as i32 / 2,
@@ -254,20 +273,126 @@ impl App {
         terminal::write_out("\x1b[0m\x1b[2J");
     }
 
-    /// Starts a new game on the next board, if boards can change now. A theme
-    /// that doesn't fit the new board falls back to the default.
-    fn cycle_board(&mut self) {
-        if !self.game.can_switch_mode() {
+    /// The current board's index, with Tetris after the last of `MODES`.
+    fn board_index(&self) -> usize {
+        if self.playing_tetris {
+            board::TETRIS
+        } else {
+            MODES
+                .iter()
+                .position(|m| m == self.game.mode())
+                .unwrap_or(0)
+        }
+    }
+
+    pub fn score(&self) -> u32 {
+        if self.playing_tetris {
+            self.tetris.score
+        } else {
+            self.game.score
+        }
+    }
+
+    pub fn best(&self) -> u32 {
+        if self.playing_tetris {
+            self.tetris.best
+        } else {
+            self.game.best
+        }
+    }
+
+    /// The current game's theme, by index.
+    fn theme_index(&self) -> usize {
+        if self.playing_tetris {
+            self.tetris.theme
+        } else {
+            self.game.theme
+        }
+    }
+
+    fn theme(&self) -> &'static Theme {
+        &THEMES[self.theme_index()]
+    }
+
+    /// Whether the theme and board may change now.
+    fn can_switch(&self) -> bool {
+        if self.playing_tetris {
+            self.tetris.can_switch_theme()
+        } else {
+            self.game.can_switch_theme()
+        }
+    }
+
+    /// Whether a theme can be played on the current board.
+    fn theme_fits(&self, index: usize) -> bool {
+        if self.playing_tetris {
+            THEMES.get(index).is_some_and(tetris::theme_fits)
+        } else {
+            self.game.theme_fits(index)
+        }
+    }
+
+    /// Whether a theme may be chosen: it fits the board and it's unlocked.
+    fn theme_available(&self, index: usize) -> bool {
+        self.theme_fits(index) && self.unlocks.theme_unlocked(THEMES[index].id)
+    }
+
+    fn set_theme(&mut self, index: usize) {
+        if self.playing_tetris {
+            self.tetris.set_theme(index);
+        } else {
+            self.game.set_theme(index);
+        }
+        theme::save(index);
+    }
+
+    /// Moves to the next available theme, if themes can change now.
+    fn cycle_theme(&mut self) {
+        if !self.can_switch() {
             return;
         }
-        let current = MODES.iter().position(|m| m == self.game.mode());
-        let next = current.map_or(0, |i| (i + 1) % MODES.len());
-        let mode = &MODES[next];
-        let theme = self.game.theme;
-        self.game.set_mode(mode, best::load(mode));
+        let current = self.theme_index();
+        let next = (1..THEMES.len())
+            .map(|step| (current + step) % THEMES.len())
+            .find(|&i| self.theme_available(i));
+        if let Some(index) = next {
+            self.set_theme(index);
+        }
+    }
+
+    /// Whether t would change the theme now: a second theme is unlocked.
+    fn cyclable(&self) -> bool {
+        self.can_switch()
+            && (0..THEMES.len())
+                .filter(|&i| self.theme_available(i))
+                .nth(1)
+                .is_some()
+    }
+
+    /// Starts a new game on the next board, with Tetris after the last one,
+    /// if boards can change now. A theme that doesn't fit the new board falls
+    /// back to the default.
+    fn cycle_board(&mut self) {
+        if !self.can_switch() {
+            return;
+        }
+        let next = (self.board_index() + 1) % (board::TETRIS + 1);
+        let theme = self.theme_index();
+        if next == board::TETRIS {
+            self.tetris.best = best::load(tetris::ID);
+            self.tetris.theme = 0;
+            self.tetris.set_theme(theme);
+            self.tetris.reset();
+            self.playing_tetris = true;
+        } else {
+            self.game.theme = theme;
+            self.playing_tetris = false;
+            let mode = &MODES[next];
+            self.game.set_mode(mode, best::load(mode.id));
+        }
         board::save(next);
-        if self.game.theme != theme {
-            theme::save(self.game.theme);
+        if self.theme_index() != theme {
+            theme::save(self.theme_index());
         }
         self.relayout();
     }
@@ -317,22 +442,15 @@ impl App {
         }
     }
 
-    fn draw_chrome(&mut self, layout: &Layout) {
-        let (ox, oy) = self.origin;
-        let (bx, by) = self.board_origin(layout);
-        let (score, best) = (self.game.score, self.game.best);
-        let theme_name = self.game.theme().name;
-        let switchable = self.game.can_switch_theme();
+    /// The side panel: title, score, best, theme, board, the tier list with
+    /// tiers up to `highest` lit, and the stardust.
+    fn draw_panel(&mut self, px: i32, oy: i32, highest: u8, top_rank: u8) {
+        let (score, best) = (self.score(), self.best());
+        let theme_name = self.theme().name;
+        let switchable = self.can_switch();
         // t only helps once a second theme is unlocked.
-        let cyclable = switchable
-            && (0..THEMES.len())
-                .filter(|&i| self.game.theme_available(i, &self.unlocks))
-                .nth(1)
-                .is_some();
-        self.screen.clear();
-        if layout.panel {
-            let px = ox + layout.board_w() as i32 + 2;
-            let highest = self.game.highest();
+        let cyclable = self.cyclable();
+        {
             self.screen.put(px, oy, "S T A R D U S T", bold(ACCENT));
             self.screen.put(px, oy + 2, "SCORE", fg(MUTED));
             self.screen.put(
@@ -361,7 +479,11 @@ impl App {
                 let hint_x = px + 8 + text_width(theme_name) as i32;
                 self.screen.put(hint_x, oy + 4, "(t)", fg(MUTED));
             }
-            let board_name = self.game.mode().name;
+            let board_name = if self.playing_tetris {
+                tetris::NAME
+            } else {
+                self.game.mode().name
+            };
             self.screen.put(px, oy + 5, "BOARD", fg(MUTED));
             self.screen
                 .put(px + 7, oy + 5, board_name, Style::default());
@@ -370,8 +492,7 @@ impl App {
                 self.screen.put(hint_x, oy + 5, "(b)", fg(MUTED));
             }
             self.screen.put(px, oy + 6, "Lowest to highest", fg(MUTED));
-            let top_rank = self.game.mode().top_rank;
-            for (i, tier) in self.game.theme().tiers_for(top_rank).enumerate() {
+            for (i, tier) in self.theme().tiers_for(top_rank).enumerate() {
                 let rank = i as u8 + 1;
                 let row = oy + PANEL_TIERS_ROW + i as i32;
                 let number = fg(if rank == highest { ACCENT } else { MUTED });
@@ -397,15 +518,31 @@ impl App {
                 .put(name_x, dust_row, tree::POINTS_NAME, fg(MUTED));
             self.screen
                 .put(px, dust_row + 1, "u: theme tree", fg(MUTED));
+        }
+    }
+
+    /// The compact layout's status line, in place of the panel.
+    fn draw_status(&mut self, ox: i32, oy: i32, width: usize) {
+        // The stardust takes the title's place, which has no room for both.
+        let dust = format!("{POINTS_GLYPH} {}", self.unlocks.dust());
+        self.screen.put(ox, oy, &dust, bold(ACCENT));
+        let theme_x = ox + text_width(&dust) as i32 + 2;
+        self.screen.put(theme_x, oy, self.theme().name, fg(MUTED));
+        let status = format!("Score {}  Best {}", self.score(), self.best());
+        let status_x = ox + width as i32 - status.len() as i32;
+        self.screen.put(status_x, oy, &status, Style::default());
+    }
+
+    fn draw_chrome(&mut self, layout: &Layout) {
+        let (ox, oy) = self.origin;
+        let (bx, by) = self.board_origin(layout);
+        let switchable = self.game.can_switch_theme();
+        self.screen.clear();
+        if layout.panel {
+            let px = ox + layout.board_w() as i32 + 2;
+            self.draw_panel(px, oy, self.game.highest(), self.game.mode().top_rank);
         } else {
-            // The stardust takes the title's place, which has no room for both.
-            let dust = format!("{POINTS_GLYPH} {}", self.unlocks.dust());
-            self.screen.put(ox, oy, &dust, bold(ACCENT));
-            let theme_x = ox + text_width(&dust) as i32 + 2;
-            self.screen.put(theme_x, oy, theme_name, fg(MUTED));
-            let status = format!("Score {score}  Best {best}");
-            let status_x = ox + layout.width as i32 - status.len() as i32;
-            self.screen.put(status_x, oy, &status, Style::default());
+            self.draw_status(ox, oy, layout.width);
         }
         let controls = match (switchable, layout.panel) {
             (false, _) => "Arrows/WASD/swipe: move n: new u: tree q: quit",
@@ -438,15 +575,21 @@ impl App {
 
     fn draw_overlay(&mut self, layout: &Layout, lines: &[(String, Tone)]) {
         let (bx, by) = self.board_origin(layout);
+        self.draw_overlay_in((bx, by, layout.board_w(), layout.board_h()), lines);
+    }
+
+    /// A message box centered on a rectangle (x, y, width, height).
+    fn draw_overlay_in(&mut self, area: (i32, i32, usize, usize), lines: &[(String, Tone)]) {
+        let (bx, by, board_w, board_h) = area;
         let widest = lines
             .iter()
             .map(|(text, _)| text_width(text))
             .max()
             .unwrap_or(0);
-        let w = (layout.board_w() - 2).min(widest + 6) as i32;
+        let w = (board_w - 2).min(widest + 6) as i32;
         let h = lines.len() as i32 + 2;
-        let x = bx + (layout.board_w() as i32 - w) / 2;
-        let y = by + (layout.board_h() as i32 - h) / 2;
+        let x = bx + (board_w as i32 - w) / 2;
+        let y = by + (board_h as i32 - h) / 2;
         self.screen.fill(x, y, w as usize, h as usize, OVERLAY_BG);
         for (i, (text, tone)) in lines.iter().enumerate() {
             let text_x = x + (w - text_width(text) as i32) / 2;
@@ -492,6 +635,11 @@ impl App {
             self.flush();
             return;
         };
+        if self.playing_tetris {
+            self.draw_tetris(&layout);
+            self.flush();
+            return;
+        }
         self.compose_board(&layout);
         let (score, best) = (self.game.score, self.game.best);
         if self.tree.is_some() {
@@ -528,7 +676,7 @@ impl App {
     fn tree_lines(&self, max_lines: usize) -> Vec<(String, Tone)> {
         let cursor = self.tree.unwrap_or(0).min(TREE.len() - 1);
         let places = tree::layout();
-        let current = tree::node_for_theme(self.game.theme);
+        let current = tree::node_for_theme(self.theme_index());
         let dust = self.unlocks.dust();
         let cost = |node: usize| format!("{} {POINTS_GLYPH}", TREE[node].cost);
         let label_w = (0..TREE.len())
@@ -596,11 +744,11 @@ impl App {
         let cost = TREE[node].cost;
         let dust = self.unlocks.dust();
         if self.unlocks.is_unlocked(node) {
-            if tree::node_for_theme(self.game.theme) == Some(node) {
+            if tree::node_for_theme(self.theme_index()) == Some(node) {
                 format!("{name} is in use")
-            } else if !tree::theme_of(node).is_some_and(|t| self.game.theme_fits(t)) {
+            } else if !tree::theme_of(node).is_some_and(|t| self.theme_fits(t)) {
                 format!("{name} doesn't fit this board")
-            } else if self.game.can_switch_theme() {
+            } else if self.can_switch() {
                 format!("Enter: use {name}")
             } else {
                 "Themes change before the first move".into()
@@ -628,12 +776,8 @@ impl App {
         let Some(theme) = tree::theme_of(node) else {
             return;
         };
-        if theme != self.game.theme
-            && self.game.can_switch_theme()
-            && self.game.theme_available(theme, &self.unlocks)
-        {
-            self.game.set_theme(theme);
-            theme::save(theme);
+        if theme != self.theme_index() && self.can_switch() && self.theme_available(theme) {
+            self.set_theme(theme);
         }
     }
 
@@ -650,7 +794,13 @@ impl App {
                 self.tree = None;
                 return self.handle(event);
             }
-            Event::Move(_) | Event::Continue | Event::Press(..) | Event::Release(..) => {}
+            Event::Move(_)
+            | Event::Continue
+            | Event::Turn
+            | Event::TurnBack
+            | Event::Pause
+            | Event::Press(..)
+            | Event::Release(..) => {}
         }
         true
     }
@@ -691,7 +841,7 @@ impl App {
             return;
         };
         if self.game.best != best_before {
-            best::save(self.game.mode(), self.game.best);
+            best::save(self.game.mode().id, self.game.best);
         }
         let earned = dust_for_move(&result);
         if earned > 0 {
@@ -708,17 +858,18 @@ impl App {
         }
         match event {
             Event::Quit => return false,
-            Event::New => self.game.reset(),
-            Event::Theme => {
-                if self.game.cycle_theme(&self.unlocks) {
-                    theme::save(self.game.theme);
-                }
-            }
+            Event::Theme => self.cycle_theme(),
             Event::Board => self.cycle_board(),
             Event::Tree => {
-                self.tree = Some(tree::node_for_theme(self.game.theme).unwrap_or(0));
+                // The tree opens mid-game too, so a falling piece pauses behind it.
+                if self.playing_tetris {
+                    self.tetris.set_paused(true);
+                }
+                self.tree = Some(tree::node_for_theme(self.theme_index()).unwrap_or(0));
             }
-            Event::Select => {}
+            _ if self.playing_tetris => self.handle_tetris(event),
+            Event::New => self.game.reset(),
+            Event::Select | Event::Turn | Event::TurnBack | Event::Pause => {}
             Event::Continue => {
                 if self.game.showing_win() {
                     self.game.continued = true;
@@ -742,6 +893,7 @@ impl App {
         let mut pending = Vec::new();
         let mut buffer = [0; 1024];
         let mut dirty = true;
+        let mut idle_ms = 0;
         loop {
             if terminal::pending_signal().is_some() {
                 return;
@@ -749,14 +901,28 @@ impl App {
             if self.check_size() {
                 dirty = true;
             }
+            if self.advance_tetris() {
+                dirty = true;
+            }
             if dirty {
                 self.draw();
                 dirty = false;
             }
-            if !terminal::input_ready(100) {
-                pending.clear(); // A lone Escape key; no sequence is coming.
+            // Falling Tetris pieces need a steady clock. Otherwise the loop only
+            // wakes to check the terminal's size.
+            let wait = if self.tetris_running() {
+                well::TICK_MS
+            } else {
+                100
+            };
+            if !terminal::input_ready(wait) {
+                idle_ms += wait;
+                if idle_ms >= 100 {
+                    pending.clear(); // A lone Escape key; no sequence is coming.
+                }
                 continue;
             }
+            idle_ms = 0;
             let count = match terminal::read_input(&mut buffer) {
                 Ok(0) => return,
                 Ok(count) => count,
@@ -845,7 +1011,7 @@ mod tests {
     }
 
     fn app(unlocks: Unlocks) -> App {
-        App::new(Game::new(1, 0), unlocks)
+        App::new(Game::new(1, 0), unlocks, Tetris::new(1, 0), false)
     }
 
     #[test]

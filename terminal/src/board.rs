@@ -1,9 +1,13 @@
-//! The chosen board, kept in `~/.stardust_board` as the plain mode id.
+//! The chosen board, kept in `~/.stardust_board` as the plain mode id. Tetris
+//! counts as the board after the last of `MODES`, with id `tetris`.
 
 use std::fs;
 use std::path::PathBuf;
 
-use stardust_core::{MODES, mode_index};
+use stardust_core::{MODES, mode_index, tetris};
+
+/// The board index that means Tetris.
+pub const TETRIS: usize = MODES.len();
 
 fn path() -> Option<PathBuf> {
     std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".stardust_board"))
@@ -11,7 +15,20 @@ fn path() -> Option<PathBuf> {
 
 /// A mode index from the file's text. Missing or unknown ids mean the default.
 fn parse(text: &str) -> usize {
-    mode_index(text.trim()).unwrap_or(0)
+    let id = text.trim();
+    if id == tetris::ID {
+        return TETRIS;
+    }
+    mode_index(id).unwrap_or(0)
+}
+
+/// The id saved for a board index, or None if it's out of range.
+fn id(index: usize) -> Option<&'static str> {
+    if index == TETRIS {
+        Some(tetris::ID)
+    } else {
+        MODES.get(index).map(|mode| mode.id)
+    }
 }
 
 pub fn load() -> usize {
@@ -23,11 +40,11 @@ pub fn load() -> usize {
 /// Failures are ignored: a lost board choice should never interrupt the game.
 pub fn save(index: usize) {
     let Some(path) = path() else { return };
-    let Some(mode) = MODES.get(index) else {
+    let Some(id) = id(index) else {
         return;
     };
     let tmp = path.with_extension("tmp");
-    if fs::write(&tmp, mode.id).is_ok() {
+    if fs::write(&tmp, id).is_ok() {
         let _ = fs::rename(&tmp, &path);
     }
 }
@@ -44,5 +61,15 @@ mod tests {
         assert_eq!(parse("5X5"), 0);
         assert_eq!(parse(""), 0);
         assert_eq!(parse("garbage"), 0);
+        assert_eq!(parse("tetris\n"), TETRIS);
+        assert_eq!(parse("Tetris"), 0);
+    }
+
+    #[test]
+    fn ids_round_trip() {
+        for index in 0..=TETRIS {
+            assert_eq!(parse(id(index).unwrap()), index);
+        }
+        assert_eq!(id(TETRIS + 1), None);
     }
 }

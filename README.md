@@ -54,7 +54,7 @@ In a terminal, swipes only work if your terminal app sends touch as mouse input,
 
 ### Tetris
 
-The web version also has Tetris: choose it with the Board button. Pieces fall into a 10x20 well, and full rows clear, as in standard Tetris. The theme still matters: each piece is drawn as one of the theme's tiles, and every 10 lines you go up a level, which is a step up the theme's tiles. Reaching level 12, the top tile, shows the theme's win message, and you can keep playing. Pieces stop speeding up after level 8.
+Stardust also has Tetris: choose it with the Board button, or `b` in either version. Pieces fall into a 10x20 well, and full rows clear, as in standard Tetris. The theme still matters: each piece is drawn as one of the theme's tiles, and every 10 lines you go up a level, which is a step up the theme's tiles. Reaching level 12, the top tile, shows the theme's win message, and you can keep playing. Pieces stop speeding up after level 8.
 
 | Input | Action |
 |---|---|
@@ -63,11 +63,11 @@ The web version also has Tetris: choose it with the Board button. Pieces fall in
 | `z` | Turn counterclockwise |
 | Down arrow, `s` or `k` | Drop faster |
 | Space | Drop all the way |
-| `c` or Shift | Hold the piece for later, once per piece |
-| `p` or Esc | Pause |
-| Drag, tap, flick down, swipe up | Move, turn, drop, hold |
+| `c`, or Shift on the web | Hold the piece for later, once per piece |
+| `p`, or Esc on the web | Pause |
+| Drag, tap, flick down, swipe up | Move, turn, drop, hold. In a terminal, a swipe acts when it ends |
 
-Pieces don't start falling until your first key or tap, so you can pick a theme first. The game pauses on its own if you switch away from the page.
+Pieces don't start falling until your first key or tap, so you can pick a theme first. On the web, the game pauses on its own if you switch away from the page. A terminal can't tell when a key is let go, so held keys repeat at your system's key-repeat speed.
 
 ### Tiles
 
@@ -343,7 +343,7 @@ New tiles are the first tile 90% of the time and the second 10% of the time (Ato
 
 ### Good to know
 
-- **Best score:** the terminal version saves your best score in `~/.stardust_best`, and the web version saves it in your browser. The two aren't linked. Either way, one best score is shared across all themes.
+- **Best score:** the terminal version saves your best score in `~/.stardust_best` (or `~/.stardust_best_<board>` for other boards and Tetris, such as `~/.stardust_best_tetris`), and the web version saves it in your browser. The two aren't linked. Either way, one best score is shared across all themes.
 - **Theme:** the terminal version remembers your theme in `~/.stardust_theme`, and the web version remembers it in your browser.
 - **Theme tree:** the terminal version saves your stardust and unlocked themes in `~/.stardust_unlocks`, and the web version saves them in your browser. The two aren't linked.
 - **Saved game:** the web version saves the game in progress in your browser, so it's still there after a refresh. The terminal version doesn't save games, so quitting ends the current one.
@@ -382,6 +382,7 @@ The repo is a Cargo workspace, with the game rules shared by both versions:
 | `web/src/labels/` | Text labels, such as IPA symbols, for the themes drawn with labels |
 | `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score, theme and theme tree |
 | `web/www/tetris.js` | Tetris on the page: drawing the well, keys and touch gestures |
+| `terminal/src/app/well.rs` | Tetris in the terminal: its layouts, drawing and keys |
 | `web/index.template.html`, `web/www/style.css` | The page itself, including the theme colors |
 | `web/www/404.html` | The page shown for unknown addresses |
 | `web/build.sh` | Compiles the game and generates `web/www/stardust.wasm` and `web/www/index.html` |

@@ -25,6 +25,7 @@ python3 -m http.server -d web/www 8000    # Serve it at http://localhost:8000
 | `terminal/src/input.rs` | Turns raw bytes into events and drags into swipes. |
 | `terminal/src/screen.rs` | Cell buffer that redraws only changed rows. |
 | `terminal/src/app.rs` | Layouts, drawing, animation, main loop. |
+| `terminal/src/app/well.rs` | Tetris in the terminal: its layouts, drawing and input, as more of `App`. |
 | `terminal/src/terminal.rs` | All `libc` and `unsafe` code: raw mode, size, input, signals. |
 | `terminal/src/best.rs` | Loads and saves the best score. |
 | `terminal/src/theme.rs` | Loads and saves the chosen theme in `~/.stardust_theme`. |
@@ -72,12 +73,13 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 - Themes drawn with sprites are listed in `web/src/sprites/mod.rs`, and each has its own file there. Sprites stay 16x24 with at most 15 colors plus transparency, like SNES sprites, and in tier order. Tests check all of this. Their tiers still need a glyph, because the terminal's tiles are too small to draw sprites.
 - Themes drawn with text labels are listed in `web/src/labels/mod.rs`, one label per tier in tier order, each short (at most `MAX_CHARS`) and unique within its theme. A theme uses sprites or labels, never both. Each theme with labels sets its font stack in `--label-font` in `style.css`. Their tiers still need a glyph for the terminal.
 
-**Tetris** (web only for now)
-- Tetris is a mode after the merge boards, with id `tetris`: the web exports number it `MODES.len()`, so its best score key is `stardust-best-tetris`. It isn't in `MODES`, because none of a `Mode`'s fields fit it.
+**Tetris**
+- Tetris is a mode after the merge boards, with id `tetris`: the web exports and `terminal/src/board.rs` number it `MODES.len()`, so its best score is `stardust-best-tetris` on the web and `~/.stardust_best_tetris` in the terminal. It isn't in `MODES`, because none of a `Mode`'s fields fit it.
 - Themes skin it without changing its rules. Each piece is drawn as a fixed tier (`PIECE_TIERS`, never the top one), and level N stands for tier N, so level 12 shows the win message. Only themes with 12 tiers fit it (`tetris::theme_fits`), and switching to Tetris with one that doesn't falls back to the default theme. A test checks that the piece tiers have clearly different colors in every theme, so a new theme must pass it too.
 - Pieces don't fall until the first action, so themes and boards can change until then, as before a merge game's first move.
 - Gravity is capped at level 8 (`GRAVITY_MS`) to keep motion calm. Pieces move a whole cell at a time, and cleared rows disappear at once, with no flash.
 - The page pauses a game when it's hidden or loses focus.
+- In the terminal, the main loop wakes every `well::TICK_MS` while pieces fall, and otherwise waits as before. Held keys repeat at the system's key-repeat rate, since a terminal can't report key releases.
 
 **Best score**
 - Each mode keeps its own best score. `~/.stardust_best` holds the first mode's (4x4) as a plain integer, and other modes use `~/.stardust_best_<mode id>`. Keep that format so existing scores still load. On the web, the first mode's key is `stardust-best` and others add `-<mode id>`.

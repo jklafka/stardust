@@ -14,6 +14,12 @@ pub enum Event {
     /// Enter or Space: acts on the theme tree's chosen node.
     Select,
     Continue,
+    /// x: Tetris's clockwise turn, like the up arrow.
+    Turn,
+    /// z: Tetris's counterclockwise turn.
+    TurnBack,
+    /// p: pause or resume Tetris.
+    Pause,
     Press(i32, i32),
     Release(i32, i32),
 }
@@ -46,7 +52,11 @@ fn key(byte: u8) -> Option<Event> {
         b't' | b'T' => Some(Event::Theme),
         b'b' | b'B' => Some(Event::Board),
         b'u' | b'U' => Some(Event::Tree),
+        // Space is also Tetris's hard drop.
         b'\r' | b'\n' | b' ' => Some(Event::Select),
+        b'x' | b'X' => Some(Event::Turn),
+        b'z' | b'Z' => Some(Event::TurnBack),
+        b'p' | b'P' => Some(Event::Pause),
         b'w' | b'W' | b'i' | b'I' => Some(Event::Move(Direction::Up)),
         b's' | b'S' | b'k' | b'K' => Some(Event::Move(Direction::Down)),
         b'a' | b'A' | b'j' | b'J' => Some(Event::Move(Direction::Left)),
@@ -168,7 +178,8 @@ mod tests {
 
     #[test]
     fn keys() {
-        assert_eq!(events(b"qnc\x03x"), [Quit, New, Continue, Quit]);
+        assert_eq!(events(b"qnc\x03"), [Quit, New, Continue, Quit]);
+        assert!(events(b"vy!").is_empty());
     }
 
     #[test]
@@ -179,6 +190,14 @@ mod tests {
     #[test]
     fn tree_keys() {
         assert_eq!(events(b"uU\r\n "), [Tree, Tree, Select, Select, Select]);
+    }
+
+    #[test]
+    fn tetris_keys() {
+        assert_eq!(
+            events(b"xXzZpP"),
+            [Turn, Turn, TurnBack, TurnBack, Pause, Pause]
+        );
     }
 
     #[test]
