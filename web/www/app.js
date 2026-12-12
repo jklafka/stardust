@@ -243,9 +243,15 @@ function readThemes(memory) {
       label: game.stardust_tier_has_label(theme, tier)
         ? text(game.stardust_tier_label_ptr(theme, tier), game.stardust_tier_label_len(theme, tier))
         : null,
+      // The short name fits the terminal's tiles. Everything here shows the
+      // full name, and tiles fall back to the short one when it's too wide.
       name: text(
         game.stardust_tier_name_ptr(theme, tier),
         game.stardust_tier_name_len(theme, tier),
+      ),
+      fullName: text(
+        game.stardust_tier_full_name_ptr(theme, tier),
+        game.stardust_tier_full_name_len(theme, tier),
       ),
       fact: text(
         game.stardust_tier_fact_ptr(theme, tier),
@@ -365,13 +371,27 @@ function createTile(rank, r, c, effect) {
 
   tile.classList.toggle("has-sprite", tier.sprite !== null);
   tile.classList.toggle("has-label", tier.label !== null);
-  tile.append(
-    createPart("rank", rank),
-    createPicture(tier),
-    createPart("name", tier.name),
-  );
+  const name = createPart("name", tier.fullName);
+  if (tier.fullName !== tier.name) {
+    name.dataset.full = tier.fullName;
+    name.dataset.short = tier.name;
+  }
+  tile.append(createPart("rank", rank), createPicture(tier), name);
   return tile;
 }
+
+// Tiles show a tier's full name, such as Schopenhauer, unless it's wider than
+// the tile, which then shows the short name, such as Schopen. All names are
+// reset before any is measured, so the page lays out only once.
+function fitTileNames() {
+  const names = [...tilesLayer.querySelectorAll(".name[data-short]")];
+  names.forEach((name) => (name.textContent = name.dataset.full));
+  const tooWide = names.filter((name) => name.scrollWidth > name.clientWidth);
+  tooWide.forEach((name) => (name.textContent = name.dataset.short));
+}
+
+// A resized board has room for more or less of each name.
+new ResizeObserver(fitTileNames).observe(tilesLayer);
 
 function placeTile(tile, r, c) {
   tile.style.setProperty("--r", r);
@@ -421,6 +441,7 @@ function renderTiles(effects) {
     }
   }
   tilesLayer.replaceChildren(...tiles);
+  fitTileNames();
 }
 
 function renderStats() {
@@ -452,7 +473,7 @@ function renderFact() {
   const tier = ladder()[index];
   const fact = byId("tier-fact");
   fact.hidden = !tier.fact;
-  fact.replaceChildren(createPart("tier-fact-name", tier.name), ` ${tier.fact}`);
+  fact.replaceChildren(createPart("tier-fact-name", tier.fullName), ` ${tier.fact}`);
   tierButtons().forEach((button, i) => button.setAttribute("aria-pressed", String(i === chosenTier)));
 }
 
@@ -507,7 +528,7 @@ function renderTierList() {
       number.textContent = index + 1;
       const picture = createPicture(tier);
       picture.setAttribute("aria-hidden", "true"); // The name says it in words.
-      button.append(number, picture, createPart("tier-name", tier.name));
+      button.append(number, picture, createPart("tier-name", tier.fullName));
       item.append(button);
       return item;
     }),
@@ -638,7 +659,7 @@ function describeNode(index) {
   const theme = themes[node.theme];
   const tiers = ladder(node.theme);
   const fit = fitNote(node.theme);
-  const about = `${theme.name}, ${tiers[0].name} to ${tiers[tiers.length - 1].name}, ${node.branch}${fit ? `, ${fit}` : ""}.`;
+  const about = `${theme.name}, ${tiers[0].fullName} to ${tiers[tiers.length - 1].fullName}, ${node.branch}${fit ? `, ${fit}` : ""}.`;
   const state = nodeState(index);
   if (state === "unlocked") {
     if (node.theme === currentTheme) return `${about} In use.`;
@@ -911,7 +932,7 @@ function tetrisChanged() {
   if (level !== lastLevel) {
     lastLevel = level;
     const tier = ladder()[game.stardust_tetris_level_tier(level)];
-    byId("status").textContent = `Level ${level}: ${tier.name}.`;
+    byId("status").textContent = `Level ${level}: ${tier.fullName}.`;
   }
   renderStats();
   renderOverlay();

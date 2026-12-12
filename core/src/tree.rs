@@ -60,6 +60,7 @@ const fn node(
 const STEP_1: u32 = 100;
 const STEP_2: u32 = 250;
 const STEP_3: u32 = 500;
+const STEP_4: u32 = 1000;
 
 use Branch::*;
 
@@ -81,6 +82,7 @@ pub const TREE: &[Node] = &[
     node("phonemes", Language, STEP_1, &["scale"]),
     node("indo-european", Language, STEP_2, &["phonemes"]),
     node("theories", Language, STEP_3, &["indo-european"]),
+    node("philosophers", Language, STEP_4, &["theories"]),
     node("syntax", Language, STEP_2, &["phonemes"]),
 ];
 
@@ -464,6 +466,7 @@ mod tests {
         assert_eq!(row("phonemes"), (1, 5));
         assert_eq!(row("indo-european"), (2, 5));
         assert_eq!(row("theories"), (3, 5));
+        assert_eq!(row("philosophers"), (4, 5));
         assert_eq!(row("syntax"), (2, 6));
     }
 }

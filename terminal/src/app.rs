@@ -508,7 +508,8 @@ impl App {
                     bg: None,
                     bold: rank == highest,
                 };
-                self.screen.put(px + 6, row, tier.name, name);
+                // The panel has room for the whole name, unlike the tiles.
+                self.screen.put(px + 6, row, tier.full_name, name);
             }
             let dust = format!("{POINTS_GLYPH} {}", self.unlocks.dust());
             let dust_row = oy + PANEL_DUST_ROW;
@@ -988,6 +989,20 @@ mod tests {
     fn the_panel_lists_every_tier() {
         let last_row = PANEL_TIERS_ROW as usize + stardust_core::MAX_RANK as usize - 1;
         assert!(last_row < WIDE.height);
+    }
+
+    #[test]
+    fn the_panel_fits_every_full_tier_name() {
+        for layout in LAYOUTS.iter().map(|[wide, _]| wide) {
+            // Names start 6 columns into the panel, 2 past the board's edge.
+            let room = layout.width - (layout.board_w() + 2 + 6);
+            assert!(stardust_core::MAX_FULL_NAME_CHARS <= room);
+            for theme in &THEMES {
+                for tier in theme.tiers {
+                    assert!(text_width(tier.full_name) <= room, "{}", tier.full_name);
+                }
+            }
+        }
     }
 
     #[test]

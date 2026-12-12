@@ -6,7 +6,12 @@ pub mod tree;
 use tree::Unlocks;
 
 pub struct Tier {
+    /// Short enough for the terminal's tiles: at most `MAX_NAME_LEN` bytes.
     pub name: &'static str,
+    /// The whole name, for places with more room: the web page and the
+    /// terminal's panel. The same as `name` unless the name is abbreviated,
+    /// such as "Schopen." for "Schopenhauer". At most `MAX_FULL_NAME_CHARS`.
+    pub full_name: &'static str,
     pub glyph: char,
     /// xterm-256 background.
     pub bg: u8,
@@ -15,13 +20,32 @@ pub struct Tier {
 }
 
 const fn tier(name: &'static str, glyph: char, bg: u8, fg: u8) -> Tier {
+    abbreviated_tier(name, name, glyph, bg, fg)
+}
+
+/// A tier whose name is too long for the terminal's tiles, so they show `name`
+/// and roomier places show `full_name`.
+const fn abbreviated_tier(
+    name: &'static str,
+    full_name: &'static str,
+    glyph: char,
+    bg: u8,
+    fg: u8,
+) -> Tier {
     Tier {
         name,
+        full_name,
         glyph,
         bg,
         fg,
     }
 }
+
+/// The longest tier name, in bytes, so it fits the terminal's 4x4 tiles.
+pub const MAX_NAME_LEN: usize = 10;
+
+/// The longest full tier name, in characters, so it fits the terminal's panel.
+pub const MAX_FULL_NAME_CHARS: usize = 13;
 
 /// No theme has more tiers than this, and no board's top rank is higher.
 pub const MAX_RANK: u8 = 12;
@@ -90,7 +114,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 14] = [
+pub const THEMES: [Theme; 15] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -621,6 +645,50 @@ pub const THEMES: [Theme; 14] = [
             "Malagasy puts the subject last. WALS finds none on the mainland of Africa or Eurasia.",
             "Hixkaryana 'toto yahosɨye kamara', 'man grabbed jaguar', means the jaguar grabbed the man.",
             "Only 4 WALS languages use it, such as Nadëb of Brazil and Warao of Venezuela.",
+        ],
+    },
+    // Philosophers of the 19th and 20th centuries, from Hegel to Sartre, the
+    // line-up of a standard survey course, in order of birth. Wittgenstein
+    // and Heidegger were both born in 1889, Wittgenstein first, in April.
+    // Three names are too long for the terminal's tiles, so the tiles shorten
+    // them where the word divides, and the panel and the web show them whole.
+    // The web version draws these tiers as text labels, a key term in each
+    // thinker's own language. See web/src/labels/.
+    // Mill is the extra tier, so only 12-tier boards show him: the course
+    // follows two lines, idealism to existentialism and Frege to
+    // Wittgenstein, and he belongs to neither.
+    Theme {
+        id: "philosophers",
+        name: "Thinkers",
+        win_message: "You reached Sartre!",
+        extra_tier: Some(2),
+        tiers: &[
+            tier("Hegel", '🦉', 230, 16),
+            abbreviated_tier("Schopen.", "Schopenhauer", '🐩', 223, 16),
+            tier("Mill", '🗽', 194, 16),
+            abbreviated_tier("Kierke.", "Kierkegaard", '🎭', 217, 16),
+            tier("Marx", '🏭', 167, 16),
+            tier("Nietzsche", '🔨', 179, 16),
+            tier("Frege", '⭐', 152, 16),
+            tier("Husserl", '🔍', 146, 16),
+            tier("Russell", '💈', 67, 16),
+            abbreviated_tier("Wittgen.", "Wittgenstein", '🪜', 60, 231),
+            tier("Heidegger", '🌲', 22, 231),
+            tier("Sartre", '🚪', 53, 231),
+        ],
+        facts: &[
+            "Was finishing The Phenomenology of Spirit in late 1806 as Napoleon's troops occupied Jena.",
+            "In 1820 he timed his Berlin lectures to clash with Hegel's. Few students came to his.",
+            "Began Greek at three and Latin at eight. As an MP from 1865, he urged votes for women.",
+            "Broke off his engagement in 1841, then wrote as Johannes Climacus and other pseudonyms.",
+            "Wrote much of Capital (1867) in the British Museum's Round Reading Room in London.",
+            "Made a professor of classical philology at Basel in 1869, aged 24, the youngest ever.",
+            "Russell's 1902 letter found a contradiction in his Basic Laws as volume 2 was in proof.",
+            "Did a doctorate in mathematics. In 1938 his manuscripts were smuggled out of Nazi Germany.",
+            "Jailed for anti-war writing in 1918, and at 89 for an anti-nuclear protest. Nobel in 1950.",
+            "The Tractatus (1921) says its reader must throw away its ladder after climbing up it.",
+            "Being and Time (1927) stayed unfinished. Only about a third of the planned book appeared.",
+            "Declined the 1964 Nobel in Literature, saying a writer shouldn't become an institution.",
         ],
     },
 ];
@@ -1256,6 +1324,7 @@ mod tests {
         assert_eq!(THEMES[11].id, "indo-european");
         assert_eq!(THEMES[12].id, "theories");
         assert_eq!(THEMES[13].id, "syntax");
+        assert_eq!(THEMES[14].id, "philosophers");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1263,19 +1332,31 @@ mod tests {
             // Only a 12-tier theme has a tier to skip.
             assert_eq!(theme.extra_tier.is_some(), count == 12, "{}", theme.id);
             let names: std::collections::HashSet<_> = theme.tiers.iter().map(|t| t.name).collect();
+            let full_names: std::collections::HashSet<_> =
+                theme.tiers.iter().map(|t| t.full_name).collect();
             let glyphs: std::collections::HashSet<_> =
                 theme.tiers.iter().map(|t| t.glyph).collect();
             let backgrounds: std::collections::HashSet<_> =
                 theme.tiers.iter().map(|t| t.bg).collect();
             assert_eq!(
-                (names.len(), glyphs.len(), backgrounds.len()),
-                (count, count, count)
+                (
+                    names.len(),
+                    full_names.len(),
+                    glyphs.len(),
+                    backgrounds.len()
+                ),
+                (count, count, count, count)
             );
             if let Some(extra) = theme.extra_tier {
                 assert!(extra < count - 1, "{}", theme.id);
             }
             for tier in theme.tiers {
-                assert!(tier.name.len() <= 10, "{}", tier.name);
+                assert!(tier.name.len() <= MAX_NAME_LEN, "{}", tier.name);
+                assert!(
+                    tier.full_name.chars().count() <= MAX_FULL_NAME_CHARS,
+                    "{}",
+                    tier.full_name
+                );
                 assert_ne!(tier.fg, tier.bg);
             }
             for fact in theme.facts {
@@ -1316,6 +1397,7 @@ mod tests {
         assert_eq!(THEMES[11].win_message, "You reconstructed PIE!");
         assert_eq!(THEMES[12].win_message, "You reached Optimality!");
         assert_eq!(THEMES[13].win_message, "You found OSV!");
+        assert_eq!(THEMES[14].win_message, "You reached Sartre!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("notes"), Some(2));
@@ -1330,8 +1412,32 @@ mod tests {
         assert_eq!(theme_index("indo-european"), Some(11));
         assert_eq!(theme_index("theories"), Some(12));
         assert_eq!(theme_index("syntax"), Some(13));
+        assert_eq!(theme_index("philosophers"), Some(14));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("nope"), None);
+    }
+
+    #[test]
+    fn full_names_match_their_short_names() {
+        for theme in &THEMES {
+            for tier in theme.tiers {
+                if tier.full_name == tier.name {
+                    continue;
+                }
+                // Only names too long for the tiles are shortened, by cutting
+                // the full name and adding a full stop.
+                assert!(tier.full_name.len() > MAX_NAME_LEN, "{}", tier.full_name);
+                let stem = tier.name.strip_suffix('.').expect(tier.name);
+                assert!(tier.full_name.starts_with(stem), "{}", tier.name);
+            }
+        }
+        let thinkers = &THEMES[theme_index("philosophers").unwrap()];
+        let full: Vec<_> = thinkers.tiers.iter().map(|t| t.full_name).collect();
+        assert_eq!(full[1], "Schopenhauer");
+        assert_eq!(full[3], "Kierkegaard");
+        assert_eq!(full[9], "Wittgenstein");
+        assert_eq!(thinkers.tiers[9].name, "Wittgen.");
+        assert_eq!(THEMES[0].tiers[0].full_name, "Atom");
     }
 
     #[test]
@@ -1351,6 +1457,7 @@ mod tests {
             "Albanian|Slavonic|Tocharian|Armenian|Irish|Gothic|Latin|Indo-Aryan|Greek|Hittite|PIE",
             "Panini|Comparison|Grimm|Neogrammar|Saussure|Prague|Sapir|Bloomfield|Generative|Labov|Optimality",
             "SubjAffix|QParticle|Evidential|SOV|Clusivity|Ergative|NoProDrop|NounClass|VOS|OVS|OSV",
+            "Hegel|Schopen.|Kierke.|Marx|Nietzsche|Frege|Husserl|Russell|Wittgen.|Heidegger|Sartre",
         ];
         assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {

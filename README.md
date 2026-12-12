@@ -73,7 +73,7 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories and Syntax. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax and Thinkers. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
@@ -83,7 +83,7 @@ At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that 
 - **Life:** Botany (100)
 - **Culture:** Messages (100) → Dynasties (250), and Notes (100) → Fantasy (250)
 - **Technology:** Computing (100) → Databases (250)
-- **Language:** Phonemes (100) → Indo-Euro (250) → Theories (500), and Phonemes → Syntax (250, 4×4 only)
+- **Language:** Phonemes (100) → Indo-Euro (250) → Theories (500) → Thinkers (1000), and Phonemes → Syntax (250, 4×4 only)
 
 A theme can be unlocked once the one before it is, at any time, even mid-game. Stardust adds up across games and boards. On the web, the theme button shows your stardust and opens the tree. In the terminal, the panel shows it, and `u` opens the tree. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
@@ -340,6 +340,23 @@ The tiles follow grammatical features of the world's languages, from the most co
 | 11 | 💎 OSV (object-subject-verb) | 0.3% | 1024 |
 
 New tiles are the first tile 90% of the time and the second 10% of the time (Atom or Cell in Scale).
+#### Thinkers
+
+The tiles climb through philosophers of the 19th and 20th centuries, from Hegel to Sartre, the line-up of a standard survey course, in order of birth. Wittgenstein and Heidegger were both born in 1889, but Wittgenstein came first, in April. The web version shows each one as a key term in the language they wrote in, such as *Geist* for Hegel and *Dasein* for Heidegger, and shows a fact about each one. The terminal's tiles shorten three long names, such as Schopen. for Schopenhauer, and its panel and the web show them in full. Boards with 12 tiers add Mill between Schopenhauer and Kierkegaard: he belongs to neither of the course's lines of descent, from idealism to existentialism and from Frege to Wittgenstein.
+
+| Rank | Tile | Born | Points |
+|---:|---|---:|---:|
+| 1 | 🦉 Hegel (Geist) | 1770 | Starting tile |
+| 2 | 🐩 Schopenhauer (Wille) | 1788 | 2 |
+| 3 | 🎭 Kierkegaard (Angest) | 1813 | 4 |
+| 4 | 🏭 Marx (Praxis) | 1818 | 8 |
+| 5 | 🔨 Nietzsche (Macht) | 1844 | 16 |
+| 6 | ⭐ Frege (Sinn) | 1848 | 32 |
+| 7 | 🔍 Husserl (Epoché) | 1859 | 64 |
+| 8 | 💈 Russell (Denote) | 1872 | 128 |
+| 9 | 🪜 Wittgenstein (Spiel) | 1889 | 256 |
+| 10 | 🌲 Heidegger (Dasein) | 1889 | 512 |
+| 11 | 🚪 Sartre (Néant) | 1905 | 1024 |
 
 ### Good to know
 
