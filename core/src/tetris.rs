@@ -13,6 +13,8 @@ use std::collections::VecDeque;
 /// Stable identifier, used where a mode id would be: the saved board choice
 /// and the best score's key.
 pub const ID: &str = "tetris";
+/// The name players see in the board picker.
+pub const NAME: &str = "Tetris";
 
 /// Columns in the well.
 pub const WIDTH: usize = 10;
@@ -104,6 +106,12 @@ impl Piece {
             Piece::J => [(0, 0), (1, 0), (1, 1), (1, 2)],
             Piece::L => [(0, 2), (1, 0), (1, 1), (1, 2)],
         }
+    }
+
+    /// Cells in the piece's box, as (row, column), in the orientation it
+    /// appears in, for drawing it on its own.
+    pub fn shape(self) -> [(usize, usize); 4] {
+        self.spawn_cells().map(|(r, c)| (r as usize, c as usize))
     }
 
     /// Cells in the piece's box after `rotation` quarter turns clockwise.

@@ -349,6 +349,32 @@ button:focus-visible {
 /* Every tile is a square because the board is square and divides evenly.
    --size is the number of cells along each side, set by app.js. Text and
    pictures on tiles shrink in step with the tiles on bigger boards. */
+/* Tetris's pause button: two bars, or a play triangle while paused. Square,
+   so the header still fits on one line on phones. */
+.pause-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
+.pause-button[hidden] {
+  display: none;
+}
+
+.pause-icon {
+  width: 14px;
+  height: 16px;
+  border-inline: 5px solid currentColor;
+}
+
+.pause-button.paused .pause-icon {
+  width: 0;
+  border-block: 8px solid transparent;
+  border-inline: 14px solid currentColor;
+  border-inline-end: 0;
+}
+
 .board {
   --size: 4;
   --shrink: calc(4 / var(--size));
@@ -405,6 +431,30 @@ button:focus-visible {
     calc(var(--r) * (100% + var(--gap)))
   );
   transition: transform var(--slide-ms) cubic-bezier(0.33, 0, 0.2, 1);
+}
+
+/* Tetris draws the whole board on one canvas: hold and level on the left, the
+   well in the middle, the next pieces on the right. See tetris.js. */
+.well {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.board.tetris .well {
+  display: block;
+}
+
+.board.tetris .cells,
+.board.tetris #tiles {
+  display: none;
+}
+
+.board.game-over .well {
+  filter: grayscale(0.6) brightness(0.85);
+  transition: filter var(--ending-fade) ease-in-out var(--ending-delay);
 }
 
 .tile .rank {
@@ -517,6 +567,11 @@ button:focus-visible {
   background: color-mix(in srgb, var(--space) 25%, transparent);
   text-align: center;
   animation: ending-in var(--ending-fade) ease-in-out var(--ending-delay) both;
+}
+
+/* Pausing answers a key or tap, so it shows at once. */
+.overlay[data-kind="paused"] {
+  animation: none;
 }
 
 .overlay[hidden] {
@@ -1055,8 +1110,19 @@ kbd {
   }
 }
 
-.help .touch-help {
+.help .touch-help,
+.help .tetris-key-help,
+.help .tetris-touch-help {
   display: none;
+}
+
+/* Tetris has its own controls to explain. */
+.tetris-mode .help .key-help {
+  display: none;
+}
+
+.tetris-mode .help .tetris-key-help {
+  display: inline;
 }
 
 /* Touch screens have no arrow keys to mention. */
@@ -1066,6 +1132,15 @@ kbd {
   }
 
   .help .touch-help {
+    display: inline;
+  }
+
+  .tetris-mode .help .touch-help,
+  .tetris-mode .help .tetris-key-help {
+    display: none;
+  }
+
+  .tetris-mode .help .tetris-touch-help {
     display: inline;
   }
 }
@@ -1281,7 +1356,8 @@ kbd {
     transition: none;
   }
 
-  .board.game-over #tiles {
+  .board.game-over #tiles,
+  .board.game-over .well {
     transition: none;
   }
 }

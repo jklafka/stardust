@@ -51,6 +51,23 @@ Make the top tile (a Universe in the Scale theme) to win, then keep playing for 
 
 In a terminal, swipes only work if your terminal app sends touch as mouse input, which depends on the app. While the terminal version is running, it captures the mouse, so you can't select text in the usual way.
 
+### Tetris
+
+The web version also has Tetris: choose it with the Board button. Pieces fall into a 10x20 well, and full rows clear, as in standard Tetris. The theme still matters: each piece is drawn as one of the theme's tiles, and every 10 lines you go up a level, which is a step up the theme's tiles. Reaching level 12, the top tile, shows the theme's win message, and you can keep playing. Pieces stop speeding up after level 8.
+
+| Input | Action |
+|---|---|
+| Left and right arrows, `a` `d`, or `j` `l` | Move the piece. Hold to keep moving |
+| Up arrow, `w`, `i` or `x` | Turn clockwise |
+| `z` | Turn counterclockwise |
+| Down arrow, `s` or `k` | Drop faster |
+| Space | Drop all the way |
+| `c` or Shift | Hold the piece for later, once per piece |
+| `p` or Esc | Pause |
+| Drag, tap, flick down, swipe up | Move, turn, drop, hold |
+
+Pieces don't start falling until your first key or tap, so you can pick a theme first. The game pauses on its own if you switch away from the page.
+
 ### Tiles
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
@@ -264,6 +281,7 @@ The repo is a Cargo workspace, with the game rules shared by both versions:
 | Path | Responsibility |
 |---|---|
 | `core/src/lib.rs` | Rules, tiles, themes, scoring and spawning, shared by both versions |
+| `core/src/tetris.rs` | Tetris's rules, themed by the same tiers |
 | `terminal/src/input.rs` | Key and mouse parsing, and swipe detection |
 | `terminal/src/screen.rs` | Cell buffer that redraws only changed rows |
 | `terminal/src/app.rs` | Layouts, drawing, animation and the main loop |
@@ -275,6 +293,7 @@ The repo is a Cargo workspace, with the game rules shared by both versions:
 | `web/src/sprites/` | Pixel art for the themes drawn with sprites |
 | `web/src/labels/` | Text labels, such as IPA symbols, for the themes drawn with labels |
 | `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score and theme |
+| `web/www/tetris.js` | Tetris on the page: drawing the well, keys and touch gestures |
 | `web/index.template.html`, `web/www/style.css` | The page itself, including the theme colors |
 | `web/www/404.html` | The page shown for unknown addresses |
 | `web/build.sh` | Compiles the game and generates `web/www/stardust.wasm` and `web/www/index.html` |
