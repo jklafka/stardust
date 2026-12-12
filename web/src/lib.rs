@@ -918,10 +918,10 @@ mod tests {
 
     #[test]
     fn sprite_pixels_pack_into_their_fields() {
-        // Row 0 of the Bard: transparent, then its outline color from column 9.
+        // Row 0 of the Bard: transparent, then its red feather from column 10.
         let fantasy = stardust_core::theme_index("fantasy").unwrap() as u32;
         assert_eq!(stardust_tier_sprite_pixel(fantasy, 0, 0, 0), 0);
-        assert_eq!(stardust_tier_sprite_pixel(fantasy, 0, 9, 0), 0x011c_1424);
+        assert_eq!(stardust_tier_sprite_pixel(fantasy, 0, 10, 0), 0x01e8_4838);
         assert_eq!(stardust_tier_sprite_pixel(fantasy, 0, 16, 0), 0);
         assert_eq!(stardust_tier_sprite_pixel(THEMES.len() as u32, 0, 9, 0), 0);
         assert_eq!(

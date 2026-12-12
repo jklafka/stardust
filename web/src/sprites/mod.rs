@@ -117,7 +117,7 @@ mod tests {
     fn pixels_read_from_the_drawing() {
         let bard = &fantasy::FANTASY[0];
         assert_eq!(bard.pixel(0, 0), None); // transparent
-        assert_eq!(bard.pixel(9, 0), Some(0x1c1424));
+        assert_eq!(bard.pixel(10, 0), Some(0xe84838)); // feather
         assert_eq!(bard.pixel(WIDTH, 0), None);
         assert_eq!(bard.pixel(0, HEIGHT), None);
     }
