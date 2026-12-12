@@ -320,6 +320,24 @@
   --tile-11: #5f0087; --ink-11: #fff;
 }
 
+/* The philosophers theme swaps the tile colors, from pale paper for Hegel
+   through brick, sage and slate to a deep plum for Sartre. Each tier shows
+   its label in its ink, which is readable on it. */
+:root[data-theme="philosophers"] {
+  --tile-1: #ffffd7; --ink-1: #000;
+  --tile-2: #ffd7af; --ink-2: #000;
+  --tile-3: #d7ffd7; --ink-3: #000;
+  --tile-4: #ffafaf; --ink-4: #000;
+  --tile-5: #d75f5f; --ink-5: #000;
+  --tile-6: #d7af5f; --ink-6: #000;
+  --tile-7: #afd7d7; --ink-7: #000;
+  --tile-8: #afafd7; --ink-8: #000;
+  --tile-9: #5f87af; --ink-9: #000;
+  --tile-10: #5f5f87; --ink-10: #fff;
+  --tile-11: #005f00; --ink-11: #fff;
+  --tile-12: #5f005f; --ink-12: #fff;
+}
+
 /* Fonts for themes drawn with text labels. Phonemes needs IPA symbols, so its
    stack starts with fonts made for them and falls back to common serifs that
    cover IPA Extensions. The selector leaves out :root so theme pictures for
@@ -353,6 +371,13 @@
 [data-theme="syntax"] {
   --label-font: "Charis SIL", "Gentium Plus", Georgia, Cambria, "Noto Serif", "Times New Roman",
     "DejaVu Serif", serif;
+}
+
+/* Thinkers' labels are German, Danish, English and French terms, set in a
+   book serif like the page of a philosophy text. Every font here has é. */
+[data-theme="philosophers"] {
+  --label-font: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia,
+    "Noto Serif", serif;
 }
 
 * {
@@ -604,6 +629,12 @@ button:focus-visible {
   font-size: calc(5.6cqw * var(--shrink));
 }
 
+/* Thinkers' labels are whole words in a wide book serif, such as Harm and
+   Angest, so they're set a little smaller than the default to fit the tile. */
+[data-theme="philosophers"] .tile .label {
+  font-size: calc(9cqw * var(--shrink) * min(0.85, 3.6 / var(--chars, 4)));
+}
+
 /* Whole multiples of 24px keep every sprite pixel the same size. Browsers without
    round() use the line before it, where pixels can differ by one. */
 .sprite {
@@ -812,6 +843,12 @@ button:focus-visible {
    to fit the small square. */
 .theme-button .theme-picture[data-theme="syntax"] .label {
   font-size: 0.72rem;
+}
+
+/* Thinkers' top label is a five-letter word, Néant, so its squares, on the
+   theme button and in the tree, need a smaller size still. */
+.theme-picture[data-theme="philosophers"] .label {
+  font-size: 0.6rem;
 }
 
 /* Dialogs open without moving: the dialog and its backdrop only fade in. */

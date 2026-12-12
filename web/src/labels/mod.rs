@@ -89,14 +89,31 @@ const SYNTAX: [&str; 11] = [
     "OSV",    // OSV
 ];
 
+/// Thinkers, each by a key term in the language they wrote it in.
+const PHILOSOPHERS: [&str; 12] = [
+    "Geist",  // Hegel: The Phenomenology of Spirit (Geist)
+    "Wille",  // Schopenhauer: The World as Will and Representation
+    "Harm",   // Mill: the harm principle of On Liberty
+    "Angest", // Kierkegaard: The Concept of Anxiety, in Danish
+    "Praxis", // Marx
+    "Macht",  // Nietzsche: the will to power (Wille zur Macht)
+    "Sinn",   // Frege: On Sense and Reference (Über Sinn und Bedeutung)
+    "Epoché", // Husserl: bracketing
+    "Denote", // Russell: "On Denoting" (1905)
+    "Spiel",  // Wittgenstein: the language game (Sprachspiel)
+    "Dasein", // Heidegger: Being and Time
+    "Néant",  // Sartre: Being and Nothingness (L'Être et le néant)
+];
+
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 5] = [
+const THEMED: [(&str, &[&str]); 6] = [
     ("phonemes", &PHONEMES),
     ("databases", &DATABASES),
     ("indo-european", &INDO_EUROPEAN),
     ("theories", &THEORIES),
     ("syntax", &SYNTAX),
+    ("philosophers", &PHILOSOPHERS),
 ];
 
 /// A theme's labels, or None if the theme is drawn some other way.
@@ -134,6 +151,7 @@ mod tests {
         assert_eq!(for_theme("indo-european").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("theories").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("syntax").map(<[_]>::len), Some(11));
+        assert_eq!(for_theme("philosophers").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("nope").is_none());
     }

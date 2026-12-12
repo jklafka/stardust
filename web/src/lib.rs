@@ -827,6 +827,18 @@ pub extern "C" fn stardust_tier_name_len(theme: u32, tier_index: u32) -> u32 {
     tier(theme, tier_index).map_or(0, |t| t.name.len() as u32)
 }
 
+/// Where a tier's whole UTF-8 name is stored, such as "Schopenhauer" where the
+/// short name is "Schopen.". It's the same as the short name for most tiers.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_tier_full_name_ptr(theme: u32, tier_index: u32) -> *const u8 {
+    tier(theme, tier_index).map_or(std::ptr::null(), |t| t.full_name.as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_tier_full_name_len(theme: u32, tier_index: u32) -> u32 {
+    tier(theme, tier_index).map_or(0, |t| t.full_name.len() as u32)
+}
+
 fn fact(theme: u32, tier_index: u32) -> Option<&'static str> {
     THEMES
         .get(theme as usize)?
@@ -1422,6 +1434,23 @@ mod tests {
         assert_eq!(stardust_tier_name_len(0, 12), 0);
         assert!(stardust_tier_name_ptr(0, 12).is_null());
         assert!(stardust_tier_name_ptr(past, 0).is_null());
+        // Full names match short names except where a name is abbreviated.
+        assert_eq!(stardust_tier_full_name_len(0, 0), 4); // Atom
+        assert_eq!(
+            stardust_tier_full_name_ptr(0, 0),
+            stardust_tier_name_ptr(0, 0)
+        );
+        let thinkers = stardust_core::theme_index("philosophers").unwrap() as u32;
+        assert_eq!(stardust_tier_count(thinkers), 12);
+        assert_eq!(stardust_tier_name_len(thinkers, 1), "Schopen.".len() as u32);
+        assert_eq!(
+            stardust_tier_full_name_len(thinkers, 1),
+            "Schopenhauer".len() as u32
+        );
+        assert_eq!(stardust_tier_glyph(thinkers, 11), '🚪' as u32);
+        assert_eq!(stardust_tier_full_name_len(0, 12), 0);
+        assert!(stardust_tier_full_name_ptr(0, 12).is_null());
+        assert!(stardust_tier_full_name_ptr(past, 0).is_null());
     }
 
     #[test]

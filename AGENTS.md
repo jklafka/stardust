@@ -63,6 +63,7 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 - Each theme has one short, true fact per tier (`Theme::facts`, at most `MAX_FACT_CHARS`), which the web version shows under the tier list. Don't repeat the tier's name in its fact, because the page shows the name in front of it. Check facts against a reliable source.
 - Switching is allowed only before the first move, while the win message shows, or when the game is over (`Game::can_switch_theme`). Boards follow the same rule (`Game::can_switch_mode`), and changing board starts a new game.
 - Every glyph must meet the `char_width` rule.
+- A tier's `name` (at most `MAX_NAME_LEN` bytes) fits the terminal's tiles. A name too long for them is shortened with a full stop where the word divides, using `abbreviated_tier`, and `full_name` keeps the whole name (at most `MAX_FULL_NAME_CHARS`). The web page and the terminal's wide panel show the full name, and web tiles fall back to the short name when the full one is wider than the tile. Other tiers use `tier`, which sets both to the same name.
 - Adding a theme needs a CSS palette in `web/www/style.css` too, and a node in `TREE` in `core/src/tree.rs`: one line with its id, branch, cost and the nodes it requires, after them. Tests check that every theme is in the tree once.
 
 **Theme tree**
