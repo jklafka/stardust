@@ -90,7 +90,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 12] = [
+pub const THEMES: [Theme; 13] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -538,6 +538,48 @@ pub const THEMES: [Theme; 12] = [
             "Written in Linear B from about 1400 BCE, on clay tablets that are mostly palace records.",
             "The oldest recorded Indo-European language. Bedřich Hrozný proved its kinship in 1915.",
             "No text survives. In 1868 August Schleicher wrote a fable in it about a sheep and horses.",
+        ],
+    },
+    // Theories of language in the order they were put forward, each dated by
+    // its founding work or event, so the order is strictly chronological. The
+    // relativity tier is Sapir's, dated by his 1929 essay: Whorf's essays came
+    // after Bloomfield's Language (1933). The web version draws these tiers as
+    // text labels. See web/src/labels/.
+    // Alexandrian philology is the extra tier, so only 12-tier boards show it:
+    // it's textual criticism of Homer more than a theory of language, and
+    // Panini already stands for ancient grammar.
+    Theme {
+        id: "theories",
+        name: "Theories",
+        win_message: "You reached Optimality!",
+        extra_tier: Some(1),
+        tiers: &[
+            tier("Panini", '🪷', 222, 16),
+            tier("Alexandria", '📜', 223, 16),
+            tier("Comparison", '🌳', 151, 16),
+            tier("Grimm", '🐺', 181, 16),
+            tier("Neogrammar", '📏', 180, 16),
+            tier("Saussure", '📄', 188, 16),
+            tier("Prague", '🏰', 174, 16),
+            tier("Sapir", '👓', 110, 16),
+            tier("Bloomfield", '🔬', 23, 231),
+            tier("Generative", '🧠', 61, 231),
+            tier("Labov", '🏬', 96, 231),
+            tier("Optimality", '👉', 220, 16),
+        ],
+        facts: &[
+            "c. 500 BCE. About 4,000 brief rules in eight chapters describe the Sanskrit of his day.",
+            "c. 150 BCE. Aristarchus marked doubtful Homer lines; harsh critics are still \"aristarchs.\"",
+            "1786. Jones found Sanskrit, Greek and Latin \"sprung from some common source.\"",
+            "1822. Germanic p, t, k became f, th, h: Latin pater, tres, cornu, but father, three, horn.",
+            "1878. Osthoff and Brugmann, in Leipzig: sound laws apply to every word, without exception.",
+            "1916. Notes on his Geneva lectures, published after his death, split langue from parole.",
+            "1926. Mathesius's circle. In 1931 it called a phoneme a sound unit that can't be split.",
+            "1929. The \"real world\" is \"unconsciously built up on the language habits of the group.\"",
+            "1933. His book Language called stating meanings \"the weak point in language-study.\"",
+            "1957. Chomsky: \"Colorless green ideas sleep furiously\" is grammatical but means nothing.",
+            "1966. Asked for the \"fourth floor,\" 62% of Saks staff said an r, and 20% at S. Klein.",
+            "1993. Prince and Smolensky: the output is the candidate that best fits ranked constraints.",
         ],
     },
 ];
@@ -1171,6 +1213,7 @@ mod tests {
         assert_eq!(THEMES[9].id, "phonemes");
         assert_eq!(THEMES[10].id, "databases");
         assert_eq!(THEMES[11].id, "indo-european");
+        assert_eq!(THEMES[12].id, "theories");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1224,6 +1267,7 @@ mod tests {
         assert_eq!(THEMES[9].win_message, "You reached the glottis!");
         assert_eq!(THEMES[10].win_message, "You built Spanner!");
         assert_eq!(THEMES[11].win_message, "You reconstructed PIE!");
+        assert_eq!(THEMES[12].win_message, "You reached Optimality!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("notes"), Some(2));
@@ -1236,6 +1280,7 @@ mod tests {
         assert_eq!(theme_index("phonemes"), Some(9));
         assert_eq!(theme_index("databases"), Some(10));
         assert_eq!(theme_index("indo-european"), Some(11));
+        assert_eq!(theme_index("theories"), Some(12));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("nope"), None);
     }
@@ -1255,6 +1300,7 @@ mod tests {
             "Bilabial|Lip-teeth|Dental|Alveolar|Post-ridge|Retroflex|Palatal|Velar|Uvular|Pharyngeal|Glottal",
             "Punch card|IDS|IMS|System R|Oracle|Postgres|MySQL|SQLite|Bigtable|MongoDB|Spanner",
             "Albanian|Slavonic|Tocharian|Armenian|Irish|Gothic|Latin|Indo-Aryan|Greek|Hittite|PIE",
+            "Panini|Comparison|Grimm|Neogrammar|Saussure|Prague|Sapir|Bloomfield|Generative|Labov|Optimality",
         ];
         for (theme, before) in THEMES.iter().zip(before) {
             let names: Vec<_> = theme.tiers_for(11).map(|t| t.name).collect();

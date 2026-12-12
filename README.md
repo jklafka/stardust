@@ -73,7 +73,7 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases and Indo-Euro. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro and Theories. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
@@ -83,7 +83,7 @@ At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that 
 - **Life:** Botany (100)
 - **Culture:** Messages (100) → Dynasties (250), and Notes (100) → Fantasy (250)
 - **Technology:** Computing (100) → Databases (250)
-- **Language:** Phonemes (100) → Indo-Euro (250)
+- **Language:** Phonemes (100) → Indo-Euro (250) → Theories (500)
 
 A theme can be unlocked once the one before it is, at any time, even mid-game. Stardust adds up across games and boards. On the web, the theme button shows your stardust and opens the tree. In the terminal, the panel shows it, and `u` opens the tree. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
@@ -302,6 +302,24 @@ The tiles climb the Indo-European family tree, one language for each branch, fro
 | 9 | 🏺 Greek 1400BC | 256 |
 | 10 | 🧱 Hittite 1900BC | 512 |
 | 11 | 🐑 PIE *PIE | 1024 |
+
+#### Theories
+
+The tiles climb through ideas about language in the order they were put forward: from Pāṇini's Sanskrit grammar, through the 19th-century discovery of the Indo-European family and its sound laws, to 20th-century structuralism, generative grammar, sociolinguistics and Optimality Theory. Each tier is dated by its founding work or event, so the order is strictly chronological. Linguistic relativity is dated by Sapir's 1929 essay, so its tile is Sapir. The web version shows each one as a short label, such as a symbol or the year it began, and shows a fact about each one. The terminal uses the emoji shown here. Boards with 12 tiers add Alexandria, the Alexandrian scholars of Homer, between Panini and Comparison.
+
+| Rank | Tile | Points |
+|---:|---|---:|
+| 1 | 🪷 Panini (sūtra) | Starting tile |
+| 2 | 🌳 Comparison (PIE) | 2 |
+| 3 | 🐺 Grimm (p→f) | 4 |
+| 4 | 📏 Neogrammar (1878) | 8 |
+| 5 | 📄 Saussure (langue) | 16 |
+| 6 | 🏰 Prague (/p/) | 32 |
+| 7 | 👓 Sapir (1929) | 64 |
+| 8 | 🔬 Bloomfield (1933) | 128 |
+| 9 | 🧠 Generative (S→NP) | 256 |
+| 10 | 🏬 Labov ((r)) | 512 |
+| 11 | 👉 Optimality (☞) | 1024 |
 
 New tiles are the first tile 90% of the time and the second 10% of the time (Atom or Cell in Scale).
 

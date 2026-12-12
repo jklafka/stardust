@@ -58,12 +58,29 @@ const INDO_EUROPEAN: [&str; 12] = [
     "*PIE",   // PIE: reconstructed, never written
 ];
 
+/// Theories of language, each by a symbol or the year it was put forward.
+const THEORIES: [&str; 12] = [
+    "sūtra",  // Panini's rules are sutras
+    "Homer",  // Alexandria: Aristarchus edited Homer
+    "PIE",    // Comparison: Proto-Indo-European
+    "p→f",    // Grimm: Latin pater, English father
+    "1878",   // Neogrammar: Osthoff and Brugmann
+    "langue", // Saussure
+    "/p/",    // Prague: the phoneme
+    "1929",   // Sapir
+    "1933",   // Bloomfield
+    "S→NP",   // Generative: a rewrite rule
+    "(r)",    // Labov: the variable (r)
+    "☞",      // Optimality: the tableau's winning candidate
+];
+
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 3] = [
+const THEMED: [(&str, &[&str]); 4] = [
     ("phonemes", &PHONEMES),
     ("databases", &DATABASES),
     ("indo-european", &INDO_EUROPEAN),
+    ("theories", &THEORIES),
 ];
 
 /// A theme's labels, or None if the theme is drawn some other way.
@@ -99,6 +116,7 @@ mod tests {
         assert_eq!(for_theme("phonemes").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("databases").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("indo-european").map(<[_]>::len), Some(12));
+        assert_eq!(for_theme("theories").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("nope").is_none());
     }
