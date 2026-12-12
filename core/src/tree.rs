@@ -59,6 +59,7 @@ const fn node(
 // more. See `dust_for_move`.
 const STEP_1: u32 = 100;
 const STEP_2: u32 = 250;
+const STEP_3: u32 = 500;
 
 use Branch::*;
 
@@ -79,6 +80,7 @@ pub const TREE: &[Node] = &[
     node("databases", Technology, STEP_2, &["computing"]),
     node("phonemes", Language, STEP_1, &["scale"]),
     node("indo-european", Language, STEP_2, &["phonemes"]),
+    node("theories", Language, STEP_3, &["indo-european"]),
 ];
 
 /// The index into `TREE` of the node for a theme id.
@@ -460,5 +462,6 @@ mod tests {
         assert_eq!(row("databases"), (2, 4));
         assert_eq!(row("phonemes"), (1, 5));
         assert_eq!(row("indo-european"), (2, 5));
+        assert_eq!(row("theories"), (3, 5));
     }
 }
