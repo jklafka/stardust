@@ -59,6 +59,7 @@ fn main() -> ExitCode {
 
     let mode = &MODES[board::load()];
     let mut game = Game::with_mode(seed, best::load(mode), mode);
+    // A saved theme that doesn't fit the saved board leaves the default.
     game.set_theme(theme::load());
     let mut app = App::new(game);
     match terminal::run(&mut app) {

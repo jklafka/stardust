@@ -182,7 +182,7 @@ function readThemes(memory) {
     id: text(game.stardust_theme_id_ptr(theme), game.stardust_theme_id_len(theme)),
     name: text(game.stardust_theme_name_ptr(theme), game.stardust_theme_name_len(theme)),
     win: text(game.stardust_theme_win_ptr(theme), game.stardust_theme_win_len(theme)),
-    tiers: Array.from({ length: game.stardust_tier_count() }, (_, tier) => ({
+    tiers: Array.from({ length: game.stardust_tier_count(theme) }, (_, tier) => ({
       glyph: String.fromCodePoint(game.stardust_tier_glyph(theme, tier)),
       sprite: readSprite(theme, tier),
       name: text(
@@ -230,10 +230,40 @@ function createPart(className, text) {
 }
 
 // The tiers the current board uses, lowest first: a theme's 12, or 11 on a
-// board that skips the theme's extra tier. Index + 1 is the rank.
+// board that skips the theme's extra tier. Index + 1 is the rank. A theme that
+// doesn't fit the board shows all of its own tiers.
 function ladder(theme = currentTheme) {
+  if (!themeFits(theme)) return themes[theme].tiers;
   const top = modes[game.stardust_mode()].topRank;
   return Array.from({ length: top }, (_, i) => themes[theme].tiers[game.stardust_tier_index(theme, i + 1)]);
+}
+
+// Themes with 11 tiers fit only boards with 11, such as 4×4.
+const themeFits = (theme, mode = game.stardust_mode()) => game.stardust_theme_fits(theme, mode) === 1;
+
+// Where a theme can be played, such as "4×4 only", or "" if it fits this board.
+function fitNote(theme) {
+  if (themeFits(theme)) return "";
+  const names = modes.filter((_, mode) => themeFits(theme, mode)).map((mode) => mode.name);
+  return `${names.join(", ")} only`;
+}
+
+// The next theme that fits the board, or the current one if none does.
+function nextTheme() {
+  for (let step = 1; step < themes.length; step++) {
+    const index = (currentTheme + step) % themes.length;
+    if (themeFits(index)) return index;
+  }
+  return currentTheme;
+}
+
+// Follows the game's theme, which falls back to the default when the board
+// changes to one the theme doesn't fit.
+function syncTheme() {
+  const index = game.stardust_theme();
+  if (index === currentTheme) return;
+  currentTheme = index;
+  saveTheme();
 }
 
 function createTile(rank, r, c, effect) {
@@ -473,7 +503,7 @@ function highlightTheme(index, focus = false) {
   byId("theme-hub-name").textContent = theme.name;
   byId("theme-hub-range").textContent =
     `${tiers[0].name} → ${tiers[tiers.length - 1].name}`;
-  byId("theme-hub-win").textContent = theme.win;
+  byId("theme-hub-win").textContent = fitNote(index) || theme.win;
 }
 
 function openThemeWheel() {
@@ -482,16 +512,22 @@ function openThemeWheel() {
   themeWheel.querySelectorAll(".theme-choice").forEach((choice, i) => {
     if (i === currentTheme) choice.setAttribute("aria-current", "true");
     else choice.removeAttribute("aria-current");
-    // The lowest tier depends on the board, which may have changed.
+    // The lowest tier, and whether the theme fits, depend on the board, which
+    // may have changed. Themes that don't fit stay focusable so the hub can
+    // say where they can be played.
     const tiers = ladder(i);
+    const note = fitNote(i);
     choice.querySelector(".theme-choice-range").textContent =
-      `, ${tiers[0].name} to ${tiers[tiers.length - 1].name}`;
+      `, ${tiers[0].name} to ${tiers[tiers.length - 1].name}${note ? `, ${note}` : ""}`;
+    if (note) choice.setAttribute("aria-disabled", "true");
+    else choice.removeAttribute("aria-disabled");
   });
   themeDialog.showModal();
   highlightTheme(currentTheme, true);
 }
 
 function pickTheme(index) {
+  if (!themeFits(index)) return;
   chooseTheme(index);
   themeDialog.close();
 }
@@ -527,6 +563,7 @@ function chooseMode(index) {
   settle(); // Finish any slide first, so nothing animates across the switch.
   if (game.stardust_set_mode(index, loadBest(index)) !== 1) return;
   pendingEffects = null;
+  syncTheme();
   saveGame();
   renderCells();
   renderTierList();
@@ -607,7 +644,7 @@ function onKeyDown(event) {
   } else if (event.key === "n" || event.key === "N") {
     newGame();
   } else if (event.key === "t" || event.key === "T") {
-    if (game.stardust_can_switch_theme() === 1) chooseTheme((currentTheme + 1) % themes.length);
+    if (game.stardust_can_switch_theme() === 1) chooseTheme(nextTheme());
   } else if (event.key === "b" || event.key === "B") {
     chooseMode(nextMode());
   } else if ((event.key === "c" || event.key === "C") && overlayKind === "win") {
@@ -788,6 +825,9 @@ async function start() {
     game.stardust_set_mode(0, loadBest(0));
     saveGame();
   }
+  // A saved theme that doesn't fit the saved board leaves the default, and
+  // stays saved for when the player returns to a board it fits.
+  currentTheme = game.stardust_theme();
   buildPage();
   renderCells();
   settle();

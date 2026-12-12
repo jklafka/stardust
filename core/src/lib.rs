@@ -20,7 +20,7 @@ const fn tier(name: &'static str, glyph: char, bg: u8, fg: u8) -> Tier {
     }
 }
 
-/// Every theme has this many tiers, and no board's top rank is higher.
+/// No theme has more tiers than this, and no board's top rank is higher.
 pub const MAX_RANK: u8 = 12;
 
 /// A set of names, glyphs and colors for the tiles. Themes change only how the
@@ -30,27 +30,40 @@ pub struct Theme {
     pub id: &'static str,
     pub name: &'static str,
     pub win_message: &'static str,
-    /// The index of the tier that only 12-tier boards use. 11-tier boards skip
-    /// it, so they keep the tiers they had before themes had 12. It's never
-    /// the top tier, so the win message suits every board.
-    pub extra_tier: usize,
-    /// Lowest first. Two tiles of one tier merge into the next tier the board
-    /// uses. See `Theme::tier_index`.
-    pub tiers: [Tier; MAX_RANK as usize],
+    /// For a theme with 12 tiers, the index of the tier that only 12-tier
+    /// boards use. 11-tier boards skip it, so they keep the tiers they had
+    /// before themes had 12. It's never the top tier, so the win message suits
+    /// every board. None for a theme with 11 tiers, which fits only 11-tier
+    /// boards. See `Theme::fits`.
+    pub extra_tier: Option<usize>,
+    /// 11 or 12 tiers, lowest first. Two tiles of one tier merge into the next
+    /// tier the board uses. See `Theme::tier_index`.
+    pub tiers: &'static [Tier],
     /// One short, true fact about each tier, in tier order. The web version
     /// shows them so a theme can teach something.
-    pub facts: [&'static str; MAX_RANK as usize],
+    pub facts: &'static [&'static str],
 }
 
 impl Theme {
+    /// Whether the theme has tiers for a board with this top rank: exactly as
+    /// many, or one more that it can skip.
+    pub fn supports_top_rank(&self, top_rank: u8) -> bool {
+        let count = self.tiers.len();
+        top_rank as usize == count || (self.extra_tier.is_some() && top_rank as usize + 1 == count)
+    }
+
+    /// Whether the theme can be played on this mode's board.
+    pub fn fits(&self, mode: &Mode) -> bool {
+        self.supports_top_rank(mode.top_rank)
+    }
+
     /// The index into `tiers` and `facts` of a rank from 1 to `top_rank`, on a
-    /// board whose top rank is 11 or 12.
+    /// board the theme supports (see `Theme::supports_top_rank`).
     pub fn tier_index(&self, rank: u8, top_rank: u8) -> usize {
         let index = rank as usize - 1;
-        if top_rank < MAX_RANK && index >= self.extra_tier {
-            index + 1
-        } else {
-            index
+        match self.extra_tier {
+            Some(extra) if (top_rank as usize) < self.tiers.len() && index >= extra => index + 1,
+            _ => index,
         }
     }
 
@@ -80,8 +93,8 @@ pub const THEMES: [Theme; 9] = [
         id: "scale",
         name: "Scale",
         win_message: "You made a Universe!",
-        extra_tier: 1,
-        tiers: [
+        extra_tier: Some(1),
+        tiers: &[
             tier("Atom", '🔬', 252, 16),
             tier("Virus", '🧬', 193, 16),
             tier("Cell", '🦠', 225, 16),
@@ -95,7 +108,7 @@ pub const THEMES: [Theme; 9] = [
             tier("Galaxy", '🌀', 61, 231),
             tier("Universe", '🌌', 220, 16),
         ],
-        facts: [
+        facts: &[
             "Typical atoms are 0.1 to 0.5 nanometers wide, too small to see with a light microscope.",
             "Most are 20 to 300 nanometers wide, small enough to pass filters that stop bacteria.",
             "A human red blood cell is about 7 to 8 micrometers across, a tenth the width of a hair.",
@@ -115,8 +128,8 @@ pub const THEMES: [Theme; 9] = [
         id: "fantasy",
         name: "Fantasy",
         win_message: "You trained a Wizard!",
-        extra_tier: 9,
-        tiers: [
+        extra_tier: Some(9),
+        tiers: &[
             tier("Bard", '🎻', 187, 16),
             tier("Rogue", '🥷', 109, 16),
             tier("Fighter", '🤺', 60, 231),
@@ -130,7 +143,7 @@ pub const THEMES: [Theme; 9] = [
             tier("Paladin", '🏰', 88, 231),
             tier("Wizard", '🧙', 229, 16),
         ],
-        facts: [
+        facts: &[
             "In Celtic lands, they trained for years to keep history and family lines in verse.",
             "Tudor laws named vagrants this; they could be whipped or burned through the ear.",
             "The oldest known European fencing manual, Royal Armouries Ms. I.33, dates to about 1300.",
@@ -151,8 +164,8 @@ pub const THEMES: [Theme; 9] = [
         id: "notes",
         name: "Notes",
         win_message: "You wrote a Maxima!",
-        extra_tier: 0,
-        tiers: [
+        extra_tier: Some(0),
+        tiers: &[
             tier("256th", '🎤', 225, 16),
             tier("128th", '🎵', 254, 16),
             tier("64th", '🎶', 195, 16),
@@ -166,7 +179,7 @@ pub const THEMES: [Theme; 9] = [
             tier("Longa", '🔔', 182, 16),
             tier("Maxima", '🎼', 221, 16),
         ],
-        facts: [
+        facts: &[
             "It has six flags, and 256 fill a whole note. Composers use it for fast runs in slow music.",
             "It lasts 1/128 of a whole note and has five flags, so it turns up mostly in fast runs.",
             "Drawn with four flags or beams, sixteen of them fit in one quarter-note beat.",
@@ -187,8 +200,8 @@ pub const THEMES: [Theme; 9] = [
         id: "minerals",
         name: "Minerals",
         win_message: "You made a Diamond!",
-        extra_tier: 10,
-        tiers: [
+        extra_tier: Some(10),
+        tiers: &[
             tier("Graphite", '🪨', 247, 16),
             tier("Talc", '🧼', 194, 16),
             tier("Gypsum", '🪟', 255, 16),
@@ -202,7 +215,7 @@ pub const THEMES: [Theme; 9] = [
             tier("Moissanite", '🌠', 53, 231),
             tier("Diamond", '💎', 231, 16),
         ],
-        facts: [
+        facts: &[
             "Mohs 1 to 2. It's the 'lead' in pencils, and unlike most minerals it conducts electricity.",
             "Mohs 1, the softest mineral. A fingernail scratches it, and it's ground into baby powder.",
             "Mohs 2, so a fingernail scratches it. Heated, it makes plaster of Paris and drywall.",
@@ -222,8 +235,8 @@ pub const THEMES: [Theme; 9] = [
         id: "fusion",
         name: "Fusion",
         win_message: "You forged Uranium!",
-        extra_tier: 8,
-        tiers: [
+        extra_tier: Some(8),
+        tiers: &[
             tier("Quark", '✨', 54, 231),
             tier("Proton", '🔴', 217, 16),
             tier("Hydrogen", '💧', 153, 16),
@@ -237,7 +250,7 @@ pub const THEMES: [Theme; 9] = [
             tier("Gold", '🪙', 220, 16),
             tier("Uranium", '🟢', 22, 231),
         ],
-        facts: [
+        facts: &[
             "In the first few millionths of a second after the Big Bang, they roamed free in a plasma.",
             "Quarks joined in threes to make these about a millionth of a second after the Big Bang.",
             "Its atoms formed about 380,000 years after the Big Bang, when nuclei captured electrons.",
@@ -257,8 +270,8 @@ pub const THEMES: [Theme; 9] = [
         id: "computing",
         name: "Computing",
         win_message: "You built the Internet!",
-        extra_tier: 2,
-        tiers: [
+        extra_tier: Some(2),
+        tiers: &[
             tier("Transistor", '🔌', 28, 231),
             tier("Logic gate", '🚪', 71, 16),
             tier("Flip-flop", '🩴', 65, 231),
@@ -272,7 +285,7 @@ pub const THEMES: [Theme; 9] = [
             tier("App", '📱', 177, 16),
             tier("Internet", '🌐', 214, 16),
         ],
-        facts: [
+        facts: &[
             "A switch with no moving parts, made at Bell Labs in 1947. Chips now hold billions.",
             "Turns on/off inputs into an output. NAND alone can build every other gate.",
             "Holds one bit. Eccles and Jordan patented the first in 1918, built from vacuum tubes.",
@@ -293,8 +306,8 @@ pub const THEMES: [Theme; 9] = [
         id: "messages",
         name: "Messages",
         win_message: "You built a Smartphone!",
-        extra_tier: 10,
-        tiers: [
+        extra_tier: Some(10),
+        tiers: &[
             tier("Cave art", '🦬', 94, 231),
             tier("Cuneiform", '🧱', 109, 16),
             tier("Alphabet", '🔤', 179, 16),
@@ -308,7 +321,7 @@ pub const THEMES: [Theme; 9] = [
             tier("Email", '📧', 24, 231),
             tier("Smartphone", '📱', 220, 16),
         ],
-        facts: [
+        facts: &[
             "Muna, Indonesia: a hand stencil at least 67,800 years old, the oldest dated so far",
             "Sumer, about 3200 BCE: reed wedges pressed into wet clay, at first to keep accounts",
             "Phoenicia, about 1000 BCE: 22 letters for sounds, ancestor of the Greek and Latin ones",
@@ -331,8 +344,8 @@ pub const THEMES: [Theme; 9] = [
         id: "botany",
         name: "Botany",
         win_message: "You grew a Flower!",
-        extra_tier: 6,
-        tiers: [
+        extra_tier: Some(6),
+        tiers: &[
             tier("Algae", '🌊', 31, 231),
             tier("Liverwort", '🍀', 180, 16),
             tier("Clubmoss", '🪴', 229, 16),
@@ -346,7 +359,7 @@ pub const THEMES: [Theme; 9] = [
             tier("Ginkgo", '🍂', 60, 231),
             tier("Flower", '🌸', 24, 231),
         ],
-        facts: [
+        facts: &[
             "Green seaweeds left fossils about a billion years ago. Land plants evolved from their kin.",
             "Spores like its own, about 470 million years old, are the oldest known land plant fossils.",
             "Among the first plants with veins to carry water, over 420 million years ago.",
@@ -369,8 +382,8 @@ pub const THEMES: [Theme; 9] = [
         id: "dynasties",
         name: "Dynasties",
         win_message: "You reached the Qing!",
-        extra_tier: 0,
-        tiers: [
+        extra_tier: Some(0),
+        tiers: &[
             tier("Xia", '🌊', 222, 16),
             tier("Shang", '🐢', 60, 231),
             tier("Zhou", '🔔', 223, 16),
@@ -384,7 +397,7 @@ pub const THEMES: [Theme; 9] = [
             tier("Ming", '🏺', 174, 16),
             tier("Qing", '🐉', 220, 16),
         ],
-        facts: [
+        facts: &[
             "c. 2070–1600 BCE in tradition, begun by Yu the Great, who tamed floods. Still unproven.",
             "c. 1600–1046 BCE, the first proven dynasty. Its oracle bones hold China's oldest writing.",
             "1046–256 BCE, the longest dynasty. It claimed the Mandate of Heaven. Confucius lived then.",
@@ -724,9 +737,11 @@ pub struct Game {
     pub continued: bool,
     /// Moves made in this game.
     pub moves: u32,
-    /// Index into `THEMES`.
+    /// Index into `THEMES`. It always fits the mode: see `Theme::fits`.
     pub theme: usize,
     mode: &'static Mode,
+    /// `THEMES`, except in tests that need a theme of their own.
+    themes: &'static [Theme],
     rng: Rng,
 }
 
@@ -747,6 +762,7 @@ impl Game {
             moves: 0,
             theme: 0,
             mode,
+            themes: &THEMES,
             rng: Rng(seed),
         };
         game.reset();
@@ -758,10 +774,14 @@ impl Game {
     }
 
     /// Switches to another mode and starts a new game on it, with that mode's
-    /// best score. The theme stays.
+    /// best score. The theme stays if it fits the new board, and otherwise
+    /// falls back to the default, which fits every board.
     pub fn set_mode(&mut self, mode: &'static Mode, best: u32) {
         self.mode = mode;
         self.best = best;
+        if !self.theme_fits(self.theme) {
+            self.theme = 0;
+        }
         self.reset();
     }
 
@@ -792,12 +812,21 @@ impl Game {
     }
 
     pub fn theme(&self) -> &'static Theme {
-        &THEMES[self.theme]
+        &self.themes[self.theme]
     }
 
-    /// Chooses a theme by index. Out-of-range values are ignored.
+    /// Whether the theme at this index exists and fits the current board.
+    pub fn theme_fits(&self, index: usize) -> bool {
+        self.themes
+            .get(index)
+            .is_some_and(|theme| theme.fits(self.mode))
+    }
+
+    /// Chooses a theme by index. Out-of-range values and themes that don't fit
+    /// the current board are ignored, so a saved theme that doesn't fit the
+    /// saved board leaves the default.
     pub fn set_theme(&mut self, index: usize) {
-        if index < THEMES.len() {
+        if self.theme_fits(index) {
             self.theme = index;
         }
     }
@@ -813,14 +842,23 @@ impl Game {
         self.can_switch_theme()
     }
 
-    /// Moves to the next theme if switching is allowed. Returns true if it
-    /// changed. The board and score are never touched.
+    /// Moves to the next theme that fits the board, if switching is allowed.
+    /// Returns true if it changed. The board and score are never touched.
     pub fn cycle_theme(&mut self) -> bool {
         if !self.can_switch_theme() {
             return false;
         }
-        self.theme = (self.theme + 1) % THEMES.len();
-        true
+        let count = self.themes.len();
+        let next = (1..count)
+            .map(|step| (self.theme + step) % count)
+            .find(|&index| self.theme_fits(index));
+        match next {
+            Some(index) => {
+                self.theme = index;
+                true
+            }
+            None => false,
+        }
     }
 
     /// Adds a tile of one of the two lowest ranks to a random empty cell.
@@ -862,6 +900,15 @@ impl Game {
         }
         let spawned = (0..self.mode.spawns).filter_map(|_| self.spawn()).collect();
         Some((result, spawned))
+    }
+
+    /// The same game with other themes, for tests that need a theme `THEMES`
+    /// doesn't have.
+    #[cfg(test)]
+    fn with_themes(mut self, themes: &'static [Theme]) -> Self {
+        self.themes = themes;
+        self.theme = 0;
+        self
     }
 }
 
@@ -929,8 +976,54 @@ mod tests {
             .sum()
     }
 
+    /// A default 12-tier theme, an 11-tier one and another 12-tier one, to test
+    /// rules no theme in `THEMES` needs yet.
+    static MIXED: [Theme; 3] = [
+        Theme {
+            id: "twelve",
+            name: "Twelve",
+            win_message: "You made an L!",
+            extra_tier: Some(0),
+            tiers: &TWELVE_TIERS,
+            facts: &["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"],
+        },
+        Theme {
+            id: "eleven",
+            name: "Eleven",
+            win_message: "You made a K!",
+            extra_tier: None,
+            tiers: TWELVE_TIERS.split_at(11).0,
+            facts: &["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        },
+        Theme {
+            id: "other",
+            name: "Other",
+            win_message: "You made an L!",
+            extra_tier: Some(3),
+            tiers: &TWELVE_TIERS,
+            facts: &["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"],
+        },
+    ];
+
+    static TWELVE_TIERS: [Tier; 12] = [
+        tier("A", 'A', 1, 0),
+        tier("B", 'B', 2, 0),
+        tier("C", 'C', 3, 0),
+        tier("D", 'D', 4, 0),
+        tier("E", 'E', 5, 0),
+        tier("F", 'F', 6, 0),
+        tier("G", 'G', 7, 0),
+        tier("H", 'H', 8, 0),
+        tier("I", 'I', 9, 0),
+        tier("J", 'J', 10, 0),
+        tier("K", 'K', 11, 0),
+        tier("L", 'L', 12, 0),
+    ];
+
+    const ELEVEN: usize = 1;
+
     #[test]
-    fn every_theme_has_twelve_unique_tiers_that_fit() {
+    fn every_theme_has_eleven_or_twelve_unique_tiers_that_fit() {
         assert_eq!(THEMES[0].id, "scale");
         assert_eq!(THEMES[1].id, "fantasy");
         assert_eq!(THEMES[2].id, "notes");
@@ -940,28 +1033,44 @@ mod tests {
         assert_eq!(THEMES[6].id, "messages");
         assert_eq!(THEMES[7].id, "botany");
         assert_eq!(THEMES[8].id, "dynasties");
-        for theme in &THEMES {
-            assert_eq!(theme.tiers.len(), MAX_RANK as usize);
+        for theme in THEMES.iter().chain(&MIXED) {
+            let count = theme.tiers.len();
+            assert!(count == 11 || count == 12, "{}", theme.id);
+            assert_eq!(theme.facts.len(), count, "{}", theme.id);
+            // Only a 12-tier theme has a tier to skip.
+            assert_eq!(theme.extra_tier.is_some(), count == 12, "{}", theme.id);
             let names: std::collections::HashSet<_> = theme.tiers.iter().map(|t| t.name).collect();
             let glyphs: std::collections::HashSet<_> =
                 theme.tiers.iter().map(|t| t.glyph).collect();
             let backgrounds: std::collections::HashSet<_> =
                 theme.tiers.iter().map(|t| t.bg).collect();
-            assert_eq!((names.len(), glyphs.len(), backgrounds.len()), (12, 12, 12));
-            assert!(theme.extra_tier < MAX_RANK as usize - 1, "{}", theme.id);
-            for tier in &theme.tiers {
+            assert_eq!(
+                (names.len(), glyphs.len(), backgrounds.len()),
+                (count, count, count)
+            );
+            if let Some(extra) = theme.extra_tier {
+                assert!(extra < count - 1, "{}", theme.id);
+            }
+            for tier in theme.tiers {
                 assert!(tier.name.len() <= 10, "{}", tier.name);
                 assert_ne!(tier.fg, tier.bg);
             }
-            for fact in &theme.facts {
+            for fact in theme.facts {
                 assert!(!fact.is_empty(), "{} has an empty fact", theme.id);
                 assert!(fact.chars().count() <= MAX_FACT_CHARS, "{fact}");
                 assert_eq!(fact.trim(), *fact, "{fact}");
             }
-            assert_eq!(theme.tier(1, MAX_RANK).name, theme.tiers[0].name);
-            assert_eq!(theme.tier(MAX_RANK, MAX_RANK).name, theme.tiers[11].name);
-            // Both boards end on the same tier, so the win message suits both.
-            assert_eq!(theme.tier(11, 11).name, theme.tiers[11].name);
+            assert_eq!(theme.tier(1, count as u8).name, theme.tiers[0].name);
+            let top = theme.tiers.last().unwrap().name;
+            for rank in [11, 12].into_iter().filter(|&r| theme.supports_top_rank(r)) {
+                // Every board ends on the same tier, so the win message suits all.
+                assert_eq!(theme.tier(rank, rank).name, top);
+            }
+        }
+        // Today every theme has 12 tiers, so it fits every board.
+        for theme in &THEMES {
+            assert_eq!(theme.tiers.len(), 12, "{}", theme.id);
+            assert!(MODES.iter().all(|mode| theme.fits(mode)), "{}", theme.id);
         }
         let ids: std::collections::HashSet<_> = THEMES.iter().map(|t| t.id).collect();
         assert_eq!(ids.len(), THEMES.len());
@@ -1005,7 +1114,7 @@ mod tests {
             assert_eq!(names.join("|"), before, "{}", theme.id);
             let all: Vec<_> = theme.tiers_for(12).map(|t| t.name).collect();
             assert_eq!(all, theme.tiers.iter().map(|t| t.name).collect::<Vec<_>>());
-            let extra = theme.tiers[theme.extra_tier].name;
+            let extra = theme.tiers[theme.extra_tier.unwrap()].name;
             assert!(!names.contains(&extra), "{}", theme.id);
         }
     }
@@ -1013,12 +1122,115 @@ mod tests {
     #[test]
     fn tier_index_skips_the_extra_tier_only_on_eleven_tier_boards() {
         let scale = &THEMES[0]; // Virus, its extra tier, is second.
-        assert_eq!(scale.extra_tier, 1);
+        assert_eq!(scale.extra_tier, Some(1));
         assert_eq!((scale.tier_index(1, 11), scale.tier_index(2, 11)), (0, 2));
         assert_eq!((scale.tier_index(1, 12), scale.tier_index(2, 12)), (0, 1));
         assert_eq!(scale.tier_index(11, 11), 11);
         assert_eq!(scale.tier(2, 12).name, "Virus");
         assert_eq!(scale.fact(2, 11), scale.facts[2]);
+    }
+
+    #[test]
+    fn eleven_tier_themes_use_every_tier_in_order() {
+        let eleven = &MIXED[ELEVEN];
+        for rank in 1..=11 {
+            assert_eq!(eleven.tier_index(rank, 11), rank as usize - 1);
+            assert_eq!(eleven.fact(rank, 11), eleven.facts[rank as usize - 1]);
+        }
+        let names: Vec<_> = eleven.tiers_for(11).map(|t| t.name).collect();
+        assert_eq!(names.join(""), "ABCDEFGHIJK");
+        assert_eq!(eleven.tier(11, 11).name, "K");
+    }
+
+    #[test]
+    fn eleven_tier_themes_fit_only_eleven_tier_boards() {
+        let (twelve, eleven) = (&MIXED[0], &MIXED[ELEVEN]);
+        assert!(eleven.supports_top_rank(11));
+        assert!(!eleven.supports_top_rank(12));
+        assert!(twelve.supports_top_rank(11) && twelve.supports_top_rank(12));
+        for top_rank in [0, 10, 13] {
+            assert!(!eleven.supports_top_rank(top_rank));
+            assert!(!twelve.supports_top_rank(top_rank));
+        }
+        assert!(eleven.fits(&MODES[0]));
+        assert!(!eleven.fits(&MODES[1]));
+        assert!(!eleven.fits(&MODES[2]));
+        assert!(eleven.fits(&WALLED)); // 11 tiers, whatever its size
+        // The default theme must fit every board, since others fall back to it.
+        assert!(MODES.iter().all(|mode| THEMES[0].fits(mode)));
+    }
+
+    #[test]
+    fn themes_that_dont_fit_the_board_cant_be_chosen() {
+        for mode in &MODES[1..] {
+            let mut game = Game::with_mode(1, 0, mode).with_themes(&MIXED);
+            assert!(!game.theme_fits(ELEVEN));
+            assert!(!game.theme_fits(MIXED.len()));
+            game.set_theme(ELEVEN);
+            assert_eq!(game.theme, 0);
+            // Cycling skips it, both from the theme before it and after it.
+            assert!(game.cycle_theme());
+            assert_eq!(game.theme, 2);
+            assert!(game.cycle_theme());
+            assert_eq!(game.theme, 0);
+        }
+        // On a 4x4 board it can.
+        let mut game = Game::new(1, 0).with_themes(&MIXED);
+        assert!(game.theme_fits(ELEVEN));
+        assert!(game.cycle_theme());
+        assert_eq!(game.theme().id, "eleven");
+        game.set_theme(2);
+        game.set_theme(ELEVEN);
+        assert_eq!(game.theme, ELEVEN);
+    }
+
+    #[test]
+    fn cycling_with_no_other_theme_that_fits_changes_nothing() {
+        static ALONE: Mode = Mode {
+            id: "alone",
+            name: "Alone",
+            size: 5,
+            blocked: 0,
+            spawns: 1,
+            top_rank: 12,
+        };
+        let mut game = Game::with_mode(1, 0, &ALONE).with_themes(&MIXED[..2]);
+        assert!(!game.cycle_theme());
+        assert_eq!(game.theme, 0);
+    }
+
+    #[test]
+    fn changing_to_a_board_the_theme_doesnt_fit_falls_back_to_the_default() {
+        let mut game = Game::new(1, 0).with_themes(&MIXED);
+        game.set_theme(ELEVEN);
+        game.board = row([1, 1, 0, 0]);
+        game.try_move(Left);
+        game.set_mode(&MODES[1], 40);
+        assert_eq!((game.theme, game.mode().id), (0, "5x5"));
+        assert_eq!((game.moves, game.best), (0, 40)); // still a new game
+        // A theme that fits stays.
+        game.set_theme(2);
+        game.set_mode(&MODES[2], 0);
+        assert_eq!(game.theme, 2);
+        game.set_mode(&MODES[0], 0);
+        assert_eq!(game.theme, 2);
+    }
+
+    #[test]
+    fn loading_a_theme_that_doesnt_fit_the_saved_board_falls_back() {
+        // The terminal loads the board, then the theme.
+        let mut game = Game::with_mode(1, 0, &MODES[2]).with_themes(&MIXED);
+        game.set_theme(ELEVEN);
+        assert_eq!(game.theme, 0);
+        // The web page sets the theme on the default board, then restores the board.
+        let mut game = Game::new(1, 0).with_themes(&MIXED);
+        game.set_theme(ELEVEN);
+        game.set_mode(&MODES[1], 0);
+        assert_eq!(game.theme, 0);
+        // Saved on a board it fits, it loads.
+        let mut game = Game::with_mode(1, 0, &MODES[0]).with_themes(&MIXED);
+        game.set_theme(ELEVEN);
+        assert_eq!(game.theme, ELEVEN);
     }
 
     #[test]
