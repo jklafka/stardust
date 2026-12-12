@@ -8,7 +8,9 @@ use crate::input::{Event, parse_input, swipe_direction};
 use crate::screen::{Screen, Style, text_width};
 use crate::terminal;
 use crate::theme;
-use stardust_core::{Cell, Direction, Game, MODES, MoveResult};
+use crate::unlocks;
+use stardust_core::tree::{self, POINTS_GLYPH, TREE, Unlocks, dust_for_move};
+use stardust_core::{Cell, Direction, Game, MAX_RANK, MODES, MoveResult, THEMES};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layout {
@@ -127,6 +129,10 @@ pub fn choose_layout(width: usize, height: usize, size: usize) -> Option<Layout>
 /// rows and a heading.
 const PANEL_TIERS_ROW: i32 = 7;
 
+/// The panel's stardust row, a row below the longest tier list, with a hint
+/// for the theme tree under it.
+const PANEL_DUST_ROW: i32 = PANEL_TIERS_ROW + MAX_RANK as i32 + 1;
+
 const BOARD_BG: u8 = 235;
 const EMPTY_BG: u8 = 238;
 const OVERLAY_BG: u8 = 17;
@@ -156,11 +162,48 @@ const fn bold(color: u8) -> Style {
     }
 }
 
+/// How an overlay line is drawn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Tone {
+    Strong,
+    Normal,
+    Muted,
+}
+
+/// Lines in the theme tree overlay besides the nodes: a heading and a blank
+/// line above them, and a blank line, a hint and the keys below.
+const TREE_EXTRA_LINES: usize = 5;
+
+const TREE_KEYS: &str = "w/s: pick  Enter: unlock/use  u: close";
+
+/// Pads `text` on the left to `width` terminal columns.
+fn pad_left(text: &str, width: usize) -> String {
+    format!(
+        "{}{text}",
+        " ".repeat(width.saturating_sub(text_width(text)))
+    )
+}
+
+/// Pads `text` on the right to `width` terminal columns.
+fn pad_right(text: &str, width: usize) -> String {
+    format!(
+        "{text}{}",
+        " ".repeat(width.saturating_sub(text_width(text)))
+    )
+}
+
+fn theme_name(node: usize) -> &'static str {
+    tree::theme_of(node).map_or(TREE[node].theme, |theme| THEMES[theme].name)
+}
+
 const SLIDE_STEPS: u32 = 10;
 const SLIDE_FRAME_MS: u32 = 20;
 
 pub struct App {
     pub game: Game,
+    pub unlocks: Unlocks,
+    /// The node chosen in the theme tree overlay, or None while it's closed.
+    tree: Option<usize>,
     screen: Screen,
     layout: Option<Layout>,
     size: (usize, usize),
@@ -171,9 +214,11 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(game: Game) -> Self {
+    pub fn new(game: Game, unlocks: Unlocks) -> Self {
         App {
             game,
+            unlocks,
+            tree: None,
             screen: Screen::new(0, 0),
             layout: None,
             size: (0, 0),
@@ -278,6 +323,12 @@ impl App {
         let (score, best) = (self.game.score, self.game.best);
         let theme_name = self.game.theme().name;
         let switchable = self.game.can_switch_theme();
+        // t only helps once a second theme is unlocked.
+        let cyclable = switchable
+            && (0..THEMES.len())
+                .filter(|&i| self.game.theme_available(i, &self.unlocks))
+                .nth(1)
+                .is_some();
         self.screen.clear();
         if layout.panel {
             let px = ox + layout.board_w() as i32 + 2;
@@ -306,7 +357,7 @@ impl App {
             self.screen.put(px, oy + 4, "THEME", fg(MUTED));
             self.screen
                 .put(px + 7, oy + 4, theme_name, Style::default());
-            if switchable {
+            if cyclable {
                 let hint_x = px + 8 + text_width(theme_name) as i32;
                 self.screen.put(hint_x, oy + 4, "(t)", fg(MUTED));
             }
@@ -338,17 +389,28 @@ impl App {
                 };
                 self.screen.put(px + 6, row, tier.name, name);
             }
+            let dust = format!("{POINTS_GLYPH} {}", self.unlocks.dust());
+            let dust_row = oy + PANEL_DUST_ROW;
+            self.screen.put(px, dust_row, &dust, bold(ACCENT));
+            let name_x = px + text_width(&dust) as i32 + 1;
+            self.screen
+                .put(name_x, dust_row, tree::POINTS_NAME, fg(MUTED));
+            self.screen
+                .put(px, dust_row + 1, "u: theme tree", fg(MUTED));
         } else {
-            self.screen.put(ox, oy, "STARDUST", bold(ACCENT));
-            self.screen.put(ox + 10, oy, theme_name, fg(MUTED));
+            // The stardust takes the title's place, which has no room for both.
+            let dust = format!("{POINTS_GLYPH} {}", self.unlocks.dust());
+            self.screen.put(ox, oy, &dust, bold(ACCENT));
+            let theme_x = ox + text_width(&dust) as i32 + 2;
+            self.screen.put(theme_x, oy, theme_name, fg(MUTED));
             let status = format!("Score {score}  Best {best}");
             let status_x = ox + layout.width as i32 - status.len() as i32;
             self.screen.put(status_x, oy, &status, Style::default());
         }
         let controls = match (switchable, layout.panel) {
-            (false, _) => "Arrows/WASD/IJKL/swipe: move  n: new  q: quit",
+            (false, _) => "Arrows/WASD/swipe: move n: new u: tree q: quit",
             (true, true) => "Arrows/WASD/swipe: move  n: new  t: theme  q: quit",
-            (true, false) => "WASD: move n: new t: theme b: board q: quit",
+            (true, false) => "WASD:move n:new t:theme b:board u:tree q:quit",
         };
         let controls_x = ox + (layout.board_w() as i32 - controls.len() as i32) / 2;
         self.screen.put(
@@ -374,7 +436,7 @@ impl App {
         }
     }
 
-    fn draw_overlay(&mut self, layout: &Layout, lines: &[(String, bool)]) {
+    fn draw_overlay(&mut self, layout: &Layout, lines: &[(String, Tone)]) {
         let (bx, by) = self.board_origin(layout);
         let widest = lines
             .iter()
@@ -386,12 +448,16 @@ impl App {
         let x = bx + (layout.board_w() as i32 - w) / 2;
         let y = by + (layout.board_h() as i32 - h) / 2;
         self.screen.fill(x, y, w as usize, h as usize, OVERLAY_BG);
-        for (i, (text, strong)) in lines.iter().enumerate() {
+        for (i, (text, tone)) in lines.iter().enumerate() {
             let text_x = x + (w - text_width(text) as i32) / 2;
             let style = Style {
-                fg: Some(if *strong { ACCENT } else { BRIGHT }),
+                fg: Some(match tone {
+                    Tone::Strong => ACCENT,
+                    Tone::Normal => BRIGHT,
+                    Tone::Muted => MUTED,
+                }),
                 bg: Some(OVERLAY_BG),
-                bold: *strong,
+                bold: *tone == Tone::Strong,
             };
             self.screen.put(text_x, y + 1 + i as i32, text, style);
         }
@@ -428,29 +494,165 @@ impl App {
         };
         self.compose_board(&layout);
         let (score, best) = (self.game.score, self.game.best);
-        if self.game.showing_win() {
+        if self.tree.is_some() {
+            let lines = self.tree_lines(layout.board_h() - 2);
+            self.draw_overlay(&layout, &lines);
+        } else if self.game.showing_win() {
             self.draw_overlay(
                 &layout,
                 &[
-                    (self.game.theme().win_message.into(), true),
-                    (format!("Score {score}"), false),
-                    ("c: keep going".into(), false),
-                    ("n: new game   q: quit".into(), false),
-                    ("t: theme   b: board".into(), false),
+                    (self.game.theme().win_message.into(), Tone::Strong),
+                    (format!("Score {score}"), Tone::Normal),
+                    ("c: keep going".into(), Tone::Normal),
+                    ("n: new game   q: quit".into(), Tone::Normal),
+                    ("t: theme   b: board".into(), Tone::Normal),
                 ],
             );
         } else if self.game.over() {
             self.draw_overlay(
                 &layout,
                 &[
-                    ("No moves left".into(), true),
-                    (format!("Score {score}   Best {best}"), false),
-                    ("n: new game   q: quit".into(), false),
-                    ("t: theme   b: board".into(), false),
+                    ("No moves left".into(), Tone::Strong),
+                    (format!("Score {score}   Best {best}"), Tone::Normal),
+                    ("n: new game   q: quit".into(), Tone::Normal),
+                    ("t: theme   b: board".into(), Tone::Normal),
                 ],
             );
         }
         self.flush();
+    }
+
+    /// The theme tree overlay, at most `max_lines` long: every node, indented
+    /// by its depth in the tree, with a hint about the chosen one. Long trees
+    /// scroll to keep the chosen node in view.
+    fn tree_lines(&self, max_lines: usize) -> Vec<(String, Tone)> {
+        let cursor = self.tree.unwrap_or(0).min(TREE.len() - 1);
+        let places = tree::layout();
+        let current = tree::node_for_theme(self.game.theme);
+        let dust = self.unlocks.dust();
+        let cost = |node: usize| format!("{} {POINTS_GLYPH}", TREE[node].cost);
+        let label_w = (0..TREE.len())
+            .map(|node| 2 * places[node].0 + text_width(theme_name(node)))
+            .max()
+            .unwrap_or(0);
+        let status_w = (0..TREE.len())
+            .map(|node| text_width(&cost(node)))
+            .chain([text_width("in use")])
+            .max()
+            .unwrap_or(0);
+        let visible = max_lines
+            .saturating_sub(TREE_EXTRA_LINES)
+            .clamp(1, TREE.len());
+        let first = cursor.saturating_sub(visible / 2).min(TREE.len() - visible);
+
+        let mut lines = vec![
+            (
+                format!("Theme tree   {POINTS_GLYPH} {dust} {}", tree::POINTS_NAME),
+                Tone::Strong,
+            ),
+            (String::new(), Tone::Normal),
+        ];
+        for (node, &(column, _)) in places.iter().enumerate().skip(first).take(visible) {
+            let unlocked = self.unlocks.is_unlocked(node);
+            let pointer = if node == cursor { ">" } else { " " };
+            let mark = if unlocked {
+                "✓"
+            } else if self.unlocks.can_unlock(node) {
+                "+"
+            } else {
+                " "
+            };
+            let label = format!("{}{}", "  ".repeat(column), theme_name(node));
+            let status = if Some(node) == current {
+                "in use".to_string()
+            } else if unlocked {
+                String::new()
+            } else {
+                cost(node)
+            };
+            let text = format!(
+                "{pointer} {mark} {} {}",
+                pad_right(&label, label_w),
+                pad_left(&status, status_w)
+            );
+            let tone = if node == cursor {
+                Tone::Strong
+            } else if unlocked {
+                Tone::Normal
+            } else {
+                Tone::Muted
+            };
+            lines.push((text, tone));
+        }
+        lines.push((String::new(), Tone::Normal));
+        lines.push((self.tree_hint(cursor), Tone::Normal));
+        lines.push((TREE_KEYS.into(), Tone::Muted));
+        lines
+    }
+
+    /// What Enter would do with a node, or why it can't.
+    fn tree_hint(&self, node: usize) -> String {
+        let name = theme_name(node);
+        let cost = TREE[node].cost;
+        let dust = self.unlocks.dust();
+        if self.unlocks.is_unlocked(node) {
+            if tree::node_for_theme(self.game.theme) == Some(node) {
+                format!("{name} is in use")
+            } else if !tree::theme_of(node).is_some_and(|t| self.game.theme_fits(t)) {
+                format!("{name} doesn't fit this board")
+            } else if self.game.can_switch_theme() {
+                format!("Enter: use {name}")
+            } else {
+                "Themes change before the first move".into()
+            }
+        } else if let Some(missing) =
+            tree::requirements(node).find(|&p| !self.unlocks.is_unlocked(p))
+        {
+            format!("Unlock {} first", theme_name(missing))
+        } else if dust >= cost {
+            format!("Enter: unlock {name} for {cost} {POINTS_GLYPH}")
+        } else {
+            format!("{} more {POINTS_GLYPH} needed", cost - dust)
+        }
+    }
+
+    /// Unlocks the node, or chooses its theme if it's unlocked and themes can
+    /// change now.
+    fn act_on_node(&mut self, node: usize) {
+        if !self.unlocks.is_unlocked(node) {
+            if self.unlocks.unlock(node) {
+                unlocks::save(&self.unlocks);
+            }
+            return;
+        }
+        let Some(theme) = tree::theme_of(node) else {
+            return;
+        };
+        if theme != self.game.theme
+            && self.game.can_switch_theme()
+            && self.game.theme_available(theme, &self.unlocks)
+        {
+            self.game.set_theme(theme);
+            theme::save(theme);
+        }
+    }
+
+    /// Handles input while the theme tree is open. Returns false when the
+    /// game should exit.
+    fn handle_tree(&mut self, cursor: usize, event: Event) -> bool {
+        match event {
+            Event::Quit => return false,
+            Event::Tree => self.tree = None,
+            Event::Move(Direction::Up) => self.tree = Some(cursor.saturating_sub(1)),
+            Event::Move(Direction::Down) => self.tree = Some((cursor + 1).min(TREE.len() - 1)),
+            Event::Select => self.act_on_node(cursor),
+            Event::New | Event::Theme | Event::Board => {
+                self.tree = None;
+                return self.handle(event);
+            }
+            Event::Move(_) | Event::Continue | Event::Press(..) | Event::Release(..) => {}
+        }
+        true
     }
 
     /// Shows a frame. Returns false if input arrived, which skips the animation.
@@ -491,20 +693,32 @@ impl App {
         if self.game.best != best_before {
             best::save(self.game.mode(), self.game.best);
         }
+        let earned = dust_for_move(&result);
+        if earned > 0 {
+            self.unlocks.earn(earned);
+            unlocks::save(&self.unlocks);
+        }
         self.animate(&result);
     }
 
     /// Returns false when the game should exit.
     fn handle(&mut self, event: Event) -> bool {
+        if let Some(cursor) = self.tree {
+            return self.handle_tree(cursor, event);
+        }
         match event {
             Event::Quit => return false,
             Event::New => self.game.reset(),
             Event::Theme => {
-                if self.game.cycle_theme() {
+                if self.game.cycle_theme(&self.unlocks) {
                     theme::save(self.game.theme);
                 }
             }
             Event::Board => self.cycle_board(),
+            Event::Tree => {
+                self.tree = Some(tree::node_for_theme(self.game.theme).unwrap_or(0));
+            }
+            Event::Select => {}
             Event::Continue => {
                 if self.game.showing_win() {
                     self.game.continued = true;
@@ -611,6 +825,87 @@ mod tests {
     }
 
     #[test]
+    fn the_panel_shows_stardust_above_the_controls() {
+        // The controls line is the last row.
+        assert!(PANEL_DUST_ROW as usize + 1 < WIDE.height - 1);
+        for layout in LAYOUTS.iter().map(|[wide, _]| wide) {
+            let panel_w = layout.width - layout.board_w() - 2;
+            let dust = format!("{POINTS_GLYPH} 999999 {}", tree::POINTS_NAME);
+            assert!(text_width(&dust) <= panel_w);
+            assert!(text_width("u: theme tree") <= panel_w);
+        }
+    }
+
+    #[test]
+    fn the_compact_status_line_fits() {
+        let longest = THEMES.iter().map(|t| text_width(t.name)).max().unwrap();
+        let dust = text_width(&format!("{POINTS_GLYPH} 999999"));
+        let status = "Score 99999  Best 99999".len();
+        assert!(dust + 2 + longest + 1 + status <= COMPACT.width);
+    }
+
+    fn app(unlocks: Unlocks) -> App {
+        App::new(Game::new(1, 0), unlocks)
+    }
+
+    #[test]
+    fn the_tree_overlay_fits_every_board() {
+        let mut app = app(Unlocks::new());
+        app.tree = Some(0);
+        for layout in LAYOUTS.iter().flatten() {
+            let lines = app.tree_lines(layout.board_h() - 2);
+            assert!(lines.len() + 2 <= layout.board_h());
+            for (text, _) in &lines {
+                // draw_overlay leaves 3 columns each side, inside a 1-column margin.
+                assert!(text_width(text) + 6 <= layout.board_w() - 2, "{text}");
+            }
+        }
+        // A short screen scrolls the list but keeps the chosen node.
+        app.tree = Some(TREE.len() - 1);
+        let lines = app.tree_lines(TREE_EXTRA_LINES + 3);
+        assert_eq!(lines.len(), TREE_EXTRA_LINES + 3);
+        assert!(lines.iter().any(|(text, _)| text.starts_with('>')));
+    }
+
+    #[test]
+    fn the_tree_unlocks_then_chooses_and_t_cycles_unlocked_themes() {
+        let mut app = app(Unlocks::new());
+        // t does nothing while only the root is unlocked.
+        assert!(app.handle(Event::Theme));
+        assert_eq!(app.game.theme, 0);
+        app.handle(Event::Tree);
+        assert_eq!(app.tree, Some(0));
+        app.handle(Event::Move(Direction::Down));
+        let fusion = tree::node_index("fusion").unwrap();
+        assert_eq!(app.tree, Some(fusion));
+        // Too poor: nothing happens.
+        app.handle(Event::Select);
+        assert!(!app.unlocks.is_unlocked(fusion));
+        assert!(app.tree_hint(fusion).contains("more"));
+        app.unlocks.earn(TREE[fusion].cost);
+        assert!(app.tree_hint(fusion).starts_with("Enter: unlock Fusion"));
+        app.unlocks = {
+            // Unlock without saving to the player's real home.
+            let mut unlocks = app.unlocks.clone();
+            assert!(unlocks.unlock(fusion));
+            unlocks
+        };
+        assert_eq!(app.unlocks.dust(), 0);
+        assert_eq!(app.tree_hint(fusion), "Enter: use Fusion");
+        // Left and right don't move tiles behind the overlay.
+        let board = app.game.board;
+        app.handle(Event::Move(Direction::Left));
+        assert_eq!(app.game.board, board);
+        app.handle(Event::Tree);
+        assert_eq!(app.tree, None);
+        let fusion_theme = stardust_core::theme_index("fusion").unwrap();
+        assert!(app.game.cycle_theme(&app.unlocks));
+        assert_eq!(app.game.theme, fusion_theme);
+        assert!(app.game.cycle_theme(&app.unlocks));
+        assert_eq!(app.game.theme, 0);
+    }
+
+    #[test]
     fn every_mode_has_layouts() {
         for mode in &MODES {
             assert!(choose_layout(80, 24, mode.size).is_some(), "{}", mode.id);
@@ -631,8 +926,8 @@ mod tests {
     #[test]
     fn controls_lines_fit_the_compact_width() {
         for text in [
-            "WASD: move n: new t: theme b: board q: quit",
-            "Arrows/WASD/IJKL/swipe: move  n: new  q: quit",
+            "WASD:move n:new t:theme b:board u:tree q:quit",
+            "Arrows/WASD/swipe: move n: new u: tree q: quit",
         ] {
             assert!(text.len() <= COMPACT.width, "{text}");
         }

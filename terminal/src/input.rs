@@ -9,6 +9,10 @@ pub enum Event {
     New,
     Theme,
     Board,
+    /// Opens or closes the theme tree.
+    Tree,
+    /// Enter or Space: acts on the theme tree's chosen node.
+    Select,
     Continue,
     Press(i32, i32),
     Release(i32, i32),
@@ -41,6 +45,8 @@ fn key(byte: u8) -> Option<Event> {
         b'c' | b'C' => Some(Event::Continue),
         b't' | b'T' => Some(Event::Theme),
         b'b' | b'B' => Some(Event::Board),
+        b'u' | b'U' => Some(Event::Tree),
+        b'\r' | b'\n' | b' ' => Some(Event::Select),
         b'w' | b'W' | b'i' | b'I' => Some(Event::Move(Direction::Up)),
         b's' | b'S' | b'k' | b'K' => Some(Event::Move(Direction::Down)),
         b'a' | b'A' | b'j' | b'J' => Some(Event::Move(Direction::Left)),
@@ -168,6 +174,11 @@ mod tests {
     #[test]
     fn theme_key_in_both_cases() {
         assert_eq!(events(b"tT"), [Theme, Theme]);
+    }
+
+    #[test]
+    fn tree_keys() {
+        assert_eq!(events(b"uU\r\n "), [Tree, Tree, Select, Select, Select]);
     }
 
     #[test]

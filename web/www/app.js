@@ -6,6 +6,8 @@ const SWIPE_MIN_PX = 24;
 const BEST_KEY = "stardust-best"; // The first mode's. Other modes add their id.
 const GAME_KEY = "stardust-game";
 const THEME_KEY = "stardust-theme";
+const UNLOCKS_KEY = "stardust-unlocks";
+const UNLOCKS_VERSION = 1;
 const COLORS_KEY = "stardust-colors"; // Also read by the script in index.html's head.
 // Page color schemes. style.css defines each one, and web/src/colors.rs checks
 // their contrast. Auto follows the device: Stardust Night or Catppuccin Latte.
@@ -39,7 +41,7 @@ const keepGoing = byId("keep-going");
 const playAgain = byId("play-again");
 const themeButton = byId("theme-button");
 const themeDialog = byId("theme-dialog");
-const themeWheel = byId("theme-wheel");
+const themeTree = byId("theme-tree");
 const colorsButton = byId("colors-button");
 const boardButton = byId("board-button");
 const colorsDialog = byId("colors-dialog");
@@ -49,6 +51,7 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let game;
 let modes = [];
 let themes = [];
+let tree = []; // The theme tree's nodes, in the order of TREE in core/src/tree.rs.
 let currentTheme = 0;
 let settleTimer = null;
 let pendingEffects = null;
@@ -172,6 +175,41 @@ function saveTheme() {
   }
 }
 
+// Loads the theme tree's unlocks and stardust. A missing or invalid save
+// leaves a new player's state: only the root unlocked and no stardust.
+function loadUnlocks() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(UNLOCKS_KEY));
+    if (!saved || saved.v !== UNLOCKS_VERSION) return;
+    const { dust, unlocked } = saved;
+    if (!Number.isInteger(dust) || dust < 0 || dust > 0xffffffff) return;
+    if (!Array.isArray(unlocked) || !unlocked.every((id) => typeof id === "string")) return;
+    game.stardust_unlocks_begin(dust);
+    // Unknown ids, such as a retired theme's, are skipped.
+    for (const id of unlocked) {
+      const node = tree.findIndex((n) => themes[n.theme].id === id);
+      if (node >= 0) game.stardust_unlocks_restore(node);
+    }
+  } catch {
+    // Blocked storage or a broken save means a fresh start.
+  }
+}
+
+function saveUnlocks() {
+  try {
+    localStorage.setItem(
+      UNLOCKS_KEY,
+      JSON.stringify({
+        v: UNLOCKS_VERSION,
+        dust: game.stardust_dust(),
+        unlocked: tree.flatMap((node, i) => (game.stardust_node_unlocked(i) ? [themes[node.theme].id] : [])),
+      }),
+    );
+  } catch {
+    // Lost unlocks should never interrupt the game.
+  }
+}
+
 function readText(memory, ptr, len) {
   return new TextDecoder().decode(new Uint8Array(memory.buffer, ptr, len));
 }
@@ -215,6 +253,24 @@ function readThemes(memory) {
       ),
     })),
   }));
+}
+
+// The theme tree: each node's theme, cost, requirements, place and branch.
+function readTree(memory) {
+  return Array.from({ length: game.stardust_node_count() }, (_, node) => {
+    const place = game.stardust_node_place(node);
+    return {
+      theme: game.stardust_node_theme(node),
+      cost: game.stardust_node_cost(node),
+      requires: Array.from(
+        { length: game.stardust_node_requirement_count(node) },
+        (_, i) => game.stardust_node_requirement(node, i),
+      ),
+      column: place & 255,
+      row: (place >> 8) & 255,
+      branch: readText(memory, game.stardust_node_branch_ptr(node), game.stardust_node_branch_len(node)),
+    };
+  });
 }
 
 // A tier's sprite as image data, or null if it's drawn with its glyph.
@@ -284,15 +340,6 @@ function fitNote(theme) {
   if (themeFits(theme)) return "";
   const names = modes.filter((_, mode) => themeFits(theme, mode)).map((mode) => mode.name);
   return `${names.join(", ")} only`;
-}
-
-// The next theme that fits the board, or the current one if none does.
-function nextTheme() {
-  for (let step = 1; step < themes.length; step++) {
-    const index = (currentTheme + step) % themes.length;
-    if (themeFits(index)) return index;
-  }
-  return currentTheme;
 }
 
 // Follows the game's theme, which falls back to the default when the board
@@ -492,8 +539,9 @@ function renderBoardControl() {
   boardButton.setAttribute("aria-describedby", allowed ? "board-rules" : "board-rules theme-note");
 }
 
-// Shows which theme is current and whether it can be changed now. While it
-// can't, the button is disabled and the note says when it can.
+// Shows which theme is current, the stardust to spend, and whether the theme
+// can be changed now. The button always opens the theme tree, because themes
+// can be unlocked at any time, and the note says when they can be chosen.
 function renderThemeControl() {
   const allowed = game.stardust_can_switch_theme() === 1;
   const theme = themes[currentTheme];
@@ -505,7 +553,7 @@ function renderThemeControl() {
     byId("theme-button-name").textContent = theme.name;
     tetris.refresh(); // Its blocks take the theme's colors and pictures.
   }
-  themeButton.disabled = !allowed;
+  byId("dust-count").textContent = game.stardust_dust();
   if (allowed) themeButton.removeAttribute("aria-describedby");
   else themeButton.setAttribute("aria-describedby", "theme-note");
   byId("theme-note").hidden = allowed;
@@ -513,94 +561,225 @@ function renderThemeControl() {
   renderPauseButton();
 }
 
-// Builds the wheel: one button per theme, spaced evenly around a circle and
-// starting at the top. Works for any number of themes.
-function buildThemeWheel() {
-  const count = themes.length;
-  // Items shrink as more themes share the circle, so neighbors never touch.
-  // Sizes are percentages of the wheel; see .theme-wheel in style.css.
-  const item = Math.min(28, 64 * Math.sin(Math.PI / Math.max(count, 2)));
-  themeWheel.style.setProperty("--item", item.toFixed(2));
-  themeWheel.append(
-    ...themes.map((theme, index) => {
-      const angle = (2 * Math.PI * index) / count - Math.PI / 2;
-      const choice = document.createElement("button");
-      choice.type = "button";
-      choice.className = "theme-choice";
-      choice.dataset.index = index;
-      choice.style.setProperty("--x", Math.cos(angle).toFixed(4));
-      choice.style.setProperty("--y", Math.sin(angle).toFixed(4));
+// Builds the theme tree: one button per node, placed on a grid by its column
+// (steps from the root) and row, with a label above the first row of each
+// branch. Lines between nodes are drawn later, once the buttons have sizes.
+function buildThemeTree() {
+  const rows = Math.max(...tree.map((node) => node.row)) + 1;
+  const gridRows = [];
+  let branch = null;
+  let gridRow = 1;
+  for (let row = 0; row < rows; row += 1) {
+    const first = tree
+      .filter((node) => node.row === row)
+      .reduce((a, b) => (b.column < a.column ? b : a));
+    if (first.branch !== branch) {
+      branch = first.branch;
+      const label = createPart("tree-branch", branch);
+      label.setAttribute("aria-hidden", "true"); // Each node's label names its branch.
+      label.style.gridRow = gridRow;
+      themeTree.append(label);
+      gridRow += 1;
+    }
+    gridRows[row] = gridRow;
+    gridRow += 1;
+  }
+  themeTree.style.setProperty("--columns", Math.max(...tree.map((node) => node.column)) + 1);
+  themeTree.append(
+    ...tree.map((node, index) => {
+      const theme = themes[node.theme];
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "tree-node";
+      button.dataset.index = index;
+      button.style.gridColumn = node.column + 1;
+      button.style.gridRow = gridRows[node.row];
       const picture = document.createElement("span");
       picture.className = "theme-picture";
       picture.dataset.theme = theme.id;
       picture.setAttribute("aria-hidden", "true");
       picture.append(themePicture(theme));
-      const tiers = ladder(index);
-      const first = tiers[0].name;
-      const last = tiers[tiers.length - 1].name;
-      choice.append(
-        picture,
-        createPart("theme-choice-name", theme.name),
-        createPart("visually-hidden theme-choice-range", `, ${first} to ${last}`),
-      );
-      choice.addEventListener("click", () => pickTheme(index));
-      choice.addEventListener("focus", () => highlightTheme(index));
-      choice.addEventListener("pointerenter", () => highlightTheme(index));
-      return choice;
+      const status = createPart("tree-node-status", "");
+      status.setAttribute("aria-hidden", "true");
+      const fit = createPart("tree-node-fit", "");
+      fit.setAttribute("aria-hidden", "true");
+      button.append(picture, createPart("tree-node-name", theme.name), status, fit);
+      button.addEventListener("click", () => pressNode(index));
+      button.addEventListener("focus", () => showNodeDetail(index));
+      button.addEventListener("pointerenter", () => showNodeDetail(index));
+      return button;
     }),
   );
+  new ResizeObserver(drawTreeLines).observe(themeTree);
 }
 
-// Moves the highlight, which is also the one wheel item reachable with Tab.
-function highlightTheme(index, focus = false) {
-  const theme = themes[index];
-  const tiers = ladder(index);
-  themeWheel.querySelectorAll(".theme-choice").forEach((choice, i) => {
-    choice.tabIndex = i === index ? 0 : -1;
-    choice.classList.toggle("highlighted", i === index);
-    if (i === index && focus) choice.focus();
+const nodeButtons = () => [...themeTree.querySelectorAll(".tree-node")];
+
+// A node's state: unlocked, affordable (can be unlocked now) or locked.
+function nodeState(index) {
+  if (game.stardust_node_unlocked(index)) return "unlocked";
+  const affordable = game.stardust_node_available(index) && game.stardust_dust() >= tree[index].cost;
+  return affordable ? "affordable" : "locked";
+}
+
+// Why a locked node can't be unlocked yet, or null if it can.
+function lockedReason(index) {
+  const missing = tree[index].requires.find((p) => !game.stardust_node_unlocked(p));
+  if (missing !== undefined) return `Unlock ${themes[tree[missing].theme].name} first.`;
+  const short = tree[index].cost - game.stardust_dust();
+  return short > 0 ? `Needs ${short} more stardust.` : null;
+}
+
+// A node in words, for its label and the line under the tree.
+function describeNode(index) {
+  const node = tree[index];
+  const theme = themes[node.theme];
+  const tiers = ladder(node.theme);
+  const fit = fitNote(node.theme);
+  const about = `${theme.name}, ${tiers[0].name} to ${tiers[tiers.length - 1].name}, ${node.branch}${fit ? `, ${fit}` : ""}.`;
+  const state = nodeState(index);
+  if (state === "unlocked") {
+    if (node.theme === currentTheme) return `${about} In use.`;
+    if (fit) return `${about} Unlocked, but it can't be played on this board.`;
+    return game.stardust_can_switch_theme() === 1
+      ? `${about} Unlocked. Press to use it.`
+      : `${about} Unlocked. Themes can be changed before the first move or when the game ends.`;
+  }
+  if (state === "affordable") return `${about} Press to unlock it for ${node.cost} stardust.`;
+  return `${about} Locked: costs ${node.cost} stardust. ${lockedReason(index)}`;
+}
+
+function showNodeDetail(index) {
+  byId("tree-detail").textContent = describeNode(index);
+}
+
+// Shows each node's state and the stardust to spend.
+function renderTree() {
+  byId("tree-dust").textContent = game.stardust_dust();
+  nodeButtons().forEach((button, index) => {
+    const node = tree[index];
+    const state = nodeState(index);
+    const current = node.theme === currentTheme;
+    button.dataset.state = state;
+    // Locked and not fitting the board are separate: a theme can be both, and
+    // can still be unlocked. An unlocked one that doesn't fit can't be used,
+    // but stays focusable so the detail can say where it fits.
+    const fit = fitNote(node.theme);
+    if (fit && state === "unlocked") button.setAttribute("aria-disabled", "true");
+    else button.removeAttribute("aria-disabled");
+    button.querySelector(".tree-node-fit").textContent = fit;
+    if (current) button.setAttribute("aria-current", "true");
+    else button.removeAttribute("aria-current");
+    button.querySelector(".tree-node-status").textContent =
+      state === "unlocked" ? (current ? "✓ In use" : "✓ Unlocked") : `${state === "locked" ? "🔒" : "✨"} ${node.cost}`;
+    button.setAttribute("aria-label", describeNode(index));
   });
-  byId("theme-hub-name").textContent = theme.name;
-  byId("theme-hub-range").textContent =
-    `${tiers[0].name} → ${tiers[tiers.length - 1].name}`;
-  byId("theme-hub-win").textContent = fitNote(index) || theme.win;
+  drawTreeLines();
 }
 
-function openThemeWheel() {
-  if (game.stardust_can_switch_theme() !== 1 || themeDialog.open) return;
+// Draws a line from each node to every node it requires, from the right edge
+// of one to the left edge of the other. Lines bend halfway across the gap
+// before the later node, so branches share a trunk.
+function drawTreeLines() {
+  if (!themeDialog.open) return;
+  const svg = themeTree.querySelector(".tree-lines");
+  const buttons = nodeButtons();
+  svg.setAttribute("width", themeTree.scrollWidth);
+  svg.setAttribute("height", themeTree.scrollHeight);
+  const gap = Number.parseFloat(getComputedStyle(themeTree).columnGap) || 0;
+  const paths = tree.flatMap((node, index) =>
+    node.requires.map((parent) => {
+      const from = buttons[parent];
+      const to = buttons[index];
+      const x1 = from.offsetLeft + from.offsetWidth;
+      const y1 = from.offsetTop + from.offsetHeight / 2;
+      const x2 = to.offsetLeft;
+      const y2 = to.offsetTop + to.offsetHeight / 2;
+      const bend = x2 - gap / 2;
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", `M${x1} ${y1}H${bend}V${y2}H${x2}`);
+      const state = game.stardust_node_unlocked(index)
+        ? "unlocked"
+        : game.stardust_node_unlocked(parent) ? "open" : "locked";
+      path.setAttribute("class", state);
+      return path;
+    }),
+  );
+  // Lines into unlocked nodes go last, so they're drawn over the others.
+  const order = { locked: 0, open: 1, unlocked: 2 };
+  paths.sort((a, b) => order[a.getAttribute("class")] - order[b.getAttribute("class")]);
+  svg.replaceChildren(...paths);
+}
+
+function openThemeTree() {
+  if (themeDialog.open) return;
+  // The tree opens mid-game too, so a falling Tetris piece pauses behind it.
+  if (isTetris()) game.stardust_tetris_set_paused(1);
   settle(); // Nothing should be moving behind the dialog.
-  themeWheel.querySelectorAll(".theme-choice").forEach((choice, i) => {
-    if (i === currentTheme) choice.setAttribute("aria-current", "true");
-    else choice.removeAttribute("aria-current");
-    // The lowest tier, and whether the theme fits, depend on the board, which
-    // may have changed. Themes that don't fit stay focusable so the hub can
-    // say where they can be played.
-    const tiers = ladder(i);
-    const note = fitNote(i);
-    choice.querySelector(".theme-choice-range").textContent =
-      `, ${tiers[0].name} to ${tiers[tiers.length - 1].name}${note ? `, ${note}` : ""}`;
-    if (note) choice.setAttribute("aria-disabled", "true");
-    else choice.removeAttribute("aria-disabled");
-  });
   themeDialog.showModal();
-  highlightTheme(currentTheme, true);
+  renderTree();
+  const current = tree.findIndex((node) => node.theme === currentTheme);
+  const button = nodeButtons()[Math.max(current, 0)];
+  button.focus();
+  button.scrollIntoView({ block: "nearest", inline: "nearest" });
+  showNodeDetail(Math.max(current, 0));
 }
 
-function pickTheme(index) {
-  if (!themeFits(index)) return;
-  chooseTheme(index);
-  themeDialog.close();
+// Unlocks a node the player can afford, or uses an unlocked node's theme if
+// the game allows it now. Otherwise says why not.
+function pressNode(index) {
+  const node = tree[index];
+  const name = themes[node.theme].name;
+  const say = (text) => {
+    byId("tree-detail").textContent = text;
+    byId("tree-status").textContent = text;
+  };
+  const state = nodeState(index);
+  if (state === "unlocked") {
+    if (node.theme === currentTheme) {
+      themeDialog.close();
+    } else if (!themeFits(node.theme)) {
+      say(`${name} doesn't fit this board: ${fitNote(node.theme)}.`);
+    } else if (game.stardust_can_switch_theme() === 1) {
+      chooseTheme(node.theme);
+      themeDialog.close();
+    } else {
+      say(`${name} is unlocked. Themes can be changed before the first move or when the game ends.`);
+    }
+  } else if (state === "affordable" && game.stardust_unlock(index) === 1) {
+    saveUnlocks();
+    renderTree();
+    renderThemeControl();
+    const usable = game.stardust_can_switch_theme() === 1 && themeFits(node.theme);
+    const next = usable ? " Press it again to use it." : "";
+    say(`Unlocked ${name} for ${node.cost} stardust.${next}`);
+  } else {
+    say(`${name} is locked. ${lockedReason(index)}`);
+  }
 }
 
-// Arrow keys go around the wheel: Left and Up counter-clockwise, Right and
-// Down clockwise. Enter and Space press the focused button, and Esc closes.
-function onWheelKeyDown(event) {
-  const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
-  if (!step) return;
+// Arrow keys move to the nearest node in that direction: across columns for
+// Left and Right, and across rows for Up and Down.
+function onTreeKeyDown(event) {
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+  const focused = event.target.closest?.(".tree-node");
+  if (!step || !focused) return;
   event.preventDefault();
-  const highlighted = themeWheel.querySelector(".theme-choice.highlighted");
-  const index = highlighted ? Number(highlighted.dataset.index) : currentTheme;
-  highlightTheme((index + step + themes.length) % themes.length, true);
+  const from = tree[Number(focused.dataset.index)];
+  const [dx, dy] = step;
+  let best = null;
+  let bestScore = Infinity;
+  tree.forEach((node, index) => {
+    const across = dx ? (node.column - from.column) * dx : (node.row - from.row) * dy;
+    if (across <= 0) return;
+    const aside = dx ? Math.abs(node.row - from.row) : Math.abs(node.column - from.column);
+    const score = across * 2 + aside * 3;
+    if (score < bestScore) {
+      bestScore = score;
+      best = index;
+    }
+  });
+  if (best !== null) nodeButtons()[best].focus();
 }
 
 // Changes the theme if the game allows it. Redraws everything at once.
@@ -654,9 +833,14 @@ function move(direction) {
     tilesLayer.getBoundingClientRect();
   }
   const bestBefore = game.stardust_best();
+  const dustBefore = game.stardust_dust();
   if (!game.stardust_try_move(direction)) return;
   saveGame();
   if (game.stardust_best() !== bestBefore) saveBest(game.stardust_best());
+  if (game.stardust_dust() !== dustBefore) {
+    saveUnlocks();
+    byId("dust-count").textContent = game.stardust_dust();
+  }
 
   const resting = new Map(
     [...tilesLayer.children].map((tile) => [tile.dataset.cell, tile]),
@@ -753,7 +937,8 @@ function onKeyDown(event) {
   } else if (event.key === "n" || event.key === "N") {
     newGame();
   } else if (event.key === "t" || event.key === "T") {
-    if (game.stardust_can_switch_theme() === 1) chooseTheme(nextTheme());
+    event.preventDefault();
+    openThemeTree();
   } else if (event.key === "b" || event.key === "B") {
     chooseMode(nextMode());
   } else if ((event.key === "c" || event.key === "C") && overlayKind === "win") {
@@ -892,12 +1077,12 @@ function buildPage() {
   board.tabIndex = -1;
 
   renderTierList();
-  buildThemeWheel();
-  themeButton.addEventListener("click", openThemeWheel);
-  themeDialog.addEventListener("keydown", onWheelKeyDown);
+  buildThemeTree();
+  themeButton.addEventListener("click", openThemeTree);
+  themeDialog.addEventListener("keydown", onTreeKeyDown);
   byId("theme-close").addEventListener("click", () => themeDialog.close());
   closeOnBackdrop(themeDialog);
-  // Hand the keyboard back to the button that opened the wheel.
+  // Hand the keyboard back to the button that opened the tree.
   themeDialog.addEventListener("close", () => themeButton.focus());
 
   boardButton.addEventListener("click", () => chooseMode(nextMode()));
@@ -941,9 +1126,12 @@ async function start() {
   game.stardust_init(seed, loadBest(0));
   modes = readModes(game.memory);
   themes = readThemes(game.memory);
-  // Before restoring a game: a game in progress can't change theme, but this isn't a change.
+  tree = readTree(game.memory);
+  loadUnlocks();
+  // Before restoring a game: a game in progress can't change theme, but this
+  // isn't a change. A locked theme falls back to the default.
   currentTheme = loadTheme();
-  game.stardust_set_theme(currentTheme);
+  if (game.stardust_set_theme(currentTheme) !== 1) currentTheme = 0;
   if (!restoreGame()) {
     // A missing or invalid save means a fresh game on the first mode.
     game.stardust_set_mode(0, loadBest(0));

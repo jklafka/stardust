@@ -702,7 +702,7 @@ button:focus-visible {
   filter: none;
 }
 
-/* A theme's top tile, shown on the button and on the wheel. */
+/* A theme's top tile, shown on the button and in the theme tree. */
 .theme-picture {
   display: grid;
   place-items: center;
@@ -723,16 +723,13 @@ button:focus-visible {
   font-size: 1.1rem;
 }
 
-/* The small square has no room for marks, so it shows only the symbol. */
-.theme-button .label-mark {
+/* The small squares have no room for marks, so they show only the symbol. */
+.theme-button .label-mark,
+.tree-node .label-mark {
   display: none;
 }
 
-.theme-button:disabled .theme-picture {
-  opacity: 0.7;
-}
-
-/* The wheel opens without moving: the dialog and its backdrop only fade in. */
+/* Dialogs open without moving: the dialog and its backdrop only fade in. */
 .theme-dialog {
   width: min(420px, 100vw - 24px);
   max-height: calc(100dvh - 24px);
@@ -766,126 +763,197 @@ button:focus-visible {
   text-transform: uppercase;
 }
 
-/* Themes sit at fixed points on a circle. app.js sets --x and --y (the
-   direction from the center) for each choice, and --item (a choice's size as
-   a percentage of the wheel), which shrinks as more themes share the circle. */
-.theme-wheel {
-  --radius: calc((50 - var(--item) / 2 - 1) * 1%);
-  position: relative;
-  container-type: inline-size;
-  aspect-ratio: 1;
-  width: min(100%, calc(100dvh - 140px));
-  min-width: min(100%, 240px);
-  margin-inline: auto;
+/* The theme tree is wider than the other dialogs, and scrolls inside when it
+   doesn't fit, so it works on phones. */
+.tree-dialog {
+  width: min(600px, 100vw - 24px);
+  display: none;
+  flex-direction: column;
 }
 
-.theme-wheel::before {
-  content: "";
-  position: absolute;
-  inset: calc(50% - var(--radius));
-  border: 2px solid var(--empty);
-  border-radius: 50%;
+.tree-dialog[open] {
+  display: flex;
 }
 
-.theme-hub {
-  position: absolute;
-  inset: calc(50% - var(--radius) + var(--item) * 0.5% + 3%);
-  display: grid;
-  place-content: center;
-  gap: 2px;
-  font-size: clamp(11px, 3.4cqw, 14px);
-  text-wrap: balance;
-  line-height: 1.2;
+.tree-balance {
+  margin: 0;
+  font-size: 1.1rem;
 }
 
-.theme-hub strong {
+.tree-balance strong {
   color: var(--accent);
-  font-size: clamp(15px, 5.2cqw, 20px);
+  font-variant-numeric: tabular-nums;
 }
 
-.theme-hub span {
+.tree-help,
+.tree-detail {
+  margin: 4px 0 0;
   color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.35;
 }
 
-.theme-choice {
-  position: absolute;
-  left: calc(50% + var(--x) * var(--radius));
-  top: calc(50% + var(--y) * var(--radius));
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 2px;
-  width: calc(var(--item) * 1%);
-  aspect-ratio: 1;
+/* Long enough for most details, so the dialog doesn't jump as focus moves. */
+.tree-detail {
+  min-height: calc(2 * 1.35em);
+  margin-top: 8px;
+}
+
+.tree-scroll {
+  overflow: auto;
   min-height: 0;
-  padding: 0;
-  border: 2px solid var(--empty);
-  border-radius: 50%;
-  background: var(--space);
-  color: var(--text);
-  /* Names shrink with the circles, so long ones like Computing still fit. */
-  font-size: clamp(10px, calc(var(--item) * 0.17cqw), 15px);
+  margin: 10px -16px 0;
+  padding: 4px 16px 8px;
+  overscroll-behavior: contain;
+}
+
+/* app.js places each node on this grid by its column and row, and sets
+   --columns. The lines sit behind the nodes, in the gaps between them. */
+.theme-tree {
+  --node: 92px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 3), var(--node));
+  grid-auto-rows: auto;
+  gap: 6px 22px;
+  justify-content: center;
+  width: max-content;
+  min-width: 100%;
+}
+
+.tree-lines {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tree-lines path {
+  fill: none;
+  stroke: var(--empty);
+  stroke-width: 2;
+}
+
+.tree-lines path.open {
+  stroke: var(--muted);
+  stroke-dasharray: 4 3;
+}
+
+.tree-lines path.unlocked {
+  stroke: var(--accent);
+}
+
+/* A branch's name sits above its first row, from the second column on. */
+.tree-branch {
+  grid-column: 2 / -1;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.7rem;
   font-weight: 600;
-  line-height: 1.1;
-  transform: translate(-50%, -50%);
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.tree-node {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 88px;
+  padding: 6px 4px;
+  border: 2px solid var(--empty);
+  border-radius: 10px;
+  background: var(--space);
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.15;
   transition: background-color 200ms ease-in-out, border-color 200ms ease-in-out;
 }
 
-.theme-choice:hover {
+.tree-node:hover {
   filter: none;
+  background: var(--panel);
 }
 
-.theme-choice .theme-picture {
-  width: auto;
-  height: auto;
+.tree-node .theme-picture {
   background: none;
 }
 
-.theme-choice .glyph {
-  font-size: clamp(20px, 9cqw, 36px);
+.tree-node-status {
+  font-size: 0.75rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
-.theme-choice .label {
-  font-size: clamp(16px, 7cqw, 28px);
+/* Locked nodes are dimmed. Their status starts with a lock, so the state
+   doesn't rely on color alone. */
+.tree-node[data-state="locked"] .theme-picture {
+  opacity: 0.4;
 }
 
-.theme-choice .sprite {
-  height: max(24px, 12cqw);
-  height: max(24px, round(down, 13cqw, 24px));
+/* An affordable node has a dashed gold border and shows its cost in gold. */
+.tree-node[data-state="affordable"] {
+  border-style: dashed;
+  border-color: var(--accent);
+  color: var(--text);
 }
 
-@media (min-resolution: 2dppx) {
-  .theme-choice .sprite {
-    height: max(24px, round(down, 13cqw, 12px));
-  }
+.tree-node[data-state="affordable"] .tree-node-status {
+  color: var(--accent);
+  font-weight: 700;
 }
 
-.theme-choice.highlighted {
+.tree-node[data-state="unlocked"] {
   border-color: var(--muted);
-  background: var(--empty);
+  color: var(--text);
 }
 
-.theme-choice[aria-current="true"] {
+/* The current theme's border is thicker as well as gold, and its status says
+   "In use". */
+.tree-node[aria-current="true"] {
+  border-width: 3px;
   border-color: var(--accent);
 }
 
-.theme-choice[aria-current="true"] .theme-choice-name {
+.tree-node[aria-current="true"] .tree-node-name {
   color: var(--accent);
 }
 
-/* The current theme's ring is thicker as well as gold, so the mark doesn't
-   rely on color alone. A word or symbol would crowd the small circles. */
-.theme-choice[aria-current="true"] {
-  border-width: 4px;
+/* The stardust shown on the theme button. */
+.dust {
+  margin-left: auto;
+  padding-left: 4px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }
 
-/* A theme that doesn't fit the board. The hub names the boards it fits. */
-.theme-choice[aria-disabled="true"] {
-  border-style: dashed;
+/* Phones: three columns of nodes fit without scrolling sideways. */
+@media (max-width: 430px) {
+  .theme-tree {
+    --node: 84px;
+    column-gap: 16px;
+  }
+}
+
+/* Boards a theme fits, such as "4×4 only", shown when it doesn't fit this
+   one. An unlocked theme that doesn't fit can't be used here, so it's dimmed. */
+.tree-node-fit {
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
+.tree-node-fit:empty {
+  display: none;
+}
+
+.tree-node[aria-disabled="true"] {
   cursor: default;
 }
 
-.theme-choice[aria-disabled="true"] > * {
+.tree-node[aria-disabled="true"] .theme-picture {
   opacity: 0.45;
 }
 
@@ -1232,6 +1300,17 @@ kbd {
     display: none;
   }
 
+  /* The theme button also shows the stardust, so it packs tighter. */
+  .theme-row {
+    column-gap: 8px;
+  }
+
+  .theme-button {
+    gap: 6px;
+    min-width: 0;
+    padding-inline: 8px 10px;
+  }
+
   /* The tier list becomes one strip of pictures, smallest on the left. Tiles
      show names, so the strip drops them, though screen readers still read them.
      Tiers not reached yet are dimmed and the highest one is marked. */
@@ -1392,7 +1471,7 @@ kbd {
     animation: none;
   }
 
-  .theme-choice {
+  .tree-node {
     transition: none;
   }
 

@@ -46,7 +46,8 @@ Make the top tile (a Universe in the Scale theme) to win, then keep playing for 
 | Mouse drag or swipe | Move tiles in the direction of the drag |
 | `n` | Start a new game immediately |
 | `c` | Keep playing after winning |
-| `t` | Change theme. Only works before the first move, while the win message shows, or after the game ends |
+| `t` | In the terminal, switch to the next unlocked theme. Only works before the first move, while the win message shows, or after the game ends. On the web, open the theme tree |
+| `u` | Open the theme tree (terminal only). `w`/`s` or Up/Down pick a theme, Enter unlocks or uses it, and `u` closes it |
 | `q` or Ctrl-C | Quit (terminal only) |
 
 In a terminal, swipes only work if your terminal app sends touch as mouse input, which depends on the app. While the terminal version is running, it captures the mouse, so you can't select text in the usual way.
@@ -73,6 +74,18 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
 The game has these themes: Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes and Databases. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+
+### Theme tree and stardust
+
+At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that makes a tile of rank 6 earns 1, and each rank above that earns twice as much, so rank 11 earns 32. A decent 4×4 game earns about 100. Spend stardust in the theme tree to unlock themes, which branch out from Scale:
+
+- **Science:** Scale → Fusion (100) → Minerals (250)
+- **Life:** Botany (100)
+- **Culture:** Messages (100) → Dynasties (250), and Notes (100) → Fantasy (250)
+- **Technology:** Computing (100) → Databases (250)
+- **Language:** Phonemes (100)
+
+A theme can be unlocked once the one before it is, at any time, even mid-game. Stardust adds up across games and boards. On the web, the theme button shows your stardust and opens the tree. In the terminal, the panel shows it, and `u` opens the tree. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 #### Scale
 
@@ -278,6 +291,7 @@ New tiles are the first tile 90% of the time and the second 10% of the time (Ato
 
 - **Best score:** the terminal version saves your best score in `~/.stardust_best`, and the web version saves it in your browser. The two aren't linked. Either way, one best score is shared across all themes.
 - **Theme:** the terminal version remembers your theme in `~/.stardust_theme`, and the web version remembers it in your browser.
+- **Theme tree:** the terminal version saves your stardust and unlocked themes in `~/.stardust_unlocks`, and the web version saves them in your browser. The two aren't linked.
 - **Saved game:** the web version saves the game in progress in your browser, so it's still there after a refresh. The terminal version doesn't save games, so quitting ends the current one.
 - **Terminal size:** the full layout, with a side panel listing every tile, needs 71x24. Narrower terminals such as phones get a compact layout that needs 46x25.
 - **Repeatable games:** in the terminal, `stardust --seed 7` (or `cargo run --release -- --seed 7`) gives the same tile placements each time if you make the same moves.
@@ -300,17 +314,19 @@ The repo is a Cargo workspace, with the game rules shared by both versions:
 |---|---|
 | `core/src/lib.rs` | Rules, tiles, themes, scoring and spawning, shared by both versions |
 | `core/src/tetris.rs` | Tetris's rules, themed by the same tiers |
+| `core/src/tree.rs` | The theme tree: costs, unlocking and earning stardust |
 | `terminal/src/input.rs` | Key and mouse parsing, and swipe detection |
 | `terminal/src/screen.rs` | Cell buffer that redraws only changed rows |
 | `terminal/src/app.rs` | Layouts, drawing, animation and the main loop |
 | `terminal/src/terminal.rs` | Raw mode, terminal size, input and signals |
 | `terminal/src/best.rs` | Loading and saving the best score |
 | `terminal/src/theme.rs` | Loading and saving the chosen theme |
+| `terminal/src/unlocks.rs` | Loading and saving the theme tree's unlocks and stardust |
 | `terminal/src/main.rs` | Argument parsing and startup |
 | `web/src/lib.rs` | Functions exported to the page from WebAssembly |
 | `web/src/sprites/` | Pixel art for the themes drawn with sprites |
 | `web/src/labels/` | Text labels, such as IPA symbols, for the themes drawn with labels |
-| `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score and theme |
+| `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score, theme and theme tree |
 | `web/www/tetris.js` | Tetris on the page: drawing the well, keys and touch gestures |
 | `web/index.template.html`, `web/www/style.css` | The page itself, including the theme colors |
 | `web/www/404.html` | The page shown for unknown addresses |

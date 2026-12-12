@@ -1,6 +1,9 @@
 //! The rules of the game, independent of the terminal.
 
 pub mod tetris;
+pub mod tree;
+
+use tree::Unlocks;
 
 pub struct Tier {
     pub name: &'static str,
@@ -924,16 +927,23 @@ impl Game {
         self.can_switch_theme()
     }
 
-    /// Moves to the next theme that fits the board, if switching is allowed.
-    /// Returns true if it changed. The board and score are never touched.
-    pub fn cycle_theme(&mut self) -> bool {
+    /// Whether a theme, by its index, may be chosen now that the board is
+    /// this one: it fits the board and it's unlocked in the theme tree. This
+    /// is the one place that decides which themes a player can choose.
+    pub fn theme_available(&self, index: usize, unlocks: &Unlocks) -> bool {
+        self.theme_fits(index) && unlocks.theme_unlocked(self.themes[index].id)
+    }
+
+    /// Moves to the next available theme if switching is allowed. Returns true
+    /// if it changed. The board and score are never touched.
+    pub fn cycle_theme(&mut self, unlocks: &Unlocks) -> bool {
         if !self.can_switch_theme() {
             return false;
         }
         let count = self.themes.len();
         let next = (1..count)
             .map(|step| (self.theme + step) % count)
-            .find(|&index| self.theme_fits(index));
+            .find(|&index| self.theme_available(index, unlocks));
         match next {
             Some(index) => {
                 self.theme = index;
@@ -1258,15 +1268,15 @@ mod tests {
             game.set_theme(ELEVEN);
             assert_eq!(game.theme, 0);
             // Cycling skips it, both from the theme before it and after it.
-            assert!(game.cycle_theme());
+            assert!(game.cycle_theme(&Unlocks::every_theme()));
             assert_eq!(game.theme, 2);
-            assert!(game.cycle_theme());
+            assert!(game.cycle_theme(&Unlocks::every_theme()));
             assert_eq!(game.theme, 0);
         }
         // On a 4x4 board it can.
         let mut game = Game::new(1, 0).with_themes(&MIXED);
         assert!(game.theme_fits(ELEVEN));
-        assert!(game.cycle_theme());
+        assert!(game.cycle_theme(&Unlocks::every_theme()));
         assert_eq!(game.theme().id, "eleven");
         game.set_theme(2);
         game.set_theme(ELEVEN);
@@ -1284,7 +1294,7 @@ mod tests {
             top_rank: 12,
         };
         let mut game = Game::with_mode(1, 0, &ALONE).with_themes(&MIXED[..2]);
-        assert!(!game.cycle_theme());
+        assert!(!game.cycle_theme(&Unlocks::every_theme()));
         assert_eq!(game.theme, 0);
     }
 
@@ -1365,7 +1375,7 @@ mod tests {
         game.try_move(Left);
         assert_eq!(game.moves, 1);
         assert!(!game.can_switch_theme()); // mid-game
-        assert!(!game.cycle_theme());
+        assert!(!game.cycle_theme(&everything()));
         assert_eq!(game.theme, 0);
 
         game.board = Board::from_rows(FULL); // game over
@@ -1383,19 +1393,53 @@ mod tests {
         assert!(game.can_switch_theme());
     }
 
+    /// A player who has unlocked every node in the theme tree.
+    fn everything() -> Unlocks {
+        let mut unlocks = Unlocks::new();
+        unlocks.earn(u32::MAX);
+        while let Some(node) = unlocks.cheapest_affordable() {
+            unlocks.unlock(node);
+        }
+        unlocks
+    }
+
     #[test]
     fn switching_keeps_board_and_score() {
         let mut game = Game::new(1, 0);
         game.board = row([3, 2, 0, 0]);
         game.score = 77;
         let board = game.board;
-        // Cycling visits every theme in order, then wraps back to the first.
-        for theme in THEMES.iter().skip(1).chain(&THEMES[..1]) {
-            assert!(game.cycle_theme());
-            assert_eq!(game.theme().id, theme.id);
+        // Cycling visits every theme in the tree in order, then wraps back to
+        // the first.
+        let unlocks = everything();
+        let available: Vec<_> = (0..THEMES.len())
+            .filter(|&i| game.theme_available(i, &unlocks))
+            .collect();
+        for &theme in available.iter().skip(1).chain(&available[..1]) {
+            assert!(game.cycle_theme(&unlocks));
+            assert_eq!(game.theme, theme);
         }
         assert_eq!((game.board, game.score), (board, 77));
         game.set_theme(99);
+        assert_eq!(game.theme, 0);
+    }
+
+    #[test]
+    fn cycling_skips_locked_themes() {
+        let mut game = Game::new(1, 0);
+        let mut unlocks = Unlocks::new();
+        assert!(!game.cycle_theme(&unlocks), "only the root is unlocked");
+        assert_eq!(game.theme, 0);
+        unlocks.earn(1000);
+        let notes = tree::node_index("notes").unwrap();
+        assert!(unlocks.unlock(notes));
+        let notes_theme = theme_index("notes").unwrap();
+        assert!(game.theme_available(notes_theme, &unlocks));
+        assert!(!game.theme_available(theme_index("fantasy").unwrap(), &unlocks));
+        assert!(!game.theme_available(THEMES.len(), &unlocks));
+        assert!(game.cycle_theme(&unlocks));
+        assert_eq!(game.theme, notes_theme);
+        assert!(game.cycle_theme(&unlocks));
         assert_eq!(game.theme, 0);
     }
 

@@ -13,6 +13,7 @@ use std::sync::Mutex;
 
 use sprites::Sprite;
 use stardust_core::tetris::{self, Action, Piece, Tetris};
+use stardust_core::tree::{self, TREE, Unlocks, dust_for_move};
 use stardust_core::{Cell, Direction, Game, MAX_RANK, MAX_SIZE, MODES, Slide, THEMES};
 
 /// The mode index the page uses for Tetris: one past the merge game's modes.
@@ -23,6 +24,7 @@ struct Session {
     tetris: Tetris,
     /// Tetris is the current mode, so the shared exports describe it.
     playing_tetris: bool,
+    unlocks: Unlocks,
     slides: Vec<Slide>,
     spawned: Vec<Cell>,
 }
@@ -33,6 +35,7 @@ impl Session {
             game: Game::new(seed as u64, best),
             tetris: Tetris::new(seed as u64, 0),
             playing_tetris: false,
+            unlocks: Unlocks::new(),
             slides: Vec::new(),
             spawned: Vec::new(),
         }
@@ -44,6 +47,20 @@ impl Session {
             THEMES.get(index).is_some_and(tetris::theme_fits)
         } else {
             self.game.theme_fits(index)
+        }
+    }
+
+    /// Whether a theme can be chosen in the current mode: it fits and it's
+    /// unlocked in the theme tree. For the merge game this is
+    /// `Game::theme_available`; Tetris has its own fit.
+    fn theme_available(&self, index: usize) -> bool {
+        if self.playing_tetris {
+            self.theme_fits(index)
+                && THEMES
+                    .get(index)
+                    .is_some_and(|theme| self.unlocks.theme_unlocked(theme.id))
+        } else {
+            self.game.theme_available(index, &self.unlocks)
         }
     }
 
@@ -126,6 +143,7 @@ impl Session {
         let Some((result, spawned)) = self.game.try_move(direction) else {
             return false;
         };
+        self.unlocks.earn(dust_for_move(&result));
         self.slides = result.slides;
         self.spawned = spawned;
         true
@@ -585,15 +603,22 @@ pub extern "C" fn stardust_theme_fits(theme: u32, mode: u32) -> u32 {
     }
 }
 
+/// Whether a theme can be chosen in the current mode: it fits and it's
+/// unlocked in the theme tree.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_theme_available(index: u32) -> u32 {
+    with_session(|session| session.theme_available(index as usize) as u32)
+}
+
 /// Chooses a theme by index. Returns 1 if it is now the current theme, and 0
-/// if the index is out of range, the theme doesn't fit the current board, or
-/// switching isn't allowed (unless it is already current). The board and
-/// score never change.
+/// if the index is out of range, the theme doesn't fit the current board or
+/// is locked, or switching isn't allowed (unless it is already current). The
+/// board and score never change.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_set_theme(index: u32) -> u32 {
     with_session(|session| {
         let index = index as usize;
-        if !session.theme_fits(index) {
+        if !session.theme_available(index) {
             return 0;
         }
         if index as u32 != stardust_theme_of(session) {
@@ -605,6 +630,102 @@ pub extern "C" fn stardust_set_theme(index: u32) -> u32 {
         }
         1
     })
+}
+
+/// Stardust the player has to spend. Moves earn it; see `dust_for_move`.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_dust() -> u32 {
+    with_session(|session| session.unlocks.dust())
+}
+
+/// Starts loading saved unlocks: only the root unlocked, with this much
+/// stardust. Follow with `stardust_unlocks_restore` for each unlocked node.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_unlocks_begin(dust: u32) {
+    with_session(|session| {
+        session.unlocks = Unlocks::new();
+        session.unlocks.earn(dust);
+    });
+}
+
+/// Marks a saved node unlocked, spending nothing. Returns 0 if there's no such
+/// node.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_unlocks_restore(node: u32) -> u32 {
+    with_session(|session| session.unlocks.restore(node as usize) as u32)
+}
+
+/// How many nodes the theme tree has. Node 0 is the root.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_node_count() -> u32 {
+    TREE.len() as u32
+}
+
+/// The index of a node's theme, or -1 if there's no such node.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_node_theme(node: u32) -> i32 {
+    tree::theme_of(node as usize).map_or(-1, |theme| theme as i32)
+}
+
+/// Stardust it costs to unlock a node.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_node_cost(node: u32) -> u32 {
+    TREE.get(node as usize).map_or(0, |n| n.cost)
+}
+
+/// How many nodes must be unlocked before this one.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_node_requirement_count(node: u32) -> u32 {
+    tree::requirements(node as usize).count() as u32
+}
+
+/// The node index of one of a node's requirements, or -1 if out of range.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_node_requirement(node: u32, index: u32) -> i32 {
+    tree::requirements(node as usize)
+        .nth(index as usize)
+        .map_or(-1, |p| p as i32)
+}
+
+/// Where a node is drawn. Bits, lowest first: column, row (8 each). See
+/// `tree::layout`.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_node_place(node: u32) -> u32 {
+    tree::layout()
+        .get(node as usize)
+        .map_or(0, |&(column, row)| column as u32 | (row as u32) << 8)
+}
+
+/// Where the UTF-8 name of a node's branch is stored.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_node_branch_ptr(node: u32) -> *const u8 {
+    TREE.get(node as usize)
+        .map_or(std::ptr::null(), |n| n.branch.name().as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_node_branch_len(node: u32) -> u32 {
+    TREE.get(node as usize)
+        .map_or(0, |n| n.branch.name().len() as u32)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_node_unlocked(node: u32) -> u32 {
+    with_session(|session| session.unlocks.is_unlocked(node as usize) as u32)
+}
+
+/// Whether every node this one requires is unlocked.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_node_available(node: u32) -> u32 {
+    with_session(|session| session.unlocks.is_available(node as usize) as u32)
+}
+
+/// Unlocks a node and spends its cost. Returns 1 if it was unlocked now, and 0
+/// if it was already, isn't available yet or costs more than the stardust.
+/// Allowed at any time, even mid-game.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_unlock(node: u32) -> u32 {
+    with_session(|session| session.unlocks.unlock(node as usize) as u32)
 }
 
 fn stardust_theme_of(session: &Session) -> u32 {
@@ -1165,8 +1286,18 @@ mod tests {
         assert_eq!(stardust_theme(), 0);
         assert_eq!(stardust_can_switch_theme(), 1);
         assert_eq!(stardust_set_theme(past), 0);
-        assert_eq!(stardust_set_theme(1), 1);
-        assert_eq!(stardust_theme(), 1);
+        // Only the root is unlocked at first.
+        let notes = stardust_core::theme_index("notes").unwrap() as u32;
+        assert_eq!(stardust_theme_available(notes), 0);
+        assert_eq!(stardust_set_theme(notes), 0);
+        with_session(|session| session.unlocks.earn(1000));
+        assert_eq!(
+            stardust_unlock(tree::node_index("notes").unwrap() as u32),
+            1
+        );
+        assert_eq!(stardust_theme_available(notes), 1);
+        assert_eq!(stardust_set_theme(notes), 1);
+        assert_eq!(stardust_theme(), notes);
         assert_eq!(stardust_theme_id_len(1), 7);
         assert_eq!(stardust_theme_name_len(0), 5);
         assert_eq!(
@@ -1187,12 +1318,12 @@ mod tests {
         assert_eq!(stardust_can_switch_theme(), 0);
         let (score, cell) = (stardust_score(), stardust_cell(0, 0));
         assert_eq!(stardust_set_theme(0), 0);
-        assert_eq!(stardust_set_theme(1), 1); // already current
-        assert_eq!(stardust_theme(), 1);
+        assert_eq!(stardust_set_theme(notes), 1); // already current
+        assert_eq!(stardust_theme(), notes);
         assert_eq!((stardust_score(), stardust_cell(0, 0)), (score, cell));
         stardust_new_game();
         assert_eq!(stardust_moves(), 0);
-        assert_eq!(stardust_theme(), 1); // survives a new game
+        assert_eq!(stardust_theme(), notes); // survives a new game
         assert_eq!(stardust_set_theme(0), 1);
     }
 
@@ -1214,6 +1345,52 @@ mod tests {
             assert!(count == 11 || count == 12);
         }
         assert_eq!(stardust_theme_fits(themes, 0), 0);
+    }
+
+    #[test]
+    fn tree_exports_describe_and_unlock_nodes() {
+        let _turn = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
+        stardust_init(1, 0);
+        let count = stardust_node_count();
+        assert_eq!(count as usize, TREE.len());
+        assert_eq!(stardust_node_theme(0), 0);
+        assert_eq!(stardust_node_theme(count), -1);
+        assert_eq!(stardust_node_cost(0), 0);
+        assert_eq!(stardust_node_requirement_count(0), 0);
+        assert_eq!(stardust_node_place(0), 0);
+        assert_eq!(stardust_node_branch_len(0), "Science".len() as u32);
+        assert!(stardust_node_branch_ptr(count).is_null());
+        let minerals = tree::node_index("minerals").unwrap() as u32;
+        let fusion = tree::node_index("fusion").unwrap() as u32;
+        assert_eq!(stardust_node_requirement_count(minerals), 1);
+        assert_eq!(stardust_node_requirement(minerals, 0), fusion as i32);
+        assert_eq!(stardust_node_requirement(minerals, 1), -1);
+        assert_eq!(stardust_node_place(minerals), 2);
+        assert_eq!(stardust_node_unlocked(0), 1);
+        assert_eq!(stardust_node_available(minerals), 0);
+        assert_eq!(stardust_dust(), 0);
+        assert_eq!(stardust_unlock(fusion), 0);
+
+        // A save loads without spending, and a reload starts over.
+        stardust_unlocks_begin(40);
+        assert_eq!(stardust_unlocks_restore(fusion), 1);
+        assert_eq!(stardust_unlocks_restore(count), 0);
+        assert_eq!(stardust_dust(), 40);
+        assert_eq!(stardust_node_unlocked(fusion), 1);
+        assert_eq!(stardust_node_available(minerals), 1);
+        assert_eq!(stardust_unlock(minerals), 0); // too poor
+        stardust_unlocks_begin(stardust_node_cost(minerals));
+        assert_eq!(stardust_node_unlocked(fusion), 0);
+        assert_eq!(stardust_unlocks_restore(fusion), 1);
+        assert_eq!(stardust_unlock(minerals), 1);
+        assert_eq!(stardust_dust(), 0);
+
+        // Merges of rank 6 and up earn stardust.
+        with_session(|session| {
+            session.game.board = Board::from_rows([[5, 5, 0, 0], [0; 4], [0; 4], [0; 4]]);
+        });
+        assert_eq!(stardust_try_move(2), 1);
+        assert_eq!(stardust_dust(), 1);
     }
 
     #[test]
@@ -1482,6 +1659,16 @@ mod tests {
         assert_eq!((stardust_mode(), stardust_best()), (0, 7));
     }
 
+    /// Unlocks every theme in the theme tree, for tests about other rules.
+    fn unlock_everything() {
+        with_session(|session| {
+            session.unlocks.earn(u32::MAX);
+            while let Some(node) = session.unlocks.cheapest_affordable() {
+                session.unlocks.unlock(node);
+            }
+        });
+    }
+
     /// Plays Tetris pieces straight down until one has locked.
     fn lock_a_piece() {
         assert_eq!(stardust_tetris_act(3), 1);
@@ -1491,6 +1678,7 @@ mod tests {
     fn tetris_is_the_mode_after_the_boards() {
         let _turn = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
         stardust_init(1, 0);
+        unlock_everything();
         let tetris = TETRIS_MODE as u32;
         let id = stardust_mode_id_ptr(tetris);
         assert!(!id.is_null());
