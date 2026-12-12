@@ -3,11 +3,12 @@ use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use stardust::app::App;
-use stardust::{best, board, terminal, theme};
+use stardust::{best, board, terminal, theme, unlocks};
 use stardust_core::{Game, MODES};
 
 const USAGE: &str = "\
-Merge tiles from an Atom up to a Universe. Press b to change the board.
+Merge tiles from an Atom up to a Universe. Press b to change the board, and u
+to unlock themes with the stardust you earn.
 
 Usage: stardust [--seed N]
 
@@ -59,9 +60,14 @@ fn main() -> ExitCode {
 
     let mode = &MODES[board::load()];
     let mut game = Game::with_mode(seed, best::load(mode), mode);
-    // A saved theme that doesn't fit the saved board leaves the default.
-    game.set_theme(theme::load());
-    let mut app = App::new(game);
+    let unlocks = unlocks::load();
+    // A saved theme that's locked, as every theme but the root is for a new
+    // player, or that doesn't fit the saved board leaves the default.
+    let saved_theme = theme::load();
+    if game.theme_available(saved_theme, &unlocks) {
+        game.set_theme(saved_theme);
+    }
+    let mut app = App::new(game, unlocks);
     match terminal::run(&mut app) {
         Ok(None) => {
             let game = &app.game;

@@ -21,19 +21,21 @@ python3 -m http.server -d web/www 8000    # Serve it at http://localhost:8000
 |---|---|
 | `core/src/lib.rs` | Rules, tiers, themes, scoring, spawning. No terminal or web code. |
 | `core/src/tetris.rs` | Tetris's rules, driven by `tick(ms)` so they never read a clock. |
+| `core/src/tree.rs` | The theme tree (`TREE`): costs, requirements, unlocking, earning stardust, and the unlocks' text format. |
 | `terminal/src/input.rs` | Turns raw bytes into events and drags into swipes. |
 | `terminal/src/screen.rs` | Cell buffer that redraws only changed rows. |
 | `terminal/src/app.rs` | Layouts, drawing, animation, main loop. |
 | `terminal/src/terminal.rs` | All `libc` and `unsafe` code: raw mode, size, input, signals. |
 | `terminal/src/best.rs` | Loads and saves the best score. |
 | `terminal/src/theme.rs` | Loads and saves the chosen theme in `~/.stardust_theme`. |
+| `terminal/src/unlocks.rs` | Loads and saves the theme tree's unlocks and stardust in `~/.stardust_unlocks`. |
 | `terminal/src/board.rs` | Loads and saves the chosen board (mode) in `~/.stardust_board`. |
 | `terminal/src/main.rs` | Argument parsing and startup. |
 | `web/src/lib.rs` | Plain functions exported from WebAssembly to the page. |
 | `web/src/colors.rs` | Test only: checks every page color scheme in `web/www/style.css` for complete tokens and readable contrast. |
 | `web/src/sprites/` | Pixel art for the themes drawn with sprites, one file per theme, drawn only by the web version. `mod.rs` lists which themes have sprites. |
 | `web/src/labels/` | Short text labels, such as IPA symbols, for the themes drawn with labels, drawn only by the web version. `mod.rs` lists which themes have labels. |
-| `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score and theme. |
+| `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score, theme and theme tree. |
 | `web/www/tetris.js` | Tetris on the page: canvas drawing, key repeat, touch gestures and the frame loop. `app.js` loads it with the release's `?v=`. |
 | `web/www/style.css`, `web/index.template.html` | The page itself, including the theme palettes. Edit the template, not the generated `web/www/index.html`. |
 | `web/www/manifest.webmanifest` | Lets players add the game to a home screen, where it opens without browser bars. |
@@ -60,7 +62,13 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 - Each theme has one short, true fact per tier (`Theme::facts`, at most `MAX_FACT_CHARS`), which the web version shows under the tier list. Don't repeat the tier's name in its fact, because the page shows the name in front of it. Check facts against a reliable source.
 - Switching is allowed only before the first move, while the win message shows, or when the game is over (`Game::can_switch_theme`). Boards follow the same rule (`Game::can_switch_mode`), and changing board starts a new game.
 - Every glyph must meet the `char_width` rule.
-- Adding a theme needs a CSS palette in `web/www/style.css` too.
+- Adding a theme needs a CSS palette in `web/www/style.css` too, and a node in `TREE` in `core/src/tree.rs`: one line with its id, branch, cost and the nodes it requires, after them. Tests check that every theme is in the tree once.
+
+**Theme tree**
+- Only the root (Scale, the default) is unlocked at first, for new and existing players. A saved theme that's locked falls back to it.
+- Merges earn stardust (`dust_for_move`), which adds up across games and boards. Unlocking spends it, needs every required node unlocked, and is allowed at any time. Choosing a theme still follows `Game::can_switch_theme`.
+- `Game::theme_available` is the one place that decides whether a theme can be chosen: unlocked and fitting the board. Both versions use it.
+- Saves: the web's `localStorage` key `stardust-unlocks` holds versioned JSON (`{"v":1,"dust":N,"unlocked":[ids]}`), and the terminal's `~/.stardust_unlocks` holds `Unlocks::to_text`. Unknown ids are skipped, an invalid save starts fresh (only the root, no stardust), and save failures never interrupt the game.
 - Themes drawn with sprites are listed in `web/src/sprites/mod.rs`, and each has its own file there. Sprites stay 16x24 with at most 15 colors plus transparency, like SNES sprites, and in tier order. Tests check all of this. Their tiers still need a glyph, because the terminal's tiles are too small to draw sprites.
 - Themes drawn with text labels are listed in `web/src/labels/mod.rs`, one label per tier in tier order, each short (at most `MAX_CHARS`) and unique within its theme. A theme uses sprites or labels, never both. Each theme with labels sets its font stack in `--label-font` in `style.css`. Their tiers still need a glyph for the terminal.
 

@@ -61,9 +61,10 @@
       <div id="theme" class="theme">
         <div class="theme-row">
           <span id="theme-label" class="theme-label">Theme</span>
-          <button id="theme-button" class="theme-button" type="button" aria-haspopup="dialog" aria-labelledby="theme-label theme-button-name">
+          <button id="theme-button" class="theme-button" type="button" aria-haspopup="dialog" aria-labelledby="theme-label theme-button-name theme-button-dust">
             <span id="theme-button-picture" class="theme-picture" aria-hidden="true"></span>
             <span id="theme-button-name"></span>
+            <span id="theme-button-dust" class="dust"><span aria-hidden="true">✨</span><span id="dust-count">0</span><span class="visually-hidden"> stardust</span></span>
           </button>
           <span id="board-label" class="theme-label">Board</span>
           <button id="board-button" class="board-button" type="button" aria-labelledby="board-label board-button" aria-describedby="board-rules"></button>
@@ -76,7 +77,7 @@
       </div>
 
       <p id="help" class="help">
-        <span class="key-help">Use the arrow keys, <kbd>WASD</kbd> or <kbd>IJKL</kbd>, or drag, to move. Press <kbd>n</kbd> for a new game, <kbd>t</kbd> to change theme and <kbd>b</kbd> to change board.</span>
+        <span class="key-help">Use the arrow keys, <kbd>WASD</kbd> or <kbd>IJKL</kbd>, or drag, to move. Press <kbd>n</kbd> for a new game, <kbd>t</kbd> for the theme tree and <kbd>b</kbd> to change board.</span>
         <span class="touch-help">Swipe anywhere to move.</span>
         <span class="tetris-key-help">Use <kbd>←</kbd> <kbd>→</kbd> to move, <kbd>↑</kbd> or <kbd>x</kbd> to turn, <kbd>z</kbd> to turn back, <kbd>↓</kbd> to drop faster, <kbd>Space</kbd> to drop, <kbd>c</kbd> to hold and <kbd>p</kbd> to pause.</span>
         <span class="tetris-touch-help">Drag to move, tap to turn, flick down to drop and swipe up to hold.</span>
@@ -89,15 +90,19 @@
       </aside>
     </div>
 
-    <dialog id="theme-dialog" class="theme-dialog" aria-labelledby="theme-dialog-title">
-      <h2 id="theme-dialog-title" class="theme-dialog-title">Choose a theme</h2>
-      <div id="theme-wheel" class="theme-wheel">
-        <div class="theme-hub" aria-hidden="true">
-          <strong id="theme-hub-name"></strong>
-          <span id="theme-hub-range"></span>
-          <span id="theme-hub-win"></span>
+    <!-- The theme tree. app.js places a button for each theme and draws the
+         lines between them. -->
+    <dialog id="theme-dialog" class="theme-dialog tree-dialog" aria-labelledby="theme-dialog-title" aria-describedby="tree-help">
+      <h2 id="theme-dialog-title" class="theme-dialog-title">Theme tree</h2>
+      <p class="tree-balance"><span aria-hidden="true">✨</span> <strong id="tree-dust">0</strong> stardust</p>
+      <p id="tree-help" class="tree-help">Merging tiles of rank 6 and up earns stardust. Spend it to unlock themes, starting from the left.</p>
+      <div class="tree-scroll">
+        <div id="theme-tree" class="theme-tree" role="group" aria-labelledby="theme-dialog-title">
+          <svg class="tree-lines" aria-hidden="true"></svg>
         </div>
       </div>
+      <p id="tree-detail" class="tree-detail"></p>
+      <p id="tree-status" class="visually-hidden" role="status"></p>
       <button id="theme-close" class="theme-close" type="button">Close</button>
     </dialog>
 
