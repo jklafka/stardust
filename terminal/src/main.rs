@@ -4,11 +4,13 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use stardust::app::App;
 use stardust::{best, board, terminal, theme, unlocks};
+use stardust_core::tetris::{self, Tetris};
 use stardust_core::{Game, MODES};
 
 const USAGE: &str = "\
-Merge tiles from an Atom up to a Universe. Press b to change the board, and u
-to unlock themes with the stardust you earn.
+Merge tiles from an Atom up to a Universe. Press b to change the board or to
+play Tetris with the same themes, and u to unlock themes with the stardust you
+earn.
 
 Usage: stardust [--seed N]
 
@@ -58,8 +60,10 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    let mode = &MODES[board::load()];
-    let mut game = Game::with_mode(seed, best::load(mode), mode);
+    let index = board::load();
+    let mode = MODES.get(index).unwrap_or(&MODES[0]);
+    let mut game = Game::with_mode(seed, best::load(mode.id), mode);
+    let mut tetris = Tetris::new(seed, best::load(tetris::ID));
     let unlocks = unlocks::load();
     // A saved theme that's locked, as every theme but the root is for a new
     // player, or that doesn't fit the saved board leaves the default.
@@ -67,15 +71,17 @@ fn main() -> ExitCode {
     if game.theme_available(saved_theme, &unlocks) {
         game.set_theme(saved_theme);
     }
-    let mut app = App::new(game, unlocks);
+    if unlocks.theme_unlocked(stardust_core::THEMES[saved_theme].id) {
+        tetris.set_theme(saved_theme);
+    }
+    let mut app = App::new(game, unlocks, tetris, index == board::TETRIS);
     match terminal::run(&mut app) {
         Ok(None) => {
-            let game = &app.game;
             let _ = writeln!(
                 std::io::stdout(),
                 "Thanks for playing. Score {}, best {}.",
-                game.score,
-                game.best
+                app.score(),
+                app.best()
             );
             ExitCode::SUCCESS
         }
