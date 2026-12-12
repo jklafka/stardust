@@ -72,7 +72,7 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany, Dynasties and Phonemes. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes and Databases. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 #### Scale
 
@@ -253,6 +253,24 @@ The tiles follow consonants by where in the mouth they're made, from the lips to
 | 9 | 🍇 Uvular /q/ | 256 |
 | 10 | 🧣 Pharyngeal /ħ/ | 512 |
 | 11 | 🎤 Glottal /ʔ/ | 1024 |
+
+#### Databases
+
+The tiles follow how we store data, from the punched cards that counted the 1890 US census, through the first database systems of the 1960s (GE's IDS, then IBM's IMS for Apollo), to IBM's System R, where SQL began. It then goes through the SQL databases that spread it: Oracle, Postgres, MySQL and SQLite. It ends with Google's Bigtable, MongoDB and Spanner, which spread data across thousands of machines and finally the whole planet. The web version shows each one as a short label in a monospace font, such as SQL's first name, SEQUEL, and shows a fact about each one. The terminal uses the emoji shown here. Boards with 12 tiers add dBase .DBF between Oracle and Postgres.
+
+| Rank | Tile | Points |
+|---:|---|---:|
+| 1 | 🎫 Punch card 1890 | Starting tile |
+| 2 | 🔗 IDS | 2 |
+| 3 | 🚀 IMS Apollo | 4 |
+| 4 | 🔬 System R SEQUEL | 8 |
+| 5 | 🔮 Oracle V2 | 16 |
+| 6 | 🐘 Postgres PG | 32 |
+| 7 | 🐬 MySQL LAMP | 64 |
+| 8 | 📱 SQLite .db | 128 |
+| 9 | 🌍 Bigtable 1 PB | 256 |
+| 10 | 🍃 MongoDB BSON | 512 |
+| 11 | 🌐 Spanner GPS | 1024 |
 
 New tiles are the first tile 90% of the time and the second 10% of the time (Atom or Cell in Scale).
 

@@ -23,9 +23,25 @@ const PHONEMES: [&str; 12] = [
     "/ʔ/", // Glottal
 ];
 
+/// Databases, as code names, file types and formats from each one's world.
+const DATABASES: [&str; 12] = [
+    "1890",   // Punch card: the census it tallied
+    "IDS",    // IDS
+    "Apollo", // IMS: built to track Apollo parts
+    "SEQUEL", // System R: SQL's first name
+    "V2",     // Oracle: its first release was Version 2
+    ".DBF",   // dBase: its table files
+    "PG",     // Postgres
+    "LAMP",   // MySQL: the M in the LAMP stack
+    ".db",    // SQLite: a database in one file
+    "1 PB",   // Bigtable: built for petabytes
+    "BSON",   // MongoDB: how it stores documents
+    "GPS",    // Spanner: GPS clocks keep its time
+];
+
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 1] = [("phonemes", &PHONEMES)];
+const THEMED: [(&str, &[&str]); 2] = [("phonemes", &PHONEMES), ("databases", &DATABASES)];
 
 /// A theme's labels, or None if the theme is drawn some other way.
 pub fn for_theme(id: &str) -> Option<&'static [&'static str]> {
@@ -58,6 +74,7 @@ mod tests {
         let ids: HashSet<&str> = THEMED.iter().map(|(id, _)| *id).collect();
         assert_eq!(ids.len(), THEMED.len());
         assert_eq!(for_theme("phonemes").map(<[_]>::len), Some(12));
+        assert_eq!(for_theme("databases").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("nope").is_none());
     }

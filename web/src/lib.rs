@@ -1338,6 +1338,7 @@ mod tests {
             assert!(!both, "{}", theme.id);
         }
         assert!(labels::for_theme("phonemes").is_some());
+        assert!(labels::for_theme("databases").is_some());
     }
 
     #[test]
