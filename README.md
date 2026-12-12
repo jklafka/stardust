@@ -73,7 +73,7 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes and Databases. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases and Indo-Euro. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
@@ -83,7 +83,7 @@ At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that 
 - **Life:** Botany (100)
 - **Culture:** Messages (100) → Dynasties (250), and Notes (100) → Fantasy (250)
 - **Technology:** Computing (100) → Databases (250)
-- **Language:** Phonemes (100)
+- **Language:** Phonemes (100) → Indo-Euro (250)
 
 A theme can be unlocked once the one before it is, at any time, even mid-game. Stardust adds up across games and boards. On the web, the theme button shows your stardust and opens the tree. In the terminal, the panel shows it, and `u` opens the tree. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
@@ -284,6 +284,24 @@ The tiles follow how we store data, from the punched cards that counted the 1890
 | 9 | 🌍 Bigtable 1 PB | 256 |
 | 10 | 🍃 MongoDB BSON | 512 |
 | 11 | 🌐 Spanner GPS | 1024 |
+
+#### Indo-Euro
+
+The tiles climb the Indo-European family tree, one language for each branch, from the most recently written down to the earliest attested, with reconstructed Proto-Indo-European, which no one ever wrote down, as the prize. Each language is dated by its earliest written evidence, its own text or its words in another language's: Indo-Aryan counts from its gods' names in a Mitanni treaty of about 1350 BCE, since the Rigveda was handed down orally, Greek from Linear B, and Hittite from names in Old Assyrian tablets of about 1900 BCE. The web version shows each tile as that date and shows a fact about each one. The terminal uses the emoji shown here. Slavonic is Old Church Slavonic, and Irish counts from Primitive Irish in Ogham. Boards with 12 tiers add Lithuanian (📖, first written about 1515) below Albanian.
+
+| Rank | Tile | Points |
+|---:|---|---:|
+| 1 | 🦅 Albanian 1462 | Starting tile |
+| 2 | 🔤 Slavonic 800s | 2 |
+| 3 | 🐫 Tocharian 500s | 4 |
+| 4 | 🍇 Armenian 400s | 8 |
+| 5 | 🪨 Irish Ogham | 16 |
+| 6 | 🪶 Gothic 300s | 32 |
+| 7 | 🐺 Latin 560BC | 64 |
+| 8 | 🐎 Indo-Aryan 1350BC | 128 |
+| 9 | 🏺 Greek 1400BC | 256 |
+| 10 | 🧱 Hittite 1900BC | 512 |
+| 11 | 🐑 PIE *PIE | 1024 |
 
 New tiles are the first tile 90% of the time and the second 10% of the time (Atom or Cell in Scale).
 

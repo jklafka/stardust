@@ -78,6 +78,7 @@ pub const TREE: &[Node] = &[
     node("computing", Technology, STEP_1, &["scale"]),
     node("databases", Technology, STEP_2, &["computing"]),
     node("phonemes", Language, STEP_1, &["scale"]),
+    node("indo-european", Language, STEP_2, &["phonemes"]),
 ];
 
 /// The index into `TREE` of the node for a theme id.
@@ -458,5 +459,6 @@ mod tests {
         assert_eq!(row("computing"), (1, 4));
         assert_eq!(row("databases"), (2, 4));
         assert_eq!(row("phonemes"), (1, 5));
+        assert_eq!(row("indo-european"), (2, 5));
     }
 }

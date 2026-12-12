@@ -268,6 +268,24 @@
   --tile-12: #ffd700; --ink-12: #000;
 }
 
+/* The indo-european theme swaps the tile colors, from pale paper for the
+   youngest texts through clay and terracotta for the oldest, with amber for
+   PIE. Each tier shows its date label in its ink, which is readable on it. */
+:root[data-theme="indo-european"] {
+  --tile-1: #ffffd7; --ink-1: #000;
+  --tile-2: #ffd7d7; --ink-2: #000;
+  --tile-3: #ffd7af; --ink-3: #000;
+  --tile-4: #ffd787; --ink-4: #000;
+  --tile-5: #d7d787; --ink-5: #000;
+  --tile-6: #afd7af; --ink-6: #000;
+  --tile-7: #afd7d7; --ink-7: #000;
+  --tile-8: #d78787; --ink-8: #000;
+  --tile-9: #af875f; --ink-9: #000;
+  --tile-10: #d75f00; --ink-10: #000;
+  --tile-11: #875f00; --ink-11: #fff;
+  --tile-12: #ffaf00; --ink-12: #000;
+}
+
 /* Fonts for themes drawn with text labels. Phonemes needs IPA symbols, so its
    stack starts with fonts made for them and falls back to common serifs that
    cover IPA Extensions. The selector leaves out :root so theme pictures for
@@ -282,6 +300,11 @@
 [data-theme="databases"] {
   --label-font: ui-monospace, "SF Mono", Menlo, Consolas, "Cascadia Mono", "DejaVu Sans Mono",
     "Liberation Mono", "Courier New", monospace;
+}
+
+/* Indo-European's labels are dates, set in an old-style book serif. */
+[data-theme="indo-european"] {
+  --label-font: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif;
 }
 
 * {
@@ -523,6 +546,12 @@ button:focus-visible {
    they're set smaller to fit the tile whole. */
 [data-theme="databases"] .tile .label {
   font-size: calc(5.2cqw * var(--shrink));
+}
+
+/* Indo-European's labels are dates of up to six characters, so they're set
+   smaller to fit the tile. */
+[data-theme="indo-european"] .tile .label {
+  font-size: calc(5.6cqw * var(--shrink));
 }
 
 /* Whole multiples of 24px keep every sprite pixel the same size. Browsers without
