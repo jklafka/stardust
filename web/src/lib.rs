@@ -6,6 +6,7 @@
 
 #[cfg(test)]
 mod colors;
+mod labels;
 mod sprites;
 
 use std::sync::Mutex;
@@ -615,6 +616,29 @@ pub extern "C" fn stardust_tier_sprite_pixel(theme: u32, tier_index: u32, x: u32
         .map_or(0, |rgb| rgb | 1 << 24)
 }
 
+fn label(theme: u32, tier_index: u32) -> Option<&'static str> {
+    labels::for_theme(THEMES.get(theme as usize)?.id)?
+        .get(tier_index as usize)
+        .copied()
+}
+
+/// Whether a tier is drawn as a short text label rather than with its glyph.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_tier_has_label(theme: u32, tier_index: u32) -> u32 {
+    label(theme, tier_index).is_some() as u32
+}
+
+/// Where a tier's UTF-8 label is stored in the module's memory.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_tier_label_ptr(theme: u32, tier_index: u32) -> *const u8 {
+    label(theme, tier_index).map_or(std::ptr::null(), str::as_ptr)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_tier_label_len(theme: u32, tier_index: u32) -> u32 {
+    label(theme, tier_index).map_or(0, |l| l.len() as u32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -896,6 +920,7 @@ mod tests {
         assert_eq!(stardust_tier_glyph(6, 11), '📱' as u32);
         assert_eq!(stardust_tier_glyph(7, 11), '🌸' as u32);
         assert_eq!(stardust_tier_glyph(8, 11), '🐉' as u32);
+        assert_eq!(stardust_tier_glyph(9, 11), '🎤' as u32);
         assert_eq!(stardust_tier_glyph(past, 0), 0);
         assert_eq!(stardust_tier_name_len(0, 12), 0);
         assert!(stardust_tier_name_ptr(0, 12).is_null());
@@ -953,6 +978,51 @@ mod tests {
                 assert_eq!(tier.name, sprite.name, "{}", theme.id);
             }
         }
+    }
+
+    #[test]
+    fn label_themes_label_every_tier() {
+        for theme in 0..=THEMES.len() as u32 {
+            let labels = THEMES
+                .get(theme as usize)
+                .and_then(|t| labels::for_theme(t.id));
+            for tier in 0..MAX_RANK as u32 {
+                let expected = labels.map_or(0, |l| l[tier as usize].len() as u32);
+                assert_eq!(
+                    stardust_tier_has_label(theme, tier),
+                    labels.is_some() as u32
+                );
+                assert_eq!(stardust_tier_label_len(theme, tier), expected);
+                assert_eq!(
+                    stardust_tier_label_ptr(theme, tier).is_null(),
+                    labels.is_none()
+                );
+            }
+            assert_eq!(stardust_tier_has_label(theme, MAX_RANK as u32), 0);
+            assert!(stardust_tier_label_ptr(theme, MAX_RANK as u32).is_null());
+        }
+        let phonemes = stardust_core::theme_index("phonemes").unwrap() as u32;
+        assert_eq!(stardust_tier_label_len(phonemes, 0), "/p/".len() as u32);
+    }
+
+    #[test]
+    fn labels_match_their_themes_tiers() {
+        for theme in &THEMES {
+            let Some(labels) = labels::for_theme(theme.id) else {
+                continue;
+            };
+            assert_eq!(theme.tiers.len(), labels.len(), "{}", theme.id);
+        }
+    }
+
+    #[test]
+    fn no_theme_has_both_sprites_and_labels() {
+        for theme in &THEMES {
+            let both =
+                sprites::for_theme(theme.id).is_some() && labels::for_theme(theme.id).is_some();
+            assert!(!both, "{}", theme.id);
+        }
+        assert!(labels::for_theme("phonemes").is_some());
     }
 
     #[test]

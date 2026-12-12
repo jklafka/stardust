@@ -87,7 +87,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 9] = [
+pub const THEMES: [Theme; 10] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -410,6 +410,47 @@ pub const THEMES: [Theme; 9] = [
             "1271–1368. The Mongol dynasty of Kublai Khan, who made Dadu, now Beijing, his capital.",
             "1368–1644. Zheng He's fleets sailed to East Africa, and the Forbidden City was built.",
             "1644–1912. The Manchus' last dynasty, which ended when the child emperor Puyi abdicated.",
+        ],
+    },
+    // Consonants by place of articulation, from the lips to the throat. Names
+    // stay short enough for a terminal tile, so labiodental is "Lip-teeth" and
+    // postalveolar is "Post-ridge", the ridge being the alveolar ridge. The web
+    // version draws these tiers as IPA labels. See web/src/labels/.
+    // Epiglottal is the extra tier, so only 12-tier boards show it: it's the
+    // rarest place here, and some phoneticians (Esling) count it as part of
+    // the pharyngeal place, telling the two apart by manner instead.
+    Theme {
+        id: "phonemes",
+        name: "Phonemes",
+        win_message: "You reached the glottis!",
+        extra_tier: Some(10),
+        tiers: &[
+            tier("Bilabial", '👄', 217, 16),
+            tier("Lip-teeth", '🫦', 210, 16),
+            tier("Dental", '🦷', 223, 16),
+            tier("Alveolar", '👅', 222, 16),
+            tier("Post-ridge", '🤫', 193, 16),
+            tier("Retroflex", '🌀', 151, 16),
+            tier("Palatal", '🦴', 116, 16),
+            tier("Velar", '👃', 110, 16),
+            tier("Uvular", '🍇', 67, 16),
+            tier("Pharyngeal", '🧣', 61, 231),
+            tier("Epiglottal", '🚪', 96, 231),
+            tier("Glottal", '🎤', 53, 231),
+        ],
+        facts: &[
+            "Made by closing both lips. Most languages have /p/, but Standard Arabic lacks it.",
+            "Lower lip on upper teeth. A 2019 study argued it spread as farming softened food.",
+            "The th of English thin, also heard in Greek, Castilian Spanish and Arabic.",
+            "Tongue tip on the gum ridge. English t is made there, French and Spanish t on the teeth.",
+            "The sh of English ship. Its symbol, esh, grew out of the old long s, ſ.",
+            "Tongue tip curled back toward the roof of the mouth. Common in India, as in Hindi.",
+            "The y of English yes. Its IPA letter comes from German and others that spell it j.",
+            "Back of the tongue on the soft palate. About 9 in 10 languages have /k/.",
+            "Tongue back meets the uvula, Latin for little grape. Arabic qaf, as in Qatar, says it.",
+            "Tongue root squeezes the throat. It's the Arabic ḥa in Muhammad.",
+            "A rasp low in the throat, often trilled. Agul, spoken in Dagestan, uses it.",
+            "The catch in uh-oh: the vocal folds shut off the air, then let it go.",
         ],
     },
 ];
@@ -1033,6 +1074,7 @@ mod tests {
         assert_eq!(THEMES[6].id, "messages");
         assert_eq!(THEMES[7].id, "botany");
         assert_eq!(THEMES[8].id, "dynasties");
+        assert_eq!(THEMES[9].id, "phonemes");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1083,6 +1125,7 @@ mod tests {
         assert_eq!(THEMES[6].win_message, "You built a Smartphone!");
         assert_eq!(THEMES[7].win_message, "You grew a Flower!");
         assert_eq!(THEMES[8].win_message, "You reached the Qing!");
+        assert_eq!(THEMES[9].win_message, "You reached the glottis!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("notes"), Some(2));
@@ -1092,6 +1135,7 @@ mod tests {
         assert_eq!(theme_index("messages"), Some(6));
         assert_eq!(theme_index("botany"), Some(7));
         assert_eq!(theme_index("dynasties"), Some(8));
+        assert_eq!(theme_index("phonemes"), Some(9));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("nope"), None);
     }
@@ -1108,6 +1152,7 @@ mod tests {
             "Cave art|Cuneiform|Alphabet|Paper|Printing|Telegraph|Telephone|Radio|Television|Satellite|Smartphone",
             "Algae|Liverwort|Clubmoss|Fern|Horsetail|Seed fern|Moss|Conifer|Cycad|Ginkgo|Flower",
             "Shang|Zhou|Qin|Han|Jin|Sui|Tang|Song|Yuan|Ming|Qing",
+            "Bilabial|Lip-teeth|Dental|Alveolar|Post-ridge|Retroflex|Palatal|Velar|Uvular|Pharyngeal|Glottal",
         ];
         for (theme, before) in THEMES.iter().zip(before) {
             let names: Vec<_> = theme.tiers_for(11).map(|t| t.name).collect();

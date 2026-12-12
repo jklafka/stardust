@@ -233,6 +233,32 @@
   --tile-12: #ffd700; --ink-12: #000;
 }
 
+/* The phonemes theme swaps the tile colors, from warm lips to a dark throat.
+   Each tier shows its IPA label in its ink, which is readable on it. */
+:root[data-theme="phonemes"] {
+  --tile-1: #ffafaf; --ink-1: #000;
+  --tile-2: #ff8787; --ink-2: #000;
+  --tile-3: #ffd7af; --ink-3: #000;
+  --tile-4: #ffd787; --ink-4: #000;
+  --tile-5: #d7ffaf; --ink-5: #000;
+  --tile-6: #afd7af; --ink-6: #000;
+  --tile-7: #87d7d7; --ink-7: #000;
+  --tile-8: #87afd7; --ink-8: #000;
+  --tile-9: #5f87af; --ink-9: #000;
+  --tile-10: #5f5faf; --ink-10: #fff;
+  --tile-11: #875f87; --ink-11: #fff;
+  --tile-12: #5f005f; --ink-12: #fff;
+}
+
+/* Fonts for themes drawn with text labels. Phonemes needs IPA symbols, so its
+   stack starts with fonts made for them and falls back to common serifs that
+   cover IPA Extensions. The selector leaves out :root so theme pictures for
+   other themes, on the wheel, can use it too. */
+[data-theme="phonemes"] {
+  --label-font: "Charis SIL", "Doulos SIL", "Gentium Plus", "Noto Serif", "Times New Roman",
+    "DejaVu Serif", "Lucida Grande", serif;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -396,6 +422,28 @@ button:focus-visible {
   line-height: 1;
 }
 
+/* A short text label, such as an IPA symbol, set in the theme's font. Marks
+   around it, such as the slashes of a phoneme, are fainter than the symbol. */
+.label {
+  font-family: var(--label-font, serif);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.label-mark {
+  margin-inline: 0.04em;
+  font-weight: 400;
+  opacity: 0.5;
+}
+
+.tile .label {
+  align-self: center;
+  max-width: 94%;
+  overflow: hidden;
+  font-size: calc(9cqw * var(--shrink));
+}
+
 /* Whole multiples of 24px keep every sprite pixel the same size. Browsers without
    round() use the line before it, where pixels can differ by one. */
 .sprite {
@@ -417,8 +465,9 @@ button:focus-visible {
   }
 }
 
-/* A sprite needs more of the tile than a glyph does. */
-.tile.has-sprite {
+/* A sprite or label needs more of the tile than a glyph does. */
+.tile.has-sprite,
+.tile.has-label {
   padding-block: 1cqw 1.4cqw;
 }
 
@@ -583,6 +632,16 @@ button:focus-visible {
   line-height: 1;
 }
 
+.theme-picture .label {
+  color: var(--text);
+  font-size: 1.1rem;
+}
+
+/* The small square has no room for marks, so it shows only the symbol. */
+.theme-button .label-mark {
+  display: none;
+}
+
 .theme-button:disabled .theme-picture {
   opacity: 0.7;
 }
@@ -698,6 +757,10 @@ button:focus-visible {
 
 .theme-choice .glyph {
   font-size: clamp(20px, 9cqw, 36px);
+}
+
+.theme-choice .label {
+  font-size: clamp(16px, 7cqw, 28px);
 }
 
 .theme-choice .sprite {
@@ -913,6 +976,12 @@ kbd {
   background: var(--empty);
 }
 
+.tiers .tier .label {
+  min-width: 2.4em;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
 .tiers .tier .number {
   min-width: 2ch;
   font-variant-numeric: tabular-nums;
@@ -1098,7 +1167,19 @@ kbd {
     line-height: 24px;
   }
 
+  /* Columns are narrow here, so the label shows only its symbol. */
+  .tiers .tier .label {
+    min-width: 0;
+    font-size: 1.05rem;
+    line-height: 24px;
+  }
+
+  .tiers .tier .label-mark {
+    display: none;
+  }
+
   .tiers .tier:not(.reached) .sprite,
+  .tiers .tier:not(.reached) .label,
   .tiers .tier:not(.reached) .glyph {
     opacity: 0.35;
   }

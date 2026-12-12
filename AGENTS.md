@@ -31,6 +31,7 @@ python3 -m http.server -d web/www 8000    # Serve it at http://localhost:8000
 | `web/src/lib.rs` | Plain functions exported from WebAssembly to the page. |
 | `web/src/colors.rs` | Test only: checks every page color scheme in `web/www/style.css` for complete tokens and readable contrast. |
 | `web/src/sprites/` | Pixel art for the themes drawn with sprites, one file per theme, drawn only by the web version. `mod.rs` lists which themes have sprites. |
+| `web/src/labels/` | Short text labels, such as IPA symbols, for the themes drawn with labels, drawn only by the web version. `mod.rs` lists which themes have labels. |
 | `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score and theme. |
 | `web/www/style.css`, `web/index.template.html` | The page itself, including the theme palettes. Edit the template, not the generated `web/www/index.html`. |
 | `web/www/manifest.webmanifest` | Lets players add the game to a home screen, where it opens without browser bars. |
@@ -59,6 +60,7 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 - Every glyph must meet the `char_width` rule.
 - Adding a theme needs a CSS palette in `web/www/style.css` too.
 - Themes drawn with sprites are listed in `web/src/sprites/mod.rs`, and each has its own file there. Sprites stay 16x24 with at most 15 colors plus transparency, like SNES sprites, and in tier order. Tests check all of this. Their tiers still need a glyph, because the terminal's tiles are too small to draw sprites.
+- Themes drawn with text labels are listed in `web/src/labels/mod.rs`, one label per tier in tier order, each short (at most `MAX_CHARS`) and unique within its theme. A theme uses sprites or labels, never both. Each theme with labels sets its font stack in `--label-font` in `style.css`. Their tiers still need a glyph for the terminal.
 
 **Best score**
 - Each mode keeps its own best score. `~/.stardust_best` holds the first mode's (4x4) as a plain integer, and other modes use `~/.stardust_best_<mode id>`. Keep that format so existing scores still load. On the web, the first mode's key is `stardust-best` and others add `-<mode id>`.
