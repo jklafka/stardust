@@ -74,13 +74,29 @@ const THEORIES: [&str; 12] = [
     "☞",      // Optimality: the tableau's winning candidate
 ];
 
+/// Grammatical features, as short examples: a word, a gloss or a word order.
+const SYNTAX: [&str; 11] = [
+    "habl-o", // SubjAffix: Spanish, the ending names the subject
+    "ka?",    // QParticle: Japanese question particle
+    "-miş",   // Evidential: Turkish indirect evidential suffix
+    "SOV",    // SOV
+    "tayo",   // Clusivity: Tagalog inclusive "we"
+    "ERG",    // Ergative: the gloss for ergative case
+    "I sing", // NoProDrop: English needs the pronoun
+    "m-tu",   // NounClass: Swahili "person", m- being a class prefix
+    "VOS",    // VOS
+    "OVS",    // OVS
+    "OSV",    // OSV
+];
+
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 4] = [
+const THEMED: [(&str, &[&str]); 5] = [
     ("phonemes", &PHONEMES),
     ("databases", &DATABASES),
     ("indo-european", &INDO_EUROPEAN),
     ("theories", &THEORIES),
+    ("syntax", &SYNTAX),
 ];
 
 /// A theme's labels, or None if the theme is drawn some other way.
@@ -117,6 +133,7 @@ mod tests {
         assert_eq!(for_theme("databases").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("indo-european").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("theories").map(<[_]>::len), Some(12));
+        assert_eq!(for_theme("syntax").map(<[_]>::len), Some(11));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("nope").is_none());
     }

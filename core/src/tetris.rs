@@ -1051,7 +1051,10 @@ mod tests {
 
     #[test]
     fn only_themes_with_twelve_tiers_fit() {
-        assert!(THEMES.iter().all(theme_fits)); // Every theme so far has 12.
+        for theme in &THEMES {
+            assert_eq!(theme_fits(theme), theme.tiers.len() == 12, "{}", theme.id);
+        }
+        assert!(!theme_fits(&THEMES[crate::theme_index("syntax").unwrap()]));
         static TIERS: [crate::Tier; 11] = [
             crate::tier("A", 'A', 1, 0),
             crate::tier("B", 'B', 2, 0),
@@ -1081,7 +1084,8 @@ mod tests {
 
     #[test]
     fn pieces_have_clearly_different_colors_in_every_theme() {
-        for theme in &THEMES {
+        // Themes that don't fit are never played in Tetris.
+        for theme in THEMES.iter().filter(|theme| theme_fits(theme)) {
             for (i, a) in Piece::ALL.iter().enumerate() {
                 assert!(
                     a.tier() < MAX_RANK as usize - 1,
