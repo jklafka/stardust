@@ -55,7 +55,7 @@ In a terminal, swipes only work if your terminal app sends touch as mouse input,
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has nine themes, Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany and Dynasties, which change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany, Dynasties and Phonemes. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 #### Scale
 
@@ -219,6 +219,24 @@ The tiles follow China's major dynasties in order, from the Shang, about 1600 BC
 | 10 | 🏺 Ming | 512 |
 | 11 | 🐉 Qing | 1024 |
 
+#### Phonemes
+
+The tiles follow consonants by where in the mouth they're made, from the lips to the throat, one sound for each place. The web version shows each one as its IPA symbol, set in a font made for phonetics where your device has one, and shows a fact about each one. The terminal uses the emoji shown here. Two names are shortened to fit the terminal's tiles: Lip-teeth is labiodental, and Post-ridge is postalveolar. Boards with 12 tiers add Epiglottal /ʜ/ between Pharyngeal and Glottal.
+
+| Rank | Tile | Points |
+|---:|---|---:|
+| 1 | 👄 Bilabial /p/ | Starting tile |
+| 2 | 🫦 Lip-teeth /f/ | 2 |
+| 3 | 🦷 Dental /θ/ | 4 |
+| 4 | 👅 Alveolar /t/ | 8 |
+| 5 | 🤫 Post-ridge /ʃ/ | 16 |
+| 6 | 🌀 Retroflex /ʈ/ | 32 |
+| 7 | 🦴 Palatal /j/ | 64 |
+| 8 | 👃 Velar /k/ | 128 |
+| 9 | 🍇 Uvular /q/ | 256 |
+| 10 | 🧣 Pharyngeal /ħ/ | 512 |
+| 11 | 🎤 Glottal /ʔ/ | 1024 |
+
 New tiles are the first tile 90% of the time and the second 10% of the time (Atom or Cell in Scale).
 
 ### Good to know
@@ -255,6 +273,7 @@ The repo is a Cargo workspace, with the game rules shared by both versions:
 | `terminal/src/main.rs` | Argument parsing and startup |
 | `web/src/lib.rs` | Functions exported to the page from WebAssembly |
 | `web/src/sprites/` | Pixel art for the themes drawn with sprites |
+| `web/src/labels/` | Text labels, such as IPA symbols, for the themes drawn with labels |
 | `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score and theme |
 | `web/index.template.html`, `web/www/style.css` | The page itself, including the theme colors |
 | `web/www/404.html` | The page shown for unknown addresses |

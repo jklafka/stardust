@@ -185,6 +185,9 @@ function readThemes(memory) {
     tiers: Array.from({ length: game.stardust_tier_count(theme) }, (_, tier) => ({
       glyph: String.fromCodePoint(game.stardust_tier_glyph(theme, tier)),
       sprite: readSprite(theme, tier),
+      label: game.stardust_tier_has_label(theme, tier)
+        ? text(game.stardust_tier_label_ptr(theme, tier), game.stardust_tier_label_len(theme, tier))
+        : null,
       name: text(
         game.stardust_tier_name_ptr(theme, tier),
         game.stardust_tier_name_len(theme, tier),
@@ -227,6 +230,24 @@ function createPart(className, text) {
   part.className = className;
   part.textContent = text;
   return part;
+}
+
+// A short text label, such as "/ʃ/". Marks around the symbol, such as slashes
+// and brackets, get their own spans so the page can style them apart.
+function createLabel(text) {
+  const label = document.createElement("span");
+  label.className = "label";
+  for (const char of text) {
+    label.append("/[]⟨⟩".includes(char) ? createPart("label-mark", char) : char);
+  }
+  return label;
+}
+
+// A tier's picture: its sprite, its label or its glyph, whichever it has.
+function createPicture(tier) {
+  if (tier.sprite) return createSprite(tier.sprite);
+  if (tier.label) return createLabel(tier.label);
+  return createPart("glyph", tier.glyph);
 }
 
 // The tiers the current board uses, lowest first: a theme's 12, or 11 on a
@@ -277,9 +298,10 @@ function createTile(rank, r, c, effect) {
   placeTile(tile, r, c);
 
   tile.classList.toggle("has-sprite", tier.sprite !== null);
+  tile.classList.toggle("has-label", tier.label !== null);
   tile.append(
     createPart("rank", rank),
-    tier.sprite ? createSprite(tier.sprite) : createPart("glyph", tier.glyph),
+    createPicture(tier),
     createPart("name", tier.name),
   );
   return tile;
@@ -398,7 +420,7 @@ function renderTierList() {
       const number = document.createElement("span");
       number.className = "number";
       number.textContent = index + 1;
-      const picture = tier.sprite ? createSprite(tier.sprite) : createPart("glyph", tier.glyph);
+      const picture = createPicture(tier);
       picture.setAttribute("aria-hidden", "true"); // The name says it in words.
       button.append(number, picture, createPart("tier-name", tier.name));
       item.append(button);
@@ -407,10 +429,9 @@ function renderTierList() {
   );
 }
 
-// A theme's picture: its top tile, as a sprite or a glyph.
+// A theme's picture: its top tile, as a sprite, a label or a glyph.
 function themePicture(theme) {
-  const top = theme.tiers[theme.tiers.length - 1];
-  return top.sprite ? createSprite(top.sprite) : createPart("glyph", top.glyph);
+  return createPicture(theme.tiers[theme.tiers.length - 1]);
 }
 
 // A mode's rules in words, such as "5×5: 1 blocked cell, 2 new tiles per move, 12 tiers".
