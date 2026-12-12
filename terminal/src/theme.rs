@@ -39,13 +39,14 @@ mod tests {
     #[test]
     fn parses_ids_and_falls_back_to_scale() {
         assert_eq!(parse("scale"), 0);
-        assert_eq!(parse("plants"), 1);
-        assert_eq!(parse("plants\n"), 1);
-        assert_eq!(parse("fantasy"), 2);
+        assert_eq!(parse("fantasy"), 1);
+        assert_eq!(parse("fantasy\n"), 1);
+        // Plants was retired in favor of Botany.
+        assert_eq!(parse("plants"), 0);
         // Space was the default before Scale replaced it.
         assert_eq!(parse("space"), 0);
         assert_eq!(parse(""), 0);
-        assert_eq!(parse("Plants"), 0);
+        assert_eq!(parse("Fantasy"), 0);
         assert_eq!(parse("garbage"), 0);
     }
 }

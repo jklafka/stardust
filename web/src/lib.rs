@@ -814,9 +814,12 @@ mod tests {
         assert_eq!(stardust_set_theme(past), 0);
         assert_eq!(stardust_set_theme(1), 1);
         assert_eq!(stardust_theme(), 1);
-        assert_eq!(stardust_theme_id_len(1), 6);
+        assert_eq!(stardust_theme_id_len(1), 7);
         assert_eq!(stardust_theme_name_len(0), 5);
-        assert_eq!(stardust_theme_win_len(1), "You grew an Oak!".len() as u32);
+        assert_eq!(
+            stardust_theme_win_len(1),
+            "You trained a Wizard!".len() as u32
+        );
         assert!(stardust_theme_id_ptr(past).is_null());
         assert!(stardust_theme_name_ptr(past).is_null());
         assert!(stardust_theme_win_ptr(past).is_null());
@@ -848,17 +851,16 @@ mod tests {
         // Tier 1 of Scale is Virus, which only 12-tier boards use.
         assert_eq!(stardust_tier_name_len(0, 1), 5);
         assert_eq!(stardust_tier_glyph(0, 11), '🌌' as u32);
-        assert_eq!(stardust_tier_glyph(1, 11), '🌳' as u32);
-        assert_eq!(stardust_tier_name_len(1, 6), 9);
+        assert_eq!(stardust_tier_name_len(1, 6), 5); // Druid
         assert_eq!(stardust_tier_glyph(0, 12), 0);
-        assert_eq!(stardust_tier_glyph(2, 11), '🧙' as u32);
-        assert_eq!(stardust_tier_glyph(3, 11), '🎼' as u32);
-        assert_eq!(stardust_tier_glyph(4, 11), '💎' as u32);
-        assert_eq!(stardust_tier_glyph(5, 11), '🟢' as u32);
-        assert_eq!(stardust_tier_glyph(6, 11), '🌐' as u32);
-        assert_eq!(stardust_tier_glyph(7, 11), '📱' as u32);
-        assert_eq!(stardust_tier_glyph(8, 11), '🌸' as u32);
-        assert_eq!(stardust_tier_glyph(9, 11), '🐉' as u32);
+        assert_eq!(stardust_tier_glyph(1, 11), '🧙' as u32);
+        assert_eq!(stardust_tier_glyph(2, 11), '🎼' as u32);
+        assert_eq!(stardust_tier_glyph(3, 11), '💎' as u32);
+        assert_eq!(stardust_tier_glyph(4, 11), '🟢' as u32);
+        assert_eq!(stardust_tier_glyph(5, 11), '🌐' as u32);
+        assert_eq!(stardust_tier_glyph(6, 11), '📱' as u32);
+        assert_eq!(stardust_tier_glyph(7, 11), '🌸' as u32);
+        assert_eq!(stardust_tier_glyph(8, 11), '🐉' as u32);
         assert_eq!(stardust_tier_glyph(past, 0), 0);
         assert_eq!(stardust_tier_name_len(0, 12), 0);
         assert!(stardust_tier_name_ptr(0, 12).is_null());
