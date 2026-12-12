@@ -90,7 +90,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 11] = [
+pub const THEMES: [Theme; 12] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -495,6 +495,49 @@ pub const THEMES: [Theme; 11] = [
             "Google's 2006 design for petabytes on thousands of servers. Google Earth kept data in it.",
             "Short for \"humongous\". Built by ex-DoubleClick engineers and launched in 2009.",
             "Google's planet-wide database. GPS receivers and atomic clocks keep its time.",
+        ],
+    },
+    // Indo-European languages, one per branch, from the most recently written
+    // down to the earliest attested, with reconstructed Proto-Indo-European on
+    // top. Each is dated by its earliest written evidence, its own or inside
+    // another language's text: Indo-Aryan by the gods' names in a Mitanni
+    // treaty, since the Rigveda was handed down orally, Greek by Linear B, and
+    // Hittite by names in Old Assyrian tablets from Kanesh. Irish counts from
+    // Primitive Irish in Ogham. The web version draws these tiers as date
+    // labels. See web/src/labels/. Lithuanian, whose first text is the
+    // youngest, is the extra tier, so only 12-tier boards show it.
+    Theme {
+        id: "indo-european",
+        name: "Indo-Euro",
+        win_message: "You reconstructed PIE!",
+        extra_tier: Some(0),
+        tiers: &[
+            tier("Lithuanian", '📖', 230, 16),
+            tier("Albanian", '🦅', 224, 16),
+            tier("Slavonic", '🔤', 223, 16),
+            tier("Tocharian", '🐫', 222, 16),
+            tier("Armenian", '🍇', 186, 16),
+            tier("Irish", '🪨', 151, 16),
+            tier("Gothic", '🪶', 152, 16),
+            tier("Latin", '🐺', 174, 16),
+            tier("Indo-Aryan", '🐎', 137, 16),
+            tier("Greek", '🏺', 166, 16),
+            tier("Hittite", '🧱', 94, 231),
+            tier("PIE", '🐑', 214, 16),
+        ],
+        facts: &[
+            "Its oldest text, prayers handwritten into a book printed in 1503, was found only in 1962.",
+            "Its oldest known text is a baptism formula, recorded at a church synod in Mat in 1462.",
+            "The brothers Cyril and Methodius devised its first alphabet, Glagolitic, in the 800s.",
+            "Known from Silk Road manuscripts in western China, mostly Buddhist texts of the 500s–700s.",
+            "The priest Mesrop Mashtots devised its alphabet in 406 or 407, presumably for the Bible.",
+            "First written in Ogham, strokes and notches cut along a stone's edge, from about the 300s.",
+            "Bishop Wulfila put the Bible into it in the mid-300s. Only runes are older in Germanic.",
+            "An inscription of about 560 BCE under the Lapis Niger in Rome's Forum is among its oldest.",
+            "Mitanni's king swore by its gods Mitra, Varuna and Indra in a treaty of about 1350 BCE.",
+            "Written in Linear B from about 1400 BCE, on clay tablets that are mostly palace records.",
+            "The oldest recorded Indo-European language. Bedřich Hrozný proved its kinship in 1915.",
+            "No text survives. In 1868 August Schleicher wrote a fable in it about a sheep and horses.",
         ],
     },
 ];
@@ -1127,6 +1170,7 @@ mod tests {
         assert_eq!(THEMES[8].id, "dynasties");
         assert_eq!(THEMES[9].id, "phonemes");
         assert_eq!(THEMES[10].id, "databases");
+        assert_eq!(THEMES[11].id, "indo-european");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1179,6 +1223,7 @@ mod tests {
         assert_eq!(THEMES[8].win_message, "You reached the Qing!");
         assert_eq!(THEMES[9].win_message, "You reached the glottis!");
         assert_eq!(THEMES[10].win_message, "You built Spanner!");
+        assert_eq!(THEMES[11].win_message, "You reconstructed PIE!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("notes"), Some(2));
@@ -1190,6 +1235,7 @@ mod tests {
         assert_eq!(theme_index("dynasties"), Some(8));
         assert_eq!(theme_index("phonemes"), Some(9));
         assert_eq!(theme_index("databases"), Some(10));
+        assert_eq!(theme_index("indo-european"), Some(11));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("nope"), None);
     }
@@ -1207,6 +1253,8 @@ mod tests {
             "Algae|Liverwort|Clubmoss|Fern|Horsetail|Seed fern|Moss|Conifer|Cycad|Ginkgo|Flower",
             "Shang|Zhou|Qin|Han|Jin|Sui|Tang|Song|Yuan|Ming|Qing",
             "Bilabial|Lip-teeth|Dental|Alveolar|Post-ridge|Retroflex|Palatal|Velar|Uvular|Pharyngeal|Glottal",
+            "Punch card|IDS|IMS|System R|Oracle|Postgres|MySQL|SQLite|Bigtable|MongoDB|Spanner",
+            "Albanian|Slavonic|Tocharian|Armenian|Irish|Gothic|Latin|Indo-Aryan|Greek|Hittite|PIE",
         ];
         for (theme, before) in THEMES.iter().zip(before) {
             let names: Vec<_> = theme.tiers_for(11).map(|t| t.name).collect();

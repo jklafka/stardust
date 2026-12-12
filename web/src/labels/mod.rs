@@ -39,9 +39,32 @@ const DATABASES: [&str; 12] = [
     "GPS",    // Spanner: GPS clocks keep its time
 ];
 
+/// Indo-European languages, each written as the date of its earliest written
+/// evidence. PIE was never written, so it shows the asterisk linguists put
+/// before a reconstructed form. Irish shares Gothic's century, so it shows its
+/// script instead.
+const INDO_EUROPEAN: [&str; 12] = [
+    "1500s",  // Lithuanian: prayers handwritten about 1515
+    "1462",   // Albanian: Pal Engjëlli's baptism formula
+    "800s",   // Slavonic: Cyril and Methodius
+    "500s",   // Tocharian: Buddhist manuscripts
+    "400s",   // Armenian: Mesrop Mashtots's alphabet, 406 or 407
+    "Ogham",  // Irish: Primitive Irish in Ogham, from about the 300s
+    "300s",   // Gothic: Wulfila's Bible
+    "560BC",  // Latin: the Lapis Niger inscription
+    "1350BC", // Indo-Aryan: the Mitanni treaty
+    "1400BC", // Greek: Linear B
+    "1900BC", // Hittite: names in Old Assyrian tablets from Kanesh
+    "*PIE",   // PIE: reconstructed, never written
+];
+
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 2] = [("phonemes", &PHONEMES), ("databases", &DATABASES)];
+const THEMED: [(&str, &[&str]); 3] = [
+    ("phonemes", &PHONEMES),
+    ("databases", &DATABASES),
+    ("indo-european", &INDO_EUROPEAN),
+];
 
 /// A theme's labels, or None if the theme is drawn some other way.
 pub fn for_theme(id: &str) -> Option<&'static [&'static str]> {
@@ -75,6 +98,7 @@ mod tests {
         assert_eq!(ids.len(), THEMED.len());
         assert_eq!(for_theme("phonemes").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("databases").map(<[_]>::len), Some(12));
+        assert_eq!(for_theme("indo-european").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("nope").is_none());
     }
