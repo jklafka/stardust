@@ -730,6 +730,16 @@ button:focus-visible {
   border-width: 4px;
 }
 
+/* A theme that doesn't fit the board. The hub names the boards it fits. */
+.theme-choice[aria-disabled="true"] {
+  border-style: dashed;
+  cursor: default;
+}
+
+.theme-choice[aria-disabled="true"] > * {
+  opacity: 0.45;
+}
+
 .theme-close {
   margin-top: 8px;
   border: 1px solid var(--muted);

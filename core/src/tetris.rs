@@ -127,6 +127,12 @@ impl Piece {
     }
 }
 
+/// Whether a theme can be played in Tetris, whose levels climb all 12 tiers.
+/// Themes with 11 tiers can't.
+pub fn theme_fits(theme: &Theme) -> bool {
+    theme.supports_top_rank(MAX_RANK)
+}
+
 /// The level's index into a theme's `tiers` and `facts`. Levels past the top
 /// tier stay on it.
 pub fn level_tier(level: u32) -> usize {
@@ -288,9 +294,10 @@ impl Tetris {
         &THEMES[self.theme]
     }
 
-    /// Chooses a theme by index. Out-of-range values are ignored.
+    /// Chooses a theme by index. Out-of-range values and themes that don't
+    /// fit Tetris (see `theme_fits`) are ignored.
     pub fn set_theme(&mut self, index: usize) {
-        if index < THEMES.len() {
+        if THEMES.get(index).is_some_and(theme_fits) {
             self.theme = index;
         }
     }
@@ -1032,6 +1039,36 @@ mod tests {
                 (STEPS[i / 36], STEPS[i / 6 % 6], STEPS[i % 6])
             }
         }
+    }
+
+    #[test]
+    fn only_themes_with_twelve_tiers_fit() {
+        assert!(THEMES.iter().all(theme_fits)); // Every theme so far has 12.
+        static TIERS: [crate::Tier; 11] = [
+            crate::tier("A", 'A', 1, 0),
+            crate::tier("B", 'B', 2, 0),
+            crate::tier("C", 'C', 3, 0),
+            crate::tier("D", 'D', 4, 0),
+            crate::tier("E", 'E', 5, 0),
+            crate::tier("F", 'F', 6, 0),
+            crate::tier("G", 'G', 7, 0),
+            crate::tier("H", 'H', 8, 0),
+            crate::tier("I", 'I', 9, 0),
+            crate::tier("J", 'J', 10, 0),
+            crate::tier("K", 'K', 11, 0),
+        ];
+        let eleven = Theme {
+            id: "eleven",
+            name: "Eleven",
+            win_message: "You made a K!",
+            extra_tier: None,
+            tiers: &TIERS,
+            facts: &["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        };
+        assert!(!theme_fits(&eleven));
+        let mut game = Tetris::new(1, 0);
+        game.set_theme(THEMES.len());
+        assert_eq!(game.theme, 0);
     }
 
     #[test]

@@ -161,7 +161,7 @@ mod tests {
     #[test]
     fn every_tile_glyph_is_double_width() {
         for theme in &stardust_core::THEMES {
-            for tier in &theme.tiers {
+            for tier in theme.tiers {
                 assert_eq!(char_width(tier.glyph), 2, "{} {}", theme.id, tier.name);
             }
         }

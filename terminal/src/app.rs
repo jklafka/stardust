@@ -209,7 +209,8 @@ impl App {
         terminal::write_out("\x1b[0m\x1b[2J");
     }
 
-    /// Starts a new game on the next board, if boards can change now.
+    /// Starts a new game on the next board, if boards can change now. A theme
+    /// that doesn't fit the new board falls back to the default.
     fn cycle_board(&mut self) {
         if !self.game.can_switch_mode() {
             return;
@@ -217,8 +218,12 @@ impl App {
         let current = MODES.iter().position(|m| m == self.game.mode());
         let next = current.map_or(0, |i| (i + 1) % MODES.len());
         let mode = &MODES[next];
+        let theme = self.game.theme;
         self.game.set_mode(mode, best::load(mode));
         board::save(next);
+        if self.game.theme != theme {
+            theme::save(self.game.theme);
+        }
         self.relayout();
     }
 
@@ -638,7 +643,7 @@ mod tests {
     fn names_fit_on_tiles_that_show_them() {
         for layout in LAYOUTS.iter().flatten().filter(|l| l.shows_names()) {
             for theme in &stardust_core::THEMES {
-                for tier in &theme.tiers {
+                for tier in theme.tiers {
                     assert!(tier.name.len() <= layout.tile_w, "{}", tier.name);
                 }
             }
@@ -648,7 +653,7 @@ mod tests {
     #[test]
     fn tiles_never_look_like_the_board() {
         for theme in &stardust_core::THEMES {
-            for tier in &theme.tiers {
+            for tier in theme.tiers {
                 assert!(![BOARD_BG, EMPTY_BG].contains(&tier.bg), "{}", tier.name);
             }
         }

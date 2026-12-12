@@ -361,7 +361,8 @@ pub extern "C" fn stardust_mode() -> u32 {
 /// Chooses a mode by index, starting a new game on it with `best` as its best
 /// score. Returns 1 if it is now the current mode, and 0 if the index is out
 /// of range or switching isn't allowed. Choosing the current mode changes
-/// nothing. Modes can change when themes can.
+/// nothing. Modes can change when themes can. A theme that doesn't fit the new
+/// board falls back to the default, so read `stardust_theme` again after.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_set_mode(index: u32, best: u32) -> u32 {
     with_session(|session| {
@@ -443,14 +444,25 @@ pub extern "C" fn stardust_can_switch_theme() -> u32 {
     with_session(|session| session.game.can_switch_theme() as u32)
 }
 
+/// Whether a theme can be played on a mode's board, which needs tiers for its
+/// top rank. 0 if either index is out of range.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_theme_fits(theme: u32, mode: u32) -> u32 {
+    match (THEMES.get(theme as usize), MODES.get(mode as usize)) {
+        (Some(theme), Some(mode)) => theme.fits(mode) as u32,
+        _ => 0,
+    }
+}
+
 /// Chooses a theme by index. Returns 1 if it is now the current theme, and 0
-/// if the index is out of range or switching isn't allowed (unless it is
-/// already current). The board and score never change.
+/// if the index is out of range, the theme doesn't fit the current board, or
+/// switching isn't allowed (unless it is already current). The board and
+/// score never change.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_set_theme(index: u32) -> u32 {
     with_session(|session| {
         let index = index as usize;
-        if index >= THEMES.len() {
+        if !session.game.theme_fits(index) {
             return 0;
         }
         if index != session.game.theme {
@@ -506,21 +518,26 @@ pub extern "C" fn stardust_theme_win_len(theme: u32) -> u32 {
         .map_or(0, |t| t.win_message.len() as u32)
 }
 
-/// How many tiers each theme has. A board uses all of them or all but its
-/// theme's extra tier. See `stardust_tier_index`.
+/// How many tiers a theme has, 11 or 12, or 0 if it is out of range. A board
+/// uses all of them or all but the theme's extra tier. See
+/// `stardust_tier_index`.
 #[unsafe(no_mangle)]
-pub extern "C" fn stardust_tier_count() -> u32 {
-    MAX_RANK as u32
+pub extern "C" fn stardust_tier_count(theme: u32) -> u32 {
+    THEMES
+        .get(theme as usize)
+        .map_or(0, |t| t.tiers.len() as u32)
 }
 
 /// The tier index (as the other tier exports take) of a rank on the current
-/// board, or -1 if the theme or rank is out of range.
+/// board, or -1 if the theme or rank is out of range or the theme doesn't fit
+/// the board.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_tier_index(theme: u32, rank: u32) -> i32 {
     with_session(|session| {
-        let top_rank = session.game.mode().top_rank;
+        let mode = session.game.mode();
+        let top_rank = mode.top_rank;
         match THEMES.get(theme as usize) {
-            Some(theme) if (1..=top_rank as u32).contains(&rank) => {
+            Some(theme) if theme.fits(mode) && (1..=top_rank as u32).contains(&rank) => {
                 theme.tier_index(rank as u8, top_rank) as i32
             }
             _ => -1,
@@ -844,9 +861,27 @@ mod tests {
     }
 
     #[test]
+    fn theme_fits_reports_each_theme_on_each_board() {
+        let (themes, modes) = (THEMES.len() as u32, MODES.len() as u32);
+        for theme in 0..themes {
+            for mode in 0..modes {
+                let fits = THEMES[theme as usize].fits(&MODES[mode as usize]);
+                assert_eq!(stardust_theme_fits(theme, mode), fits as u32);
+            }
+            assert_eq!(stardust_theme_fits(theme, modes), 0);
+            // Every theme has an 11- or 12-tier ladder, so it fits the 4x4 board.
+            assert_eq!(stardust_theme_fits(theme, 0), 1);
+            let count = stardust_tier_count(theme);
+            assert!(count == 11 || count == 12);
+        }
+        assert_eq!(stardust_theme_fits(themes, 0), 0);
+    }
+
+    #[test]
     fn tier_exports_describe_every_tier() {
         let past = THEMES.len() as u32; // one past the last theme
-        assert_eq!(stardust_tier_count(), 12);
+        assert_eq!(stardust_tier_count(0), 12);
+        assert_eq!(stardust_tier_count(past), 0);
         assert_eq!(stardust_tier_name_len(0, 0), 4);
         // Tier 1 of Scale is Virus, which only 12-tier boards use.
         assert_eq!(stardust_tier_name_len(0, 1), 5);
@@ -898,9 +933,11 @@ mod tests {
             let expected = THEMES
                 .get(theme as usize)
                 .is_some_and(|t| sprites::for_theme(t.id).is_some());
-            for tier in 0..MAX_RANK as u32 {
+            let count = stardust_tier_count(theme);
+            for tier in 0..count {
                 assert_eq!(stardust_tier_has_sprite(theme, tier), expected as u32);
             }
+            assert_eq!(stardust_tier_has_sprite(theme, count), 0);
             assert_eq!(stardust_tier_has_sprite(theme, MAX_RANK as u32), 0);
         }
     }

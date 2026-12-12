@@ -53,7 +53,7 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 
 **Themes**
 - Themes change only names, glyphs, colors, facts and the win message, never the rules.
-- Every theme has 12 tiers. Boards with an 11-tier mode skip the theme's `extra_tier`, so the 4x4 board keeps the tiers it had before. The extra tier is never the top one, so the win message suits every board. Tile colors on the web (`--tile-N` in `style.css`) follow the theme's tier, not the rank.
+- A theme has 12 tiers, or 11. On boards with an 11-tier mode, a 12-tier theme skips its `extra_tier`, so the 4x4 board keeps the tiers it had before. The extra tier is never the top one, so the win message suits every board. An 11-tier theme has no extra tier (`None`) and fits only 11-tier boards (`Theme::fits`): it can't be chosen on other boards, and changing to one, or loading a saved theme with a board it doesn't fit, falls back to the first theme, which must fit every board. Tetris climbs all 12 tiers, so it takes only 12-tier themes (`tetris::theme_fits`). Tile colors on the web (`--tile-N` in `style.css`) follow the theme's tier, not the rank.
 - Each theme has one short, true fact per tier (`Theme::facts`, at most `MAX_FACT_CHARS`), which the web version shows under the tier list. Don't repeat the tier's name in its fact, because the page shows the name in front of it. Check facts against a reliable source.
 - Switching is allowed only before the first move, while the win message shows, or when the game is over (`Game::can_switch_theme`). Boards follow the same rule (`Game::can_switch_mode`), and changing board starts a new game.
 - Every glyph must meet the `char_width` rule.
