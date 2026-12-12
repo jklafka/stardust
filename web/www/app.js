@@ -307,9 +307,11 @@ function createPart(className, text) {
 
 // A short text label, such as "/ʃ/". Marks around the symbol, such as slashes
 // and brackets, get their own spans so the page can style them apart.
+// Its length in characters sets --chars, so longer labels can shrink to fit.
 function createLabel(text) {
   const label = document.createElement("span");
   label.className = "label";
+  label.style.setProperty("--chars", [...text].length);
   for (const char of text) {
     label.append("/[]⟨⟩".includes(char) ? createPart("label-mark", char) : char);
   }

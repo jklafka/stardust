@@ -90,7 +90,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 13] = [
+pub const THEMES: [Theme; 14] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -580,6 +580,47 @@ pub const THEMES: [Theme; 13] = [
             "1957. Chomsky: \"Colorless green ideas sleep furiously\" is grammatical but means nothing.",
             "1966. Asked for the \"fourth floor,\" 62% of Saks staff said an r, and 20% at S. Klein.",
             "1993. Prince and Smolensky: the output is the candidate that best fits ranked constraints.",
+        ],
+    },
+    // Grammatical features of the world's languages, from the most common to
+    // the rarest, by the share of languages with each in the World Atlas of
+    // Language Structures (WALS, wals.info). Each tier is one WALS value, or a
+    // sum of values, such as every position of a question particle. Chapters
+    // sample different languages, so tiers compare shares, not counts. The
+    // climb ends on the three rarest word orders, and OSV, the dominant order
+    // in only 4 of 1,376 languages, is the top. With 11 tiers, it fits only
+    // the 4x4 board. The web version draws these tiers as text labels, short
+    // examples or glosses. See web/src/labels/.
+    Theme {
+        id: "syntax",
+        name: "Syntax",
+        win_message: "You found OSV!",
+        extra_tier: None,
+        tiers: &[
+            tier("SubjAffix", '🧩', 230, 16),
+            tier("QParticle", '💬', 229, 16),
+            tier("Evidential", '👀', 222, 16),
+            tier("SOV", '🗾', 216, 16),
+            tier("Clusivity", '🫂', 174, 16),
+            tier("Ergative", '🧊', 152, 16),
+            tier("NoProDrop", '👤', 110, 16),
+            tier("NounClass", '🦁', 67, 16),
+            tier("VOS", '🌴', 23, 231),
+            tier("OVS", '🐆', 61, 231),
+            tier("OSV", '💎', 54, 231),
+        ],
+        facts: &[
+            "Spanish 'hablo' means 'I speak': the ending names the subject, so 'yo' is optional.",
+            "Japanese turns a statement into a yes/no question by adding 'ka' at the very end.",
+            "Turkish 'Ahmet geldi' is 'Ahmet came' as seen; 'Ahmet gelmiş' is 'Ahmet came', unseen.",
+            "The commonest word order: Japanese 'John ga tegami o yonda' is 'John letter read'.",
+            "Tagalog has two words for 'we': tayo includes the listener, kami leaves them out.",
+            "West Greenlandic marks the subject of 'see' with a case the subject of 'sleep' lacks.",
+            "English needs the 'I' in 'I was singing'; this type clusters in N. Europe and W. Africa.",
+            "Swahili sorts nouns by prefix: m-tu 'person', wa-tu 'people', ki-tabu 'book'.",
+            "Malagasy puts the subject last. WALS finds none on the mainland of Africa or Eurasia.",
+            "Hixkaryana 'toto yahosɨye kamara', 'man grabbed jaguar', means the jaguar grabbed the man.",
+            "Only 4 WALS languages use it, such as Nadëb of Brazil and Warao of Venezuela.",
         ],
     },
 ];
@@ -1214,6 +1255,7 @@ mod tests {
         assert_eq!(THEMES[10].id, "databases");
         assert_eq!(THEMES[11].id, "indo-european");
         assert_eq!(THEMES[12].id, "theories");
+        assert_eq!(THEMES[13].id, "syntax");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1248,11 +1290,16 @@ mod tests {
                 assert_eq!(theme.tier(rank, rank).name, top);
             }
         }
-        // Today every theme has 12 tiers, so it fits every board.
+        // A 12-tier theme fits every board, and an 11-tier one fits only
+        // the boards that top out at 11, such as 4x4.
         for theme in &THEMES {
-            assert_eq!(theme.tiers.len(), 12, "{}", theme.id);
-            assert!(MODES.iter().all(|mode| theme.fits(mode)), "{}", theme.id);
+            for mode in &MODES {
+                let fits = theme.tiers.len() == 12 || mode.top_rank == 11;
+                assert_eq!(theme.fits(mode), fits, "{} on {}", theme.id, mode.id);
+            }
+            assert!(theme.fits(&MODES[0]), "{}", theme.id);
         }
+        assert_eq!(THEMES[13].tiers.len(), 11); // Syntax
         let ids: std::collections::HashSet<_> = THEMES.iter().map(|t| t.id).collect();
         assert_eq!(ids.len(), THEMES.len());
         assert_eq!(THEMES[0].win_message, "You made a Universe!");
@@ -1268,6 +1315,7 @@ mod tests {
         assert_eq!(THEMES[10].win_message, "You built Spanner!");
         assert_eq!(THEMES[11].win_message, "You reconstructed PIE!");
         assert_eq!(THEMES[12].win_message, "You reached Optimality!");
+        assert_eq!(THEMES[13].win_message, "You found OSV!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("notes"), Some(2));
@@ -1281,6 +1329,7 @@ mod tests {
         assert_eq!(theme_index("databases"), Some(10));
         assert_eq!(theme_index("indo-european"), Some(11));
         assert_eq!(theme_index("theories"), Some(12));
+        assert_eq!(theme_index("syntax"), Some(13));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("nope"), None);
     }
@@ -1301,14 +1350,20 @@ mod tests {
             "Punch card|IDS|IMS|System R|Oracle|Postgres|MySQL|SQLite|Bigtable|MongoDB|Spanner",
             "Albanian|Slavonic|Tocharian|Armenian|Irish|Gothic|Latin|Indo-Aryan|Greek|Hittite|PIE",
             "Panini|Comparison|Grimm|Neogrammar|Saussure|Prague|Sapir|Bloomfield|Generative|Labov|Optimality",
+            "SubjAffix|QParticle|Evidential|SOV|Clusivity|Ergative|NoProDrop|NounClass|VOS|OVS|OSV",
         ];
+        assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {
             let names: Vec<_> = theme.tiers_for(11).map(|t| t.name).collect();
             assert_eq!(names.join("|"), before, "{}", theme.id);
+            // An 11-tier theme has no tier to skip and no 12-tier boards.
+            let Some(extra) = theme.extra_tier else {
+                assert_eq!(theme.tiers.len(), 11, "{}", theme.id);
+                continue;
+            };
             let all: Vec<_> = theme.tiers_for(12).map(|t| t.name).collect();
             assert_eq!(all, theme.tiers.iter().map(|t| t.name).collect::<Vec<_>>());
-            let extra = theme.tiers[theme.extra_tier.unwrap()].name;
-            assert!(!names.contains(&extra), "{}", theme.id);
+            assert!(!names.contains(&theme.tiers[extra].name), "{}", theme.id);
         }
     }
 

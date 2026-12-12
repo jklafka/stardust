@@ -1340,9 +1340,11 @@ mod tests {
             assert_eq!(stardust_theme_fits(theme, modes), twelve as u32);
             assert_eq!(stardust_theme_fits(theme, modes + 1), 0);
             // Every theme has an 11- or 12-tier ladder, so it fits the 4x4 board.
+            // Only 12-tier themes fit the larger boards.
             assert_eq!(stardust_theme_fits(theme, 0), 1);
             let count = stardust_tier_count(theme);
             assert!(count == 11 || count == 12);
+            assert_eq!(stardust_theme_fits(theme, 1), (count == 12) as u32);
         }
         assert_eq!(stardust_theme_fits(themes, 0), 0);
     }
@@ -1413,6 +1415,9 @@ mod tests {
         assert_eq!(stardust_tier_glyph(7, 11), '🌸' as u32);
         assert_eq!(stardust_tier_glyph(8, 11), '🐉' as u32);
         assert_eq!(stardust_tier_glyph(9, 11), '🎤' as u32);
+        assert_eq!(stardust_tier_count(13), 11); // Syntax has no extra tier.
+        assert_eq!(stardust_tier_glyph(13, 10), '💎' as u32);
+        assert_eq!(stardust_tier_glyph(13, 11), 0);
         assert_eq!(stardust_tier_glyph(past, 0), 0);
         assert_eq!(stardust_tier_name_len(0, 12), 0);
         assert!(stardust_tier_name_ptr(0, 12).is_null());
@@ -1478,7 +1483,8 @@ mod tests {
             let labels = THEMES
                 .get(theme as usize)
                 .and_then(|t| labels::for_theme(t.id));
-            for tier in 0..MAX_RANK as u32 {
+            let count = stardust_tier_count(theme);
+            for tier in 0..count {
                 let expected = labels.map_or(0, |l| l[tier as usize].len() as u32);
                 assert_eq!(
                     stardust_tier_has_label(theme, tier),
@@ -1490,9 +1496,13 @@ mod tests {
                     labels.is_none()
                 );
             }
+            assert_eq!(stardust_tier_has_label(theme, count), 0);
+            assert!(stardust_tier_label_ptr(theme, count).is_null());
             assert_eq!(stardust_tier_has_label(theme, MAX_RANK as u32), 0);
             assert!(stardust_tier_label_ptr(theme, MAX_RANK as u32).is_null());
         }
+        let syntax = stardust_core::theme_index("syntax").unwrap() as u32;
+        assert_eq!(stardust_tier_label_len(syntax, 10), "OSV".len() as u32);
         let phonemes = stardust_core::theme_index("phonemes").unwrap() as u32;
         assert_eq!(stardust_tier_label_len(phonemes, 0), "/p/".len() as u32);
     }

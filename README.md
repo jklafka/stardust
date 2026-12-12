@@ -73,7 +73,7 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro and Theories. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories and Syntax. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
@@ -83,7 +83,7 @@ At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that 
 - **Life:** Botany (100)
 - **Culture:** Messages (100) → Dynasties (250), and Notes (100) → Fantasy (250)
 - **Technology:** Computing (100) → Databases (250)
-- **Language:** Phonemes (100) → Indo-Euro (250) → Theories (500)
+- **Language:** Phonemes (100) → Indo-Euro (250) → Theories (500), and Phonemes → Syntax (250, 4×4 only)
 
 A theme can be unlocked once the one before it is, at any time, even mid-game. Stardust adds up across games and boards. On the web, the theme button shows your stardust and opens the tree. In the terminal, the panel shows it, and `u` opens the tree. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
@@ -320,6 +320,24 @@ The tiles climb through ideas about language in the order they were put forward:
 | 9 | 🧠 Generative (S→NP) | 256 |
 | 10 | 🏬 Labov ((r)) | 512 |
 | 11 | 👉 Optimality (☞) | 1024 |
+
+#### Syntax
+
+The tiles follow grammatical features of the world's languages, from the most common to the rarest, using the [World Atlas of Language Structures](https://wals.info) (WALS). You start with subject endings on verbs, found in about 62% of the languages WALS samples for them, and climb through evidentials, ergative case and noun classes to the rarest word orders. The top tile, object-subject-verb, is the dominant order in just 4 of the 1,376 languages WALS samples. The web version shows each tier as a short example or gloss, such as Spanish *habl-o* for subject endings, and the terminal uses the emoji shown here. Syntax has 11 tiers, so it's played only on the 4×4 board.
+
+| Rank | Tile | Share of languages | Points |
+|---:|---|---:|---:|
+| 1 | 🧩 SubjAffix (subject affixes on the verb) | 62% | Starting tile |
+| 2 | 💬 QParticle (yes/no question particle) | 60% | 2 |
+| 3 | 👀 Evidential (marks how you know) | 57% | 4 |
+| 4 | 🗾 SOV (subject-object-verb) | 41% | 8 |
+| 5 | 🫂 Clusivity (inclusive and exclusive "we") | 32% | 16 |
+| 6 | 🧊 Ergative (ergative-absolutive case) | 17% | 32 |
+| 7 | 👤 NoProDrop (subject pronouns required) | 12% | 64 |
+| 8 | 🦁 NounClass (five or more genders) | 9% | 128 |
+| 9 | 🌴 VOS (verb-object-subject) | 1.8% | 256 |
+| 10 | 🐆 OVS (object-verb-subject) | 0.8% | 512 |
+| 11 | 💎 OSV (object-subject-verb) | 0.3% | 1024 |
 
 New tiles are the first tile 90% of the time and the second 10% of the time (Atom or Cell in Scale).
 
