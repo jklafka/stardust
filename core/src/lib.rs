@@ -87,7 +87,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 10] = [
+pub const THEMES: [Theme; 11] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -451,6 +451,47 @@ pub const THEMES: [Theme; 10] = [
             "Tongue root squeezes the throat. It's the Arabic ḥa in Muhammad.",
             "A rasp low in the throat, often trilled. Agul, spoken in Dagestan, uses it.",
             "The catch in uh-oh: the vocal folds shut off the air, then let it go.",
+        ],
+    },
+    // Databases in the order they appeared, from the punched cards of the
+    // 1890 US census through the first database systems (GE's IDS in use by
+    // 1964, then IBM's IMS in 1968) and SQL's start in System R, to Google's
+    // Spanner. The web version draws these tiers as code-like labels. See
+    // web/src/labels/. dBase (dBASE II, 1980) is the extra tier, so only
+    // 12-tier boards show it: it's the one desktop product on a ladder of
+    // systems that shaped big databases, and nothing later builds on it.
+    Theme {
+        id: "databases",
+        name: "Databases",
+        win_message: "You built Spanner!",
+        extra_tier: Some(5),
+        tiers: &[
+            tier("Punch card", '🎫', 223, 16),
+            tier("IDS", '🔗', 180, 16),
+            tier("IMS", '🚀', 67, 16),
+            tier("System R", '🔬', 25, 231),
+            tier("Oracle", '🔮', 160, 231),
+            tier("dBase", '💾', 109, 16),
+            tier("Postgres", '🐘', 24, 231),
+            tier("MySQL", '🐬', 173, 16),
+            tier("SQLite", '📱', 117, 16),
+            tier("Bigtable", '🌍', 71, 16),
+            tier("MongoDB", '🍃', 22, 231),
+            tier("Spanner", '🌐', 220, 16),
+        ],
+        facts: &[
+            "Pins through holes tallied the 1890 US census in six months. The 1880 one took 8 years.",
+            "Charles Bachman's GE system, in use by 1964, is called the first DBMS. Turing Award 1973.",
+            "IBM and North American Aviation built it to track Apollo parts. First said READY in 1968.",
+            "IBM's 1970s prototype of Codd's relational model. Its language, SEQUEL, was renamed SQL.",
+            "The first SQL database for sale, June 1979. Its first release was called Version 2.",
+            "Began as Vulcan, written at JPL in 1978 to win a football pool. Launched as II, never I.",
+            "Michael Stonebraker began it at Berkeley in 1986. It learned SQL in 1994.",
+            "Named after co-founder Monty Widenius's daughter, My. Its dolphin is called Sakila.",
+            "In every phone and browser. Probably used more than all other databases combined.",
+            "Google's 2006 design for petabytes on thousands of servers. Google Earth kept data in it.",
+            "Short for \"humongous\". Built by ex-DoubleClick engineers and launched in 2009.",
+            "Google's planet-wide database. GPS receivers and atomic clocks keep its time.",
         ],
     },
 ];
@@ -1075,6 +1116,7 @@ mod tests {
         assert_eq!(THEMES[7].id, "botany");
         assert_eq!(THEMES[8].id, "dynasties");
         assert_eq!(THEMES[9].id, "phonemes");
+        assert_eq!(THEMES[10].id, "databases");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1126,6 +1168,7 @@ mod tests {
         assert_eq!(THEMES[7].win_message, "You grew a Flower!");
         assert_eq!(THEMES[8].win_message, "You reached the Qing!");
         assert_eq!(THEMES[9].win_message, "You reached the glottis!");
+        assert_eq!(THEMES[10].win_message, "You built Spanner!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("notes"), Some(2));
@@ -1136,6 +1179,7 @@ mod tests {
         assert_eq!(theme_index("botany"), Some(7));
         assert_eq!(theme_index("dynasties"), Some(8));
         assert_eq!(theme_index("phonemes"), Some(9));
+        assert_eq!(theme_index("databases"), Some(10));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("nope"), None);
     }
