@@ -251,9 +251,26 @@ const ARABIC: [&str; 12] = [
     "وجود",  // Mulla Sadra: existence (wujud), whose primacy he argued
 ];
 
+/// Landmark works of science fiction, by the year each was first published,
+/// as a serial where there was one.
+const SCIFI_WORKS: [&str; 12] = [
+    "100s", // True History: Lucian, 2nd century AD
+    "1634", // Somnium: published after Kepler's death
+    "1666", // The Blazing World
+    "1818", // Frankenstein
+    "1869", // Twenty Thousand Leagues: serialized from March 1869
+    "1895", // The Time Machine: serialized in The New Review
+    "1924", // We: in English, in New York
+    "1942", // Foundation: its first story in Astounding
+    "1961", // Solaris
+    "1963", // Dune: serialized in Analog as Dune World
+    "1984", // Neuromancer
+    "2006", // The Three-Body Problem: serialized in Science Fiction World
+];
+
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 15] = [
+const THEMED: [(&str, &[&str]); 16] = [
     ("phonemes", &PHONEMES),
     ("databases", &DATABASES),
     ("indo-european", &INDO_EUROPEAN),
@@ -269,6 +286,7 @@ const THEMED: [(&str, &[&str]); 15] = [
     ("logic", &LOGIC),
     ("fantasy-works", &FANTASY_WORKS),
     ("arabic", &ARABIC),
+    ("scifi-works", &SCIFI_WORKS),
 ];
 
 /// A theme's labels, or None if the theme is drawn some other way.
@@ -316,6 +334,7 @@ mod tests {
         assert_eq!(for_theme("indian").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("fantasy-works").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("arabic").map(<[_]>::len), Some(12));
+        assert_eq!(for_theme("scifi-works").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("nope").is_none());
     }
