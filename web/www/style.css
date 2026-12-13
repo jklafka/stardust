@@ -321,6 +321,24 @@
   --tile-12: #5f005f; --ink-12: #fff;
 }
 
+/* The Greek theme swaps the tile colors, from pale Aegean water for Thales
+   through marble, fire, terracotta and sea blue to a dark garden green for
+   Epicurus. Each tier shows its label in its ink, which is readable on it. */
+:root[data-theme="greek"] {
+  --tile-1: #d7ffff; --ink-1: #000;
+  --tile-2: #ffd7af; --ink-2: #000;
+  --tile-3: #d7d7af; --ink-3: #000;
+  --tile-4: #ff875f; --ink-4: #000;
+  --tile-5: #d7d7ff; --ink-5: #000;
+  --tile-6: #afd7af; --ink-6: #000;
+  --tile-7: #d75f00; --ink-7: #000;
+  --tile-8: #af875f; --ink-8: #000;
+  --tile-9: #87afd7; --ink-9: #000;
+  --tile-10: #5f87af; --ink-10: #000;
+  --tile-11: #005f87; --ink-11: #fff;
+  --tile-12: #005f00; --ink-12: #fff;
+}
+
 /* Fonts for themes drawn with text labels. Phonemes needs IPA symbols, so its
    stack starts with fonts made for them and falls back to common serifs that
    cover IPA Extensions. The selector leaves out :root so theme pictures for
@@ -361,6 +379,16 @@
 [data-theme="philosophers"] {
   --label-font: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia,
     "Noto Serif", serif;
+}
+
+/* Greek's labels are polytonic Greek, with breathings and accents, so every
+   font here covers Greek Extended: Palatino on Windows and Apple devices,
+   Gentium and GFS Didot where installed, Noto Serif on Android, and Times New
+   Roman and DejaVu Serif after them. Georgia is left out because it has only
+   monotonic Greek. */
+[data-theme="greek"] {
+  --label-font: "Palatino Linotype", Palatino, "Gentium Plus", "GFS Didot", "Noto Serif",
+    "Times New Roman", "DejaVu Serif", serif;
 }
 
 * {
@@ -618,6 +646,12 @@ button:focus-visible {
   font-size: calc(9cqw * var(--shrink) * min(0.85, 3.6 / var(--chars, 4)));
 }
 
+/* Greek's labels are whole words of up to six letters, such as ὀιστός, with
+   accents above them, so they're sized like Thinkers' to fit the tile. */
+[data-theme="greek"] .tile .label {
+  font-size: calc(9cqw * var(--shrink) * min(0.85, 3.6 / var(--chars, 4)));
+}
+
 /* Whole multiples of 24px keep every sprite pixel the same size. Browsers without
    round() use the line before it, where pixels can differ by one. */
 .sprite {
@@ -831,6 +865,11 @@ button:focus-visible {
 /* Thinkers' top label is a five-letter word, Néant, so its squares, on the
    theme button and in the tree, need a smaller size still. */
 .theme-picture[data-theme="philosophers"] .label {
+  font-size: 0.6rem;
+}
+
+/* Greek's top label is a five-letter word, ἡδονή, so it needs the same size. */
+.theme-picture[data-theme="greek"] .label {
   font-size: 0.6rem;
 }
 

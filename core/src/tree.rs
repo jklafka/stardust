@@ -88,7 +88,8 @@ pub const TREE: &[Node] = &[
     node("theories", Language, STEP_3, &["indo-european"]),
     node("syntax", Language, STEP_2, &["phonemes"]),
     node("messages", Language, STEP_1, &["scale"]),
-    // A Greek to Arabic line will come before Thinkers, which will then
+    node("greek", Philosophy, STEP_1, &["scale"]),
+    // An Arabic theme will come between Greeks and Thinkers, which will then
     // require Arabic instead of the root.
     node("philosophers", Philosophy, STEP_3, &["scale"]),
 ];
@@ -572,6 +573,7 @@ mod tests {
         assert_eq!(place("theories"), (3, 5));
         assert_eq!(place("syntax"), (2, 6));
         assert_eq!(place("messages"), (1, 7));
-        assert_eq!(place("philosophers"), (1, 8));
+        assert_eq!(place("greek"), (1, 8));
+        assert_eq!(place("philosophers"), (1, 9));
     }
 }

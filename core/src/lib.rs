@@ -114,7 +114,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 14] = [
+pub const THEMES: [Theme; 15] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -653,6 +653,49 @@ pub const THEMES: [Theme; 14] = [
             "The Tractatus (1921) says its reader must throw away its ladder after climbing up it.",
             "Being and Time (1927) stayed unfinished. Only about a third of the planned book appeared.",
             "Declined the 1964 Nobel in Literature, saying a writer shouldn't become an institution.",
+        ],
+    },
+    // Greek philosophers, from Thales to Epicurus, the line-up of a standard
+    // ancient philosophy survey, in order of birth. Dates before Socrates are
+    // ancient estimates. Zeno and Empedocles were born about the same time,
+    // and Zeno comes first because Apollodorus put his prime twenty years
+    // earlier. Democritus, though counted among the pre-Socratics, was born
+    // after Socrates. The web version draws these tiers as text labels, a key
+    // term of each philosopher's in Greek. See web/src/labels/.
+    // Empedocles is the extra tier, so only 12-tier boards show him: the
+    // course carries Democritus's answer to Parmenides on to Epicurus.
+    Theme {
+        id: "greek",
+        name: "Greeks",
+        win_message: "You reached Epicurus!",
+        extra_tier: Some(6),
+        tiers: &[
+            tier("Thales", '💧', 195, 16),
+            abbreviated_tier("Anaximan.", "Anaximander", '🐟', 223, 16),
+            tier("Pythagoras", '📐', 187, 16),
+            tier("Heraclitus", '🔥', 209, 16),
+            tier("Parmenides", '🌙', 189, 16),
+            tier("Zeno", '🐢', 151, 16),
+            tier("Empedocles", '🌋', 166, 16),
+            tier("Socrates", '🪰', 137, 16),
+            tier("Democritus", '😄', 110, 16),
+            tier("Plato", '🏫', 67, 16),
+            tier("Aristotle", '🐙', 24, 231),
+            tier("Epicurus", '🏡', 22, 231),
+        ],
+        facts: &[
+            "Herodotus says he foretold an eclipse that halted a battle. It came on 28 May 585 BC.",
+            "Drew the first map of the world, and said the first humans were born from fish.",
+            "Wrote nothing. Xenophanes mocked him for hearing a dead friend's soul in a beaten puppy.",
+            "Called the world order an ever-living fire, kindling and quenched in measures.",
+            "Wrote in epic hexameter verse, and saw that the moon shines by light from the sun.",
+            "Argued that a runner can never overtake a slower one, nor can a flying arrow move.",
+            "Called fire, air, earth and water the four roots of all, joined by Love, split by Strife.",
+            "Wrote nothing. Sentenced to death in 399 BC for impiety and corrupting the young.",
+            "Wrote that sweet and bitter, hot and cold exist by convention: in reality, atoms and void.",
+            "Founded the Academy in Athens after a trip to Sicily, his base for the rest of his life.",
+            "Joined Plato's Academy at about 17 and stayed 20 years. Tutored Alexander from 343 BC.",
+            "Taught in a garden he bought in Athens, and held that death is nothing to us.",
         ],
     },
 ];
@@ -1288,6 +1331,7 @@ mod tests {
         assert_eq!(THEMES[11].id, "theories");
         assert_eq!(THEMES[12].id, "syntax");
         assert_eq!(THEMES[13].id, "philosophers");
+        assert_eq!(THEMES[14].id, "greek");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1360,6 +1404,7 @@ mod tests {
         assert_eq!(THEMES[11].win_message, "You reached Optimality!");
         assert_eq!(THEMES[12].win_message, "You found OSV!");
         assert_eq!(THEMES[13].win_message, "You reached Sartre!");
+        assert_eq!(THEMES[14].win_message, "You reached Epicurus!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1374,6 +1419,7 @@ mod tests {
         assert_eq!(theme_index("theories"), Some(11));
         assert_eq!(theme_index("syntax"), Some(12));
         assert_eq!(theme_index("philosophers"), Some(13));
+        assert_eq!(theme_index("greek"), Some(14));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1419,6 +1465,7 @@ mod tests {
             "Panini|Comparison|Grimm|Neogrammar|Saussure|Prague|Sapir|Bloomfield|Generative|Labov|Optimality",
             "SubjAffix|QParticle|Evidential|SOV|Clusivity|Ergative|NoProDrop|NounClass|VOS|OVS|OSV",
             "Hegel|Schopen.|Kierke.|Marx|Nietzsche|Frege|Husserl|Russell|Wittgen.|Heidegger|Sartre",
+            "Thales|Anaximan.|Pythagoras|Heraclitus|Parmenides|Zeno|Socrates|Democritus|Plato|Aristotle|Epicurus",
         ];
         assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {

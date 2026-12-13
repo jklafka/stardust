@@ -105,15 +105,32 @@ const PHILOSOPHERS: [&str; 12] = [
     "Néant",  // Sartre: Being and Nothingness (L'Être et le néant)
 ];
 
+/// Greek philosophers, each by a key term of theirs in Greek.
+const GREEK: [&str; 12] = [
+    "ὕδωρ",   // Thales: water, the principle of all things
+    "ἀρχή",   // Anaximander: the first principle, which he said is boundless
+    "ψυχή",   // Pythagoras: the soul, which passes into new bodies
+    "λόγος",  // Heraclitus: the account common to all
+    "ἔστιν",  // Parmenides: "it is", the way of truth
+    "ὀιστός", // Zeno: the arrow, which he argued can't move
+    "νεῖκος", // Empedocles: Strife, which parts the four roots
+    "ἀρετή",  // Socrates: virtue, or excellence
+    "ἄτομον", // Democritus: the uncuttable atom
+    "ἰδέα",   // Plato: the Form
+    "οὐσία",  // Aristotle: substance
+    "ἡδονή",  // Epicurus: pleasure, the goal of life
+];
+
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 6] = [
+const THEMED: [(&str, &[&str]); 7] = [
     ("phonemes", &PHONEMES),
     ("databases", &DATABASES),
     ("indo-european", &INDO_EUROPEAN),
     ("theories", &THEORIES),
     ("syntax", &SYNTAX),
     ("philosophers", &PHILOSOPHERS),
+    ("greek", &GREEK),
 ];
 
 /// A theme's labels, or None if the theme is drawn some other way.
@@ -152,6 +169,7 @@ mod tests {
         assert_eq!(for_theme("theories").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("syntax").map(<[_]>::len), Some(11));
         assert_eq!(for_theme("philosophers").map(<[_]>::len), Some(12));
+        assert_eq!(for_theme("greek").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("nope").is_none());
     }
