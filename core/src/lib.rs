@@ -114,7 +114,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 19] = [
+pub const THEMES: [Theme; 20] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -860,6 +860,48 @@ pub const THEMES: [Theme; 19] = [
             "From Latin caput, 'head', like 'cadet', from a Late Latin word for 'little head'.",
         ],
     },
+    // Chinese philosophers, from Laozi to Wang Yangming, the line-up of a
+    // standard Chinese philosophy survey, in order of birth. Laozi's dates are
+    // the Shiji's tradition, which makes him an older contemporary of
+    // Confucius, and some scholars doubt he lived at all. Early dates are
+    // estimates. The web version draws these tiers as text labels, a key term
+    // of each philosopher's in Chinese characters. See web/src/labels/.
+    // Yang Zhu is the extra tier, so only 12-tier boards show him: no book of
+    // his survives, and he's known mostly through Mencius's attacks on him.
+    Theme {
+        id: "chinese",
+        name: "Sages",
+        win_message: "You reached Wang Yangming!",
+        extra_tier: Some(3),
+        tiers: &[
+            tier("Laozi", '🐂', 230, 16),
+            tier("Confucius", '🎵', 223, 16),
+            tier("Mozi", '🏯', 187, 16),
+            tier("Yang Zhu", '👤', 158, 16),
+            tier("Mencius", '🌱', 150, 16),
+            tier("Zhuangzi", '🦋', 153, 16),
+            tier("Xunzi", '🪵', 180, 16),
+            tier("Han Feizi", '🐇', 209, 16),
+            abbreviated_tier("Dong Zh.", "Dong Zhongshu", '🌗', 72, 16),
+            tier("Wang Bi", '🌑', 103, 16),
+            tier("Zhu Xi", '📖', 124, 231),
+            abbreviated_tier("Wang Yang.", "Wang Yangming", '🎍', 17, 231),
+        ],
+        facts: &[
+            "Said to have left 5,000 characters with a border official, then vanished. May be a legend.",
+            "Held office in his home state of Lu, then wandered the states seeking a ruler to serve.",
+            "Taught care for all alike. His school condemned wars of aggression and defended cities.",
+            "Wouldn't pluck one hair to benefit the world, Mencius says. No book of his survives.",
+            "Held human nature good: anyone who sees a child about to fall into a well feels alarm.",
+            "Dreamed he was a butterfly, then woke unsure if a butterfly was dreaming it was him.",
+            "Held that human nature is bad, and goodness is artifice. Taught Han Fei and Li Si.",
+            "A prince of Han who died in Qin custody in 233 BC, allegedly through his rival Li Si.",
+            "Read disasters and strange omens as Heaven's warnings to a ruler who governs badly.",
+            "Wrote commentaries on the Daodejing and Yijing that became standard. Died young, in 249.",
+            "Grouped the Four Books. The Yuan later made his edition the basis of the civil exams.",
+            "Stared at bamboo for days to grasp its principle and fell ill. Knowing and acting are one.",
+        ],
+    },
 ];
 
 /// The index of the theme with this id.
@@ -1498,6 +1540,7 @@ mod tests {
         assert_eq!(THEMES[16].id, "cryptography");
         assert_eq!(THEMES[17].id, "empires");
         assert_eq!(THEMES[18].id, "scifi");
+        assert_eq!(THEMES[19].id, "chinese");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1575,6 +1618,7 @@ mod tests {
         assert_eq!(THEMES[16].win_message, "You went post-quantum!");
         assert_eq!(THEMES[17].win_message, "You built the British Empire!");
         assert_eq!(THEMES[18].win_message, "You made Captain!");
+        assert_eq!(THEMES[19].win_message, "You reached Wang Yangming!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1594,6 +1638,7 @@ mod tests {
         assert_eq!(theme_index("cryptography"), Some(16));
         assert_eq!(theme_index("empires"), Some(17));
         assert_eq!(theme_index("scifi"), Some(18));
+        assert_eq!(theme_index("chinese"), Some(19));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1644,6 +1689,7 @@ mod tests {
             "Atbash|Caesar|al-Kindi|Alberti|Vigenère|One-time.|Enigma|DES|RSA|AES|ML-KEM",
             "Akkadian|Mali|Inca|Mughal|Roman|Achaemenid|Umayyad|Spanish|Russian|Mongol|British",
             "Cadet|Medic|Marine|Pilot|Scientist|Engineer|Navigator|Robot|Android|Commander|Captain",
+            "Laozi|Confucius|Mozi|Mencius|Zhuangzi|Xunzi|Han Feizi|Dong Zh.|Wang Bi|Zhu Xi|Wang Yang.",
         ];
         assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {

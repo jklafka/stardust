@@ -415,6 +415,25 @@
   --tile-12: #ffd700; --ink-12: #000;
 }
 
+/* The Chinese theme swaps the tile colors, from rice paper for Laozi through
+   hemp, jade, sprout green, wood and vermilion to cinnabar for Zhu Xi and ink
+   blue for Wang Yangming. Each tier shows its label in its ink, which is
+   readable on it. */
+:root[data-theme="chinese"] {
+  --tile-1: #ffffd7; --ink-1: #000;
+  --tile-2: #ffd7af; --ink-2: #000;
+  --tile-3: #d7d7af; --ink-3: #000;
+  --tile-4: #afffd7; --ink-4: #000;
+  --tile-5: #afd787; --ink-5: #000;
+  --tile-6: #afd7ff; --ink-6: #000;
+  --tile-7: #d7af87; --ink-7: #000;
+  --tile-8: #ff875f; --ink-8: #000;
+  --tile-9: #5faf87; --ink-9: #000;
+  --tile-10: #8787af; --ink-10: #000;
+  --tile-11: #af0000; --ink-11: #fff;
+  --tile-12: #00005f; --ink-12: #fff;
+}
+
 /* Fonts for themes drawn with text labels. Phonemes needs IPA symbols, so its
    stack starts with fonts made for them and falls back to common serifs that
    cover IPA Extensions. The selector leaves out :root so theme pictures for
@@ -486,6 +505,14 @@
 [data-theme="empires"] {
   --label-font: "Trajan Pro", Optima, "Optima nova", Candara, "URW Classico", "Linux Biolinum",
     Georgia, serif;
+}
+
+/* Chinese labels are traditional characters, set in a Song (Ming) serif:
+   Songti on Apple devices, SimSun on Windows, and Noto Serif CJK or Source
+   Han Serif where installed, with the browser's serif after them. */
+[data-theme="chinese"] {
+  --label-font: "Songti TC", "Songti SC", STSong, "Noto Serif CJK TC", "Noto Serif TC",
+    "Source Han Serif TC", "Noto Serif CJK SC", SimSun, serif;
 }
 
 * {
@@ -765,6 +792,12 @@ button:focus-visible {
    they're set smaller to fit the tile. */
 [data-theme="empires"] .tile .label {
   font-size: calc(5.6cqw * var(--shrink));
+}
+
+/* Chinese labels are one or two characters, each a full em wide, so a single
+   character gets the full size and a pair shrinks to leave a margin. */
+[data-theme="chinese"] .tile .label {
+  font-size: calc(9cqw * var(--shrink) * min(1, 1.6 / var(--chars, 1)));
 }
 
 /* Whole multiples of 24px keep every sprite pixel the same size. Browsers without
