@@ -89,22 +89,6 @@ const SYNTAX: [&str; 11] = [
     "OSV",    // OSV
 ];
 
-/// Thinkers, each by a key term in the language they wrote it in.
-const PHILOSOPHERS: [&str; 12] = [
-    "Geist",  // Hegel: The Phenomenology of Spirit (Geist)
-    "Wille",  // Schopenhauer: The World as Will and Representation
-    "Harm",   // Mill: the harm principle of On Liberty
-    "Angest", // Kierkegaard: The Concept of Anxiety, in Danish
-    "Praxis", // Marx
-    "Macht",  // Nietzsche: the will to power (Wille zur Macht)
-    "Sinn",   // Frege: On Sense and Reference (Über Sinn und Bedeutung)
-    "Epoché", // Husserl: bracketing
-    "Denote", // Russell: "On Denoting" (1905)
-    "Spiel",  // Wittgenstein: the language game (Sprachspiel)
-    "Dasein", // Heidegger: Being and Time
-    "Néant",  // Sartre: Being and Nothingness (L'Être et le néant)
-];
-
 /// Greek philosophers, each by a key term of theirs in Greek.
 const GREEK: [&str; 12] = [
     "ὕδωρ",   // Thales: water, the principle of all things
@@ -238,13 +222,12 @@ const SCIFI_WORKS: [&str; 12] = [
 
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 14] = [
+const THEMED: [(&str, &[&str]); 13] = [
     ("phonemes", &PHONEMES),
     ("databases", &DATABASES),
     ("indo-european", &INDO_EUROPEAN),
     ("theories", &THEORIES),
     ("syntax", &SYNTAX),
-    ("philosophers", &PHILOSOPHERS),
     ("greek", &GREEK),
     ("revolution", &REVOLUTION),
     ("chinese", &CHINESE),
@@ -290,7 +273,6 @@ mod tests {
         assert_eq!(for_theme("indo-european").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("theories").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("syntax").map(<[_]>::len), Some(11));
-        assert_eq!(for_theme("philosophers").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("greek").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("revolution").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("logic").map(<[_]>::len), Some(12));
@@ -300,6 +282,7 @@ mod tests {
         assert_eq!(for_theme("arabic").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("scifi-works").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
+        assert!(for_theme("philosophers").is_none());
         assert!(for_theme("nope").is_none());
     }
 }
