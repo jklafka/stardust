@@ -83,6 +83,7 @@ pub const TREE: &[Node] = &[
     node("revolution", History, STEP_3, &["empires"]),
     node("fantasy", Fiction, STEP_1, &["scale"]),
     node("scifi", Fiction, STEP_2, &["fantasy"]),
+    node("fantasy-works", Fiction, STEP_2, &["fantasy"]),
     node("computing", Technology, STEP_1, &["scale"]),
     node("databases", Technology, STEP_2, &["computing"]),
     node("phonemes", Language, STEP_1, &["scale"]),
@@ -575,17 +576,18 @@ mod tests {
         assert_eq!(place("revolution"), (3, 2));
         assert_eq!(place("fantasy"), (1, 3));
         assert_eq!(place("scifi"), (2, 3));
-        assert_eq!(place("computing"), (1, 4));
-        assert_eq!(place("databases"), (2, 4));
-        assert_eq!(place("phonemes"), (1, 5));
-        assert_eq!(place("indo-european"), (2, 5));
-        assert_eq!(place("theories"), (3, 5));
-        assert_eq!(place("syntax"), (2, 6));
-        assert_eq!(place("messages"), (1, 7));
-        assert_eq!(place("greek"), (1, 8));
-        assert_eq!(place("chinese"), (2, 8));
-        assert_eq!(place("indian"), (2, 9));
-        assert_eq!(place("philosophers"), (1, 10));
-        assert_eq!(place("logic"), (2, 10));
+        assert_eq!(place("fantasy-works"), (2, 4));
+        assert_eq!(place("computing"), (1, 5));
+        assert_eq!(place("databases"), (2, 5));
+        assert_eq!(place("phonemes"), (1, 6));
+        assert_eq!(place("indo-european"), (2, 6));
+        assert_eq!(place("theories"), (3, 6));
+        assert_eq!(place("syntax"), (2, 7));
+        assert_eq!(place("messages"), (1, 8));
+        assert_eq!(place("greek"), (1, 9));
+        assert_eq!(place("chinese"), (2, 9));
+        assert_eq!(place("indian"), (2, 10));
+        assert_eq!(place("philosophers"), (1, 11));
+        assert_eq!(place("logic"), (2, 11));
     }
 }

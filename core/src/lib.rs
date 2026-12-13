@@ -114,7 +114,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 22] = [
+pub const THEMES: [Theme; 23] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -990,6 +990,50 @@ pub const THEMES: [Theme; 22] = [
             "Turing's 1936 machine reads a tape of squares. It proved no method can decide all logic.",
         ],
     },
+    // Landmark works of fantasy, in the order they were published, from the
+    // Old English Beowulf to Harry Potter. Each tier is a work, or a series
+    // named for its first book, and its year is that of the edition its fact
+    // is about: Beowulf's only manuscript, the Shidetang printing of Journey
+    // to the West, and Galland's French Nights, the edition that brought them
+    // to Europe. The web version draws these tiers as text labels, the year
+    // each was published. See web/src/labels/.
+    // Conan is the extra tier, so only 12-tier boards show it: pulp short
+    // stories are the most niche of the twelve, and the boards without it keep
+    // every culture and both women authors.
+    Theme {
+        id: "fantasy-works",
+        name: "Tales",
+        win_message: "You reached Hogwarts!",
+        extra_tier: Some(7),
+        tiers: &[
+            tier("Beowulf", '🐉', 230, 16),
+            abbreviated_tier("Morte.", "Morte Darthur", '🏰', 222, 16),
+            tier("Xiyouji", '🐒', 115, 16),
+            tier("Les Contes", '🧚', 183, 16),
+            tier("Nights", '🪔', 215, 16),
+            tier("Grimm", '🐺', 150, 16),
+            tier("Alice", '🐇', 217, 16),
+            tier("Conan", '🪓', 173, 16),
+            tier("The Hobbit", '💍', 65, 16),
+            tier("Fellowship", '🌋', 88, 231),
+            tier("Earthsea", '🌊', 24, 231),
+            abbreviated_tier("Harry P.", "Harry Potter", '🪄', 53, 231),
+        ],
+        facts: &[
+            "Survives in one manuscript, made about 1000 and scorched in a 1731 fire in London.",
+            "William Caxton printed it in 1485. A manuscript turned up at Winchester College in 1934.",
+            "A monk and the Monkey King go to India for sutras. Its 1592 edition survives in 4 copies.",
+            "Madame d'Aulnoy's 1697 tales of the fairies are credited with giving the genre its name.",
+            "Antoine Galland's French version added Aladdin, told to him in 1709 by Syrian Hanna Diyab.",
+            "The first volume, in 1812, held 86 tales. The 1857 edition had 200, plus 10 legends.",
+            "Recalled in 1865 because Tenniel disliked the printing. Only about 22 copies survive.",
+            "Robert E. Howard's barbarian first appeared in the pulp Weird Tales in December 1932.",
+            "Its reader's report came from the publisher's son Rayner Unwin, aged 10, paid a shilling.",
+            "Part one of The Lord of the Rings, 1954. The book's length split it into three volumes.",
+            "Ursula K. Le Guin deliberately gave its wizard hero, Ged, red-brown skin.",
+            "Bloomsbury's first hardback printing, in 1997, was 500 copies, about 300 for libraries.",
+        ],
+    },
 ];
 
 /// The index of the theme with this id.
@@ -1631,6 +1675,7 @@ mod tests {
         assert_eq!(THEMES[19].id, "chinese");
         assert_eq!(THEMES[20].id, "indian");
         assert_eq!(THEMES[21].id, "logic");
+        assert_eq!(THEMES[22].id, "fantasy-works");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1711,6 +1756,7 @@ mod tests {
         assert_eq!(THEMES[19].win_message, "You reached Wang Yangming!");
         assert_eq!(THEMES[20].win_message, "You reached Ramanuja!");
         assert_eq!(THEMES[21].win_message, "You built a Turing machine!");
+        assert_eq!(THEMES[22].win_message, "You reached Hogwarts!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1733,6 +1779,7 @@ mod tests {
         assert_eq!(theme_index("chinese"), Some(19));
         assert_eq!(theme_index("indian"), Some(20));
         assert_eq!(theme_index("logic"), Some(21));
+        assert_eq!(theme_index("fantasy-works"), Some(22));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1786,6 +1833,7 @@ mod tests {
             "Laozi|Confucius|Mozi|Mencius|Zhuangzi|Xunzi|Han Feizi|Dong Zh.|Wang Bi|Zhu Xi|Wang Yang.",
             "Yajnaval.|Kapila|Mahavira|Ajita|Buddha|Kanada|Gautama|Nagarjuna|Vasubandhu|Shankara|Ramanuja",
             "Syllogism|Stoic.|Supposit.|Calculemus|Boolean|Quantifier|Peano ax.|Paradox|Principia|Incomplete|Computable",
+            "Beowulf|Morte.|Xiyouji|Les Contes|Nights|Grimm|Alice|The Hobbit|Fellowship|Earthsea|Harry P.",
         ];
         assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {
