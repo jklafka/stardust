@@ -341,8 +341,8 @@
 
 /* The revolution theme swaps the tile colors, from the parchment of 1789
    through stone, bread and the Republic's blue to the Terror's red and a deep
-   Napoleonic blue for Brumaire. Each tier shows its label in its ink, which
-   is readable on it. */
+   Napoleonic blue for Brumaire. Each background sets off the tier's sprite,
+   and the ink is readable on it. */
 :root[data-theme="revolution"] {
   --tile-1: #ffffd7; --ink-1: #000;
   --tile-2: #d7d7af; --ink-2: #000;
@@ -558,13 +558,6 @@
 [data-theme="greek"] {
   --label-font: "Palatino Linotype", Palatino, "Gentium Plus", "GFS Didot", "Noto Serif",
     "Times New Roman", "DejaVu Serif", serif;
-}
-
-/* The revolution's labels are dates, set in a Didone, the high-contrast
-   serif of French printing around 1800, or the closest common serif. */
-[data-theme="revolution"] {
-  --label-font: Didot, "Bodoni 72", "Bodoni MT", "Didot LT Std", "Noto Serif Display",
-    "Times New Roman", serif;
 }
 
 /* Chinese labels are traditional characters, set in a Song (Ming) serif:
@@ -868,12 +861,6 @@ button:focus-visible {
   font-size: calc(9cqw * var(--shrink) * min(0.85, 3.6 / var(--chars, 4)));
 }
 
-/* The revolution's labels are dates of six characters, such as Jul 89, so
-   they're set smaller to fit the tile. */
-[data-theme="revolution"] .tile .label {
-  font-size: calc(5.6cqw * var(--shrink));
-}
-
 /* Chinese labels are one or two characters, each a full em wide, so a single
    character gets the full size and a pair shrinks to leave a margin. */
 [data-theme="chinese"] .tile .label {
@@ -1128,12 +1115,6 @@ button:focus-visible {
    theme button and in the tree, need a smaller size still. */
 .theme-picture[data-theme="greek"] .label {
   font-size: 0.6rem;
-}
-
-/* The revolution's top label is a six-character date, Nov 99, so its
-   squares, on the theme button and in the tree, need the smallest size. */
-.theme-picture[data-theme="revolution"] .label {
-  font-size: 0.5rem;
 }
 
 /* Indian's top label, भक्ति, is set small, like Greek's ἡδονή, to fit the squares. */

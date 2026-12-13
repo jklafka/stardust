@@ -361,7 +361,7 @@ The tiles climb through the Greek philosophers of a standard ancient philosophy 
 | 11 | 🏡 Epicurus (ἡδονή) | 341 BC | 1024 |
 #### 1789
 
-The tiles follow the French Revolution through the milestones a standard course covers, in order, from the Estates-General of May 1789 to Bonaparte's coup of 18 Brumaire in November 1799, where most histories end it. The web version shows each tile as the month and year of its event, set in a Didone like French print of the time, and shows a fact about each one. The terminal's tiles shorten three long names, such as Tennis. for the Tennis Court Oath, and its panel and the web show them in full. Boards with 12 tiers add the Women's March on Versailles (🥖, October 1789) between the Declaration of the Rights of Man and the flight to Varennes.
+The tiles follow the French Revolution through the milestones a standard course covers, in order, from the Estates-General of May 1789 to Bonaparte's coup of 18 Brumaire in November 1799, where most histories end it. The web version draws each one as a pixel-art sprite of an emblem of its event, from the three estates' hats and the Bastille's tower to the guillotine, a lobster for Thermidor and a bicorne in fog, and shows a fact about each one. The terminal uses the emoji shown here. The terminal's tiles shorten three long names, such as Tennis. for the Tennis Court Oath, and its panel and the web show them in full. Boards with 12 tiers add the Women's March on Versailles (🥖, October 1789) between the Declaration of the Rights of Man and the flight to Varennes.
 
 | Rank | Tile | Date | Points |
 |---:|---|---:|---:|

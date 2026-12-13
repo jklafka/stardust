@@ -701,8 +701,8 @@ pub const THEMES: [Theme; 25] = [
     },
     // Milestones of the French Revolution in order, from the Estates-General of
     // May 1789 to Bonaparte's coup of 18 Brumaire, November 1799, where most
-    // histories end it. The web version draws these tiers as text labels, the
-    // month and year of each event. See web/src/labels/. The Women's March on
+    // histories end it. The web version draws each tier as a pixel-art sprite
+    // of an emblem of its event. See web/src/sprites/. The Women's March on
     // Versailles is the extra tier, so only 12-tier boards show it: of the
     // twelve, it's the one a short course most often folds into another.
     Theme {
