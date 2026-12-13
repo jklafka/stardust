@@ -114,7 +114,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 23] = [
+pub const THEMES: [Theme; 24] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -1034,6 +1034,52 @@ pub const THEMES: [Theme; 23] = [
             "Bloomsbury's first hardback printing, in 1997, was 500 copies, about 300 for libraries.",
         ],
     },
+    // Philosophy written in Arabic in the Islamic world, from al-Kindi in
+    // 9th-century Baghdad to Mulla Sadra in Safavid Shiraz, the line-up of a
+    // standard course, in order of birth. Several were Persian, and
+    // Maimonides was Jewish, but each wrote his major works in Arabic (the
+    // Guide in Arabic set in Hebrew letters). Falsafa is Arabic for
+    // philosophy. Two names are too long for the terminal's tiles, so the
+    // tiles shorten them and the panel and the web show them whole. The web
+    // version draws these tiers as text labels, a key term in Arabic script.
+    // See web/src/labels/.
+    // Al-Razi is the extra tier, so only 12-tier boards show him: most of his
+    // philosophy is lost, and he stands outside the line from al-Kindi
+    // through al-Farabi and Ibn Sina to Ibn Rushd that the course follows.
+    Theme {
+        id: "arabic",
+        name: "Falsafa",
+        win_message: "You reached Mulla Sadra!",
+        extra_tier: Some(1),
+        tiers: &[
+            tier("al-Kindi", '🔦', 230, 16),
+            tier("al-Razi", '🧪', 223, 16),
+            tier("al-Farabi", '🎵', 187, 16),
+            tier("Ibn Sina", '💊', 180, 16),
+            tier("al-Ghazali", '🔥', 216, 16),
+            tier("Ibn Tufayl", '🦌', 151, 16),
+            tier("Ibn Rushd", '📜', 109, 16),
+            tier("Maimonides", '🧭', 179, 16),
+            tier("Suhrawardi", '🌅', 173, 16),
+            tier("Ibn Arabi", '🕋', 30, 231),
+            abbreviated_tier("Ibn Khald.", "Ibn Khaldun", '👑', 25, 231),
+            abbreviated_tier("Mulla Sad.", "Mulla Sadra", '🌀', 54, 231),
+        ],
+        facts: &[
+            "Later writers called him the philosopher of the Arabs. He wrote widely on optics, too.",
+            "A Persian physician who held that five things are eternal: God, soul, matter, time, place.",
+            "Called the second master, after Aristotle. He also wrote a Great Book of Music.",
+            "Imagined a man made in mid-air, blind and touching nothing, who still knows he exists.",
+            "Argued that God, not fire, makes cotton burn. Gave up his Baghdad post in 1095.",
+            "Wrote a tale of a boy, nursed by a gazelle on an island, who reasons his way to God.",
+            "Known in Latin Europe simply as the Commentator, for his commentaries on Aristotle.",
+            "A Jewish thinker who wrote The Guide of the Perplexed in Arabic, completed in 1190.",
+            "Called the Master of Illumination. Executed in Aleppo around 1191, accused of heresy.",
+            "Born in Murcia, died in Damascus. Wrote that imagination is the widest known thing.",
+            "Called group feeling a driving force of history. Born in Tunis, he met Timur.",
+            "Held that existence, not essence, is what is real, and that substance itself moves.",
+        ],
+    },
 ];
 
 /// The index of the theme with this id.
@@ -1676,6 +1722,7 @@ mod tests {
         assert_eq!(THEMES[20].id, "indian");
         assert_eq!(THEMES[21].id, "logic");
         assert_eq!(THEMES[22].id, "fantasy-works");
+        assert_eq!(THEMES[23].id, "arabic");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1757,6 +1804,7 @@ mod tests {
         assert_eq!(THEMES[20].win_message, "You reached Ramanuja!");
         assert_eq!(THEMES[21].win_message, "You built a Turing machine!");
         assert_eq!(THEMES[22].win_message, "You reached Hogwarts!");
+        assert_eq!(THEMES[23].win_message, "You reached Mulla Sadra!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1780,6 +1828,7 @@ mod tests {
         assert_eq!(theme_index("indian"), Some(20));
         assert_eq!(theme_index("logic"), Some(21));
         assert_eq!(theme_index("fantasy-works"), Some(22));
+        assert_eq!(theme_index("arabic"), Some(23));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1805,6 +1854,9 @@ mod tests {
         assert_eq!(full[3], "Kierkegaard");
         assert_eq!(full[9], "Wittgenstein");
         assert_eq!(thinkers.tiers[9].name, "Wittgen.");
+        let falsafa = &THEMES[theme_index("arabic").unwrap()];
+        assert_eq!(falsafa.tiers[10].full_name, "Ibn Khaldun");
+        assert_eq!(falsafa.tiers[11].full_name, "Mulla Sadra");
         assert_eq!(THEMES[0].tiers[0].full_name, "Atom");
     }
 
@@ -1834,6 +1886,7 @@ mod tests {
             "Yajnaval.|Kapila|Mahavira|Ajita|Buddha|Kanada|Gautama|Nagarjuna|Vasubandhu|Shankara|Ramanuja",
             "Syllogism|Stoic.|Supposit.|Calculemus|Boolean|Quantifier|Peano ax.|Paradox|Principia|Incomplete|Computable",
             "Beowulf|Morte.|Xiyouji|Les Contes|Nights|Grimm|Alice|The Hobbit|Fellowship|Earthsea|Harry P.",
+            "al-Kindi|al-Farabi|Ibn Sina|al-Ghazali|Ibn Tufayl|Ibn Rushd|Maimonides|Suhrawardi|Ibn Arabi|Ibn Khald.|Mulla Sad.",
         ];
         assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {

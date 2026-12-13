@@ -234,9 +234,26 @@ const FANTASY_WORKS: [&str; 12] = [
     "1997",   // Harry Potter and the Philosopher's Stone
 ];
 
+/// Falsafa, each philosopher by a key term in Arabic script. The browser lays
+/// out each label right to left on its own.
+const ARABIC: [&str; 12] = [
+    "عقل",   // al-Kindi: intellect ('aql), his On the Intellect
+    "طب",    // al-Razi: medicine (tibb), his Spiritual Medicine
+    "مدينة", // al-Farabi: the city (madina) of The Virtuous City
+    "واجب",  // Ibn Sina: the Necessary (wajib) Existent
+    "تهافت", // al-Ghazali: The Incoherence (tahafut) of the Philosophers
+    "حي",    // Ibn Tufayl: Hayy ibn Yaqzan, "Alive, son of Awake"
+    "شرح",   // Ibn Rushd: commentary (sharh)
+    "دلالة",  // Maimonides: The Guide (dalalat) of the Perplexed
+    "إشراق", // Suhrawardi: illumination (ishraq)
+    "خيال",  // Ibn Arabi: imagination (khayal)
+    "عصبية", // Ibn Khaldun: group feeling (asabiyya)
+    "وجود",  // Mulla Sadra: existence (wujud), whose primacy he argued
+];
+
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 14] = [
+const THEMED: [(&str, &[&str]); 15] = [
     ("phonemes", &PHONEMES),
     ("databases", &DATABASES),
     ("indo-european", &INDO_EUROPEAN),
@@ -251,6 +268,7 @@ const THEMED: [(&str, &[&str]); 14] = [
     ("indian", &INDIAN),
     ("logic", &LOGIC),
     ("fantasy-works", &FANTASY_WORKS),
+    ("arabic", &ARABIC),
 ];
 
 /// A theme's labels, or None if the theme is drawn some other way.
@@ -297,6 +315,7 @@ mod tests {
         assert_eq!(for_theme("chinese").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("indian").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("fantasy-works").map(<[_]>::len), Some(12));
+        assert_eq!(for_theme("arabic").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("nope").is_none());
     }
