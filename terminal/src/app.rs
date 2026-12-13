@@ -174,8 +174,9 @@ enum Tone {
     Muted,
 }
 
-/// Lines in the theme tree overlay besides the nodes: a heading and a blank
-/// line above them, and a blank line, a hint and the keys below.
+/// Lines in the theme tree overlay besides the nodes: a heading and a line
+/// above them, and a line, a hint and the keys below. The lines next to the
+/// nodes say when more of the tree is scrolled out of view.
 const TREE_EXTRA_LINES: usize = 5;
 
 const TREE_KEYS: &str = "w/s: pick  Enter: unlock/use  u: close";
@@ -194,6 +195,15 @@ fn pad_right(text: &str, width: usize) -> String {
         "{text}{}",
         " ".repeat(width.saturating_sub(text_width(text)))
     )
+}
+
+/// A note that more of a scrolled list is out of view, or nothing.
+fn more(shown: bool, side: &str) -> String {
+    if shown {
+        format!("more {side}")
+    } else {
+        String::new()
+    }
 }
 
 fn theme_name(node: usize) -> &'static str {
@@ -699,7 +709,7 @@ impl App {
                 format!("Theme tree   {POINTS_GLYPH} {dust} {}", tree::POINTS_NAME),
                 Tone::Strong,
             ),
-            (String::new(), Tone::Normal),
+            (more(first > 0, "above"), Tone::Muted),
         ];
         for (node, &(column, _)) in places.iter().enumerate().skip(first).take(visible) {
             let unlocked = self.unlocks.is_unlocked(node);
@@ -733,7 +743,7 @@ impl App {
             };
             lines.push((text, tone));
         }
-        lines.push((String::new(), Tone::Normal));
+        lines.push((more(first + visible < TREE.len(), "below"), Tone::Muted));
         lines.push((self.tree_hint(cursor), Tone::Normal));
         lines.push((TREE_KEYS.into(), Tone::Muted));
         lines
@@ -1041,11 +1051,27 @@ mod tests {
                 assert!(text_width(text) + 6 <= layout.board_w() - 2, "{text}");
             }
         }
-        // A short screen scrolls the list but keeps the chosen node.
-        app.tree = Some(TREE.len() - 1);
-        let lines = app.tree_lines(TREE_EXTRA_LINES + 3);
-        assert_eq!(lines.len(), TREE_EXTRA_LINES + 3);
-        assert!(lines.iter().any(|(text, _)| text.starts_with('>')));
+        // A short screen scrolls the list but keeps the chosen node, and says
+        // which way the rest is.
+        let short = TREE_EXTRA_LINES + 3;
+        for cursor in 0..TREE.len() {
+            app.tree = Some(cursor);
+            let lines = app.tree_lines(short);
+            assert_eq!(lines.len(), short);
+            let chosen = format!("{} ", theme_name(cursor));
+            assert!(
+                lines
+                    .iter()
+                    .any(|(text, _)| text.starts_with('>') && text.contains(&chosen)),
+                "{cursor}"
+            );
+            assert_eq!(lines[1].0 == "more above", cursor > 1, "{cursor}");
+            assert_eq!(
+                lines[short - 3].0 == "more below",
+                cursor + 2 < TREE.len(),
+                "{cursor}"
+            );
+        }
     }
 
     #[test]

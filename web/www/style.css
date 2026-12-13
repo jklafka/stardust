@@ -1035,7 +1035,8 @@ button:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-/* Phones: three columns of nodes fit without scrolling sideways. */
+/* Phones: three columns of nodes fit without scrolling sideways. Deeper
+   branches scroll sideways inside the dialog. */
 @media (max-width: 430px) {
   .theme-tree {
     --node: 84px;
