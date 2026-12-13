@@ -512,8 +512,8 @@
 /* The scifi-works theme swaps the tile colors, from parchment for Lucian
    through moonlight, flame, sage, sea blue, brass and glass to galactic
    indigo, Solaris's ocean teal, Dune's spice, a terminal green for
-   Neuromancer and a red sun for The Three-Body Problem. Each tier shows its
-   label in its ink, which is readable on it. */
+   Neuromancer and a red sun for The Three-Body Problem. Each background sets
+   off the tier's sprite, and the ink is readable on it. */
 :root[data-theme="scifi-works"] {
   --tile-1: #ffffd7; --ink-1: #000;
   --tile-2: #d7d7ff; --ink-2: #000;
@@ -558,15 +558,6 @@
 [data-theme="logic"] {
   --label-font: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math",
     "STIX Two Text", Cambria, "DejaVu Serif", serif;
-}
-
-/* Futures' labels are years of publication, set in the squared, wide faces
-   of mid-century science fiction, Eurostile and Microgramma, where there are
-   any, then in Bahnschrift on Windows, Futura on Apple devices and other
-   geometric sans-serifs, which keep the digits readable. */
-[data-theme="scifi-works"] {
-  --label-font: Eurostile, "Eurostile Extended", Microgramma, Bahnschrift, Futura,
-    "Century Gothic", "URW Gothic", "Trebuchet MS", sans-serif;
 }
 
 * {
@@ -818,12 +809,6 @@ button:focus-visible {
   font-size: calc(9cqw * var(--shrink) * min(1, 3.4 / var(--chars, 4)));
 }
 
-/* Futures' labels are four-character years, such as 1818, in a wide face,
-   so they're all set one smaller size to fit the tile. */
-[data-theme="scifi-works"] .tile .label {
-  font-size: calc(6cqw * var(--shrink));
-}
-
 /* Whole multiples of 24px keep every sprite pixel the same size. Browsers without
    round() use the line before it, where pixels can differ by one. */
 .sprite {
@@ -1038,12 +1023,6 @@ button:focus-visible {
    theme button and in the tree, need the smallest size. */
 .theme-picture[data-theme="logic"] .label {
   font-size: 0.5rem;
-}
-
-/* Futures' top label is a four-digit year, 2006, so its squares, on the
-   theme button and in the tree, need a smaller size. */
-.theme-picture[data-theme="scifi-works"] .label {
-  font-size: 0.66rem;
 }
 
 /* Dialogs open without moving: the dialog and its backdrop only fade in. */

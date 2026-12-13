@@ -523,7 +523,7 @@ The tiles follow landmark works of fantasy in the order they were published, fro
 
 #### Futures
 
-The tiles follow landmark works of science fiction in the order they were first published, from Lucian's voyage to the Moon in the 2nd century to Liu Cixin's The Three-Body Problem, written in Greek, Latin, English, French, Russian, Polish and Chinese. The web version labels each one with its year of first publication, as a serial where there was one, set in the squared type of mid-century science fiction, and shows a fact about each one. The terminal's tiles shorten the longer titles, such as Frankenstein to Frankenst., and its panel and the web show them in full. Boards with 12 tiers add Kepler's Somnium (🔭, 1634) between True History and The Blazing World: Lucian already makes the trip to the Moon.
+The tiles follow landmark works of science fiction in the order they were first published, from Lucian's voyage to the Moon in the 2nd century to Liu Cixin's The Three-Body Problem, written in Greek, Latin, English, French, Russian, Polish and Chinese. The web version draws each one as a pixel-art sprite of a motif from its story, from Lucian's ship carried up on a whirlwind and a stitched hand to a giant worm in the dunes and three suns, and shows a fact about each one. The sprites follow the texts, never a film or cover. The terminal uses the emoji shown here, and its tiles shorten the longer titles, such as Frankenstein to Frankenst., and its panel and the web show them in full. Boards with 12 tiers add Kepler's Somnium (🔭, 1634) between True History and The Blazing World: Lucian already makes the trip to the Moon.
 
 | Rank | Tile | Published | Points |
 |---:|---|---:|---:|
