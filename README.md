@@ -235,7 +235,7 @@ The tiles follow China's major dynasties in order, from the Shang, about 1600 BC
 
 #### Phonemes
 
-The tiles follow consonants by where in the mouth they're made, from the lips to the throat, one sound for each place. The web version draws each one as a pixel-art close-up of the mouth and throat, seen from the side and cut down the middle as in a phonetics textbook. A yellow burst marks the place of articulation, and the part that moves to it is orange, and the web version also shows a fact about each one. The terminal uses the emoji shown here. Two names are shortened to fit the terminal's tiles: Lip-teeth is labiodental, and Post-ridge is postalveolar. Boards with 12 tiers add Epiglottal /ʜ/ between Pharyngeal and Glottal.
+The tiles follow consonants by where in the mouth they're made, from the lips to the throat, one sound for each place. The web version draws each one as a pixel-art close-up of the mouth and throat, seen from the side and cut down the middle as in a phonetics textbook. A yellow burst marks the place of articulation, and the part that moves to it is orange. The web version also shows a fact about each one. The terminal uses the emoji shown here. Two names are shortened to fit the terminal's tiles: Lip-teeth is labiodental, and Post-ridge is postalveolar. Boards with 12 tiers add Epiglottal /ʜ/ between Pharyngeal and Glottal.
 
 | Rank | Tile | Points |
 |---:|---|---:|
