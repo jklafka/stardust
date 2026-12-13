@@ -64,8 +64,6 @@ const fn node(
 const STEP_1: u32 = 100;
 const STEP_2: u32 = 250;
 const STEP_3: u32 = 500;
-// Nothing costs this yet. Logic, at the end of the Philosophy branch, will.
-#[allow(dead_code)]
 const STEP_4: u32 = 1000;
 
 use Branch::*;
@@ -98,6 +96,7 @@ pub const TREE: &[Node] = &[
     // An Arabic theme will come between Greeks and Thinkers, which will then
     // require Arabic instead of the root.
     node("philosophers", Philosophy, STEP_3, &["scale"]),
+    node("logic", Philosophy, STEP_4, &["philosophers"]),
 ];
 
 /// A theme that has left the tree. Players who had unlocked it get its cost
@@ -587,5 +586,6 @@ mod tests {
         assert_eq!(place("chinese"), (2, 8));
         assert_eq!(place("indian"), (2, 9));
         assert_eq!(place("philosophers"), (1, 10));
+        assert_eq!(place("logic"), (2, 10));
     }
 }
