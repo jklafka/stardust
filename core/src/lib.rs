@@ -114,7 +114,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 15] = [
+pub const THEMES: [Theme; 14] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -183,42 +183,6 @@ pub const THEMES: [Theme; 15] = [
             "From Old French sorcier, from Latin sors, 'lot' or 'fate': once, someone who cast lots.",
             "The word first meant Charlemagne's twelve legendary peers, like Roland, in medieval epics.",
             "The word first meant a wise man or sage, from Middle English 'wys', meaning wise.",
-        ],
-    },
-    // Two of each note value last as long as the next. The web version draws
-    // these tiers as sprites.
-    Theme {
-        id: "notes",
-        name: "Notes",
-        win_message: "You wrote a Maxima!",
-        extra_tier: Some(0),
-        tiers: &[
-            tier("256th", '🎤', 225, 16),
-            tier("128th", '🎵', 254, 16),
-            tier("64th", '🎶', 195, 16),
-            tier("32nd", '🥁', 189, 16),
-            tier("16th", '🎸', 153, 16),
-            tier("Eighth", '🎷', 158, 16),
-            tier("Quarter", '🎺', 193, 16),
-            tier("Half", '🪗', 230, 16),
-            tier("Whole", '🎻', 223, 16),
-            tier("Breve", '🎹', 217, 16),
-            tier("Longa", '🔔', 182, 16),
-            tier("Maxima", '🎼', 221, 16),
-        ],
-        facts: &[
-            "It has six flags, and 256 fill a whole note. Composers use it for fast runs in slow music.",
-            "It lasts 1/128 of a whole note and has five flags, so it turns up mostly in fast runs.",
-            "Drawn with four flags or beams, sixteen of them fit in one quarter-note beat.",
-            "British musicians call it a demisemiquaver. Eight of them fill one quarter-note beat.",
-            "British musicians call it a semiquaver. Four of them fill one quarter-note beat.",
-            "It has one flag, and British musicians call it a quaver. Two fill one quarter-note beat.",
-            "In 4/4 time it gets one beat, so four fill a bar. British musicians call it a crotchet.",
-            "A hollow head with a stem, it lasts two beats in 4/4 time. In Britain it's called a minim.",
-            "A hollow head with no stem, it fills a whole bar of 4/4 time. In Britain it's a semibreve.",
-            "Its name means 'short', because it was once the short note. It's worth two whole notes.",
-            "Medieval music's 'long' note: a square head with a stem, worth two or three breves.",
-            "The longest medieval note value, worth two or three longas. It faded out by the 1600s.",
         ],
     },
     // The web version draws these tiers as sprites too. The middle tiers are
@@ -1312,19 +1276,18 @@ mod tests {
     fn every_theme_has_eleven_or_twelve_unique_tiers_that_fit() {
         assert_eq!(THEMES[0].id, "scale");
         assert_eq!(THEMES[1].id, "fantasy");
-        assert_eq!(THEMES[2].id, "notes");
-        assert_eq!(THEMES[3].id, "minerals");
-        assert_eq!(THEMES[4].id, "fusion");
-        assert_eq!(THEMES[5].id, "computing");
-        assert_eq!(THEMES[6].id, "messages");
-        assert_eq!(THEMES[7].id, "botany");
-        assert_eq!(THEMES[8].id, "dynasties");
-        assert_eq!(THEMES[9].id, "phonemes");
-        assert_eq!(THEMES[10].id, "databases");
-        assert_eq!(THEMES[11].id, "indo-european");
-        assert_eq!(THEMES[12].id, "theories");
-        assert_eq!(THEMES[13].id, "syntax");
-        assert_eq!(THEMES[14].id, "philosophers");
+        assert_eq!(THEMES[2].id, "minerals");
+        assert_eq!(THEMES[3].id, "fusion");
+        assert_eq!(THEMES[4].id, "computing");
+        assert_eq!(THEMES[5].id, "messages");
+        assert_eq!(THEMES[6].id, "botany");
+        assert_eq!(THEMES[7].id, "dynasties");
+        assert_eq!(THEMES[8].id, "phonemes");
+        assert_eq!(THEMES[9].id, "databases");
+        assert_eq!(THEMES[10].id, "indo-european");
+        assert_eq!(THEMES[11].id, "theories");
+        assert_eq!(THEMES[12].id, "syntax");
+        assert_eq!(THEMES[13].id, "philosophers");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1380,40 +1343,39 @@ mod tests {
             }
             assert!(theme.fits(&MODES[0]), "{}", theme.id);
         }
-        assert_eq!(THEMES[13].tiers.len(), 11); // Syntax
+        assert_eq!(THEMES[12].tiers.len(), 11); // Syntax
         let ids: std::collections::HashSet<_> = THEMES.iter().map(|t| t.id).collect();
         assert_eq!(ids.len(), THEMES.len());
         assert_eq!(THEMES[0].win_message, "You made a Universe!");
         assert_eq!(THEMES[1].win_message, "You trained a Wizard!");
-        assert_eq!(THEMES[2].win_message, "You wrote a Maxima!");
-        assert_eq!(THEMES[3].win_message, "You made a Diamond!");
-        assert_eq!(THEMES[4].win_message, "You forged Uranium!");
-        assert_eq!(THEMES[5].win_message, "You built the Internet!");
-        assert_eq!(THEMES[6].win_message, "You built a Smartphone!");
-        assert_eq!(THEMES[7].win_message, "You grew a Flower!");
-        assert_eq!(THEMES[8].win_message, "You reached the Qing!");
-        assert_eq!(THEMES[9].win_message, "You reached the glottis!");
-        assert_eq!(THEMES[10].win_message, "You built Spanner!");
-        assert_eq!(THEMES[11].win_message, "You reconstructed PIE!");
-        assert_eq!(THEMES[12].win_message, "You reached Optimality!");
-        assert_eq!(THEMES[13].win_message, "You found OSV!");
-        assert_eq!(THEMES[14].win_message, "You reached Sartre!");
+        assert_eq!(THEMES[2].win_message, "You made a Diamond!");
+        assert_eq!(THEMES[3].win_message, "You forged Uranium!");
+        assert_eq!(THEMES[4].win_message, "You built the Internet!");
+        assert_eq!(THEMES[5].win_message, "You built a Smartphone!");
+        assert_eq!(THEMES[6].win_message, "You grew a Flower!");
+        assert_eq!(THEMES[7].win_message, "You reached the Qing!");
+        assert_eq!(THEMES[8].win_message, "You reached the glottis!");
+        assert_eq!(THEMES[9].win_message, "You built Spanner!");
+        assert_eq!(THEMES[10].win_message, "You reconstructed PIE!");
+        assert_eq!(THEMES[11].win_message, "You reached Optimality!");
+        assert_eq!(THEMES[12].win_message, "You found OSV!");
+        assert_eq!(THEMES[13].win_message, "You reached Sartre!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
-        assert_eq!(theme_index("notes"), Some(2));
-        assert_eq!(theme_index("minerals"), Some(3));
-        assert_eq!(theme_index("fusion"), Some(4));
-        assert_eq!(theme_index("computing"), Some(5));
-        assert_eq!(theme_index("messages"), Some(6));
-        assert_eq!(theme_index("botany"), Some(7));
-        assert_eq!(theme_index("dynasties"), Some(8));
-        assert_eq!(theme_index("phonemes"), Some(9));
-        assert_eq!(theme_index("databases"), Some(10));
-        assert_eq!(theme_index("indo-european"), Some(11));
-        assert_eq!(theme_index("theories"), Some(12));
-        assert_eq!(theme_index("syntax"), Some(13));
-        assert_eq!(theme_index("philosophers"), Some(14));
+        assert_eq!(theme_index("minerals"), Some(2));
+        assert_eq!(theme_index("fusion"), Some(3));
+        assert_eq!(theme_index("computing"), Some(4));
+        assert_eq!(theme_index("messages"), Some(5));
+        assert_eq!(theme_index("botany"), Some(6));
+        assert_eq!(theme_index("dynasties"), Some(7));
+        assert_eq!(theme_index("phonemes"), Some(8));
+        assert_eq!(theme_index("databases"), Some(9));
+        assert_eq!(theme_index("indo-european"), Some(10));
+        assert_eq!(theme_index("theories"), Some(11));
+        assert_eq!(theme_index("syntax"), Some(12));
+        assert_eq!(theme_index("philosophers"), Some(13));
         assert_eq!(theme_index("plants"), None); // retired
+        assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
     }
 
@@ -1445,7 +1407,6 @@ mod tests {
         let before = [
             "Atom|Cell|Flea|Mouse|Human|Whale|Mountain|Planet|Star|Galaxy|Universe",
             "Bard|Rogue|Fighter|Ranger|Monk|Barbarian|Druid|Cleric|Warlock|Paladin|Wizard",
-            "128th|64th|32nd|16th|Eighth|Quarter|Half|Whole|Breve|Longa|Maxima",
             "Graphite|Talc|Gypsum|Calcite|Fluorite|Apatite|Feldspar|Quartz|Topaz|Corundum|Diamond",
             "Quark|Proton|Hydrogen|Helium|Carbon|Oxygen|Neon|Silicon|Iron|Gold|Uranium",
             "Transistor|Logic gate|Adder|ALU|CPU|Opcode|Assembly|Compiler|OS|App|Internet",
@@ -1687,14 +1648,14 @@ mod tests {
         assert!(!game.cycle_theme(&unlocks), "only the root is unlocked");
         assert_eq!(game.theme, 0);
         unlocks.earn(1000);
-        let notes = tree::node_index("notes").unwrap();
-        assert!(unlocks.unlock(notes));
-        let notes_theme = theme_index("notes").unwrap();
-        assert!(game.theme_available(notes_theme, &unlocks));
-        assert!(!game.theme_available(theme_index("fantasy").unwrap(), &unlocks));
+        let fantasy = tree::node_index("fantasy").unwrap();
+        assert!(unlocks.unlock(fantasy));
+        let fantasy_theme = theme_index("fantasy").unwrap();
+        assert!(game.theme_available(fantasy_theme, &unlocks));
+        assert!(!game.theme_available(theme_index("minerals").unwrap(), &unlocks));
         assert!(!game.theme_available(THEMES.len(), &unlocks));
         assert!(game.cycle_theme(&unlocks));
-        assert_eq!(game.theme, notes_theme);
+        assert_eq!(game.theme, fantasy_theme);
         assert!(game.cycle_theme(&unlocks));
         assert_eq!(game.theme, 0);
     }

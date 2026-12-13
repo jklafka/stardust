@@ -639,7 +639,8 @@ pub extern "C" fn stardust_dust() -> u32 {
 }
 
 /// Starts loading saved unlocks: only the root unlocked, with this much
-/// stardust. Follow with `stardust_unlocks_restore` for each unlocked node.
+/// stardust. Follow with `stardust_unlocks_restore` for each unlocked node,
+/// and `stardust_unlocks_refund` once for each retired one.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_unlocks_begin(dust: u32) {
     with_session(|session| {
@@ -653,6 +654,35 @@ pub extern "C" fn stardust_unlocks_begin(dust: u32) {
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_unlocks_restore(node: u32) -> u32 {
     with_session(|session| session.unlocks.restore(node as usize) as u32)
+}
+
+/// Gives back the cost of a retired node, by its index in `tree::RETIRED`,
+/// that a save had unlocked. Call it once per retired id, then save, which
+/// drops the id. Returns 0 if there's no such retired node.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_unlocks_refund(retired: u32) -> u32 {
+    with_session(|session| session.unlocks.refund(retired as usize) as u32)
+}
+
+/// How many themes have left the tree, whose unlocks are refunded.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_retired_count() -> u32 {
+    tree::RETIRED.len() as u32
+}
+
+/// Where the UTF-8 theme id of a retired node is stored.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_retired_id_ptr(retired: u32) -> *const u8 {
+    tree::RETIRED
+        .get(retired as usize)
+        .map_or(std::ptr::null(), |r| r.theme.as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_retired_id_len(retired: u32) -> u32 {
+    tree::RETIRED
+        .get(retired as usize)
+        .map_or(0, |r| r.theme.len() as u32)
 }
 
 /// How many nodes the theme tree has. Node 0 is the root.
@@ -1299,17 +1329,17 @@ mod tests {
         assert_eq!(stardust_can_switch_theme(), 1);
         assert_eq!(stardust_set_theme(past), 0);
         // Only the root is unlocked at first.
-        let notes = stardust_core::theme_index("notes").unwrap() as u32;
-        assert_eq!(stardust_theme_available(notes), 0);
-        assert_eq!(stardust_set_theme(notes), 0);
+        let botany = stardust_core::theme_index("botany").unwrap() as u32;
+        assert_eq!(stardust_theme_available(botany), 0);
+        assert_eq!(stardust_set_theme(botany), 0);
         with_session(|session| session.unlocks.earn(1000));
         assert_eq!(
-            stardust_unlock(tree::node_index("notes").unwrap() as u32),
+            stardust_unlock(tree::node_index("botany").unwrap() as u32),
             1
         );
-        assert_eq!(stardust_theme_available(notes), 1);
-        assert_eq!(stardust_set_theme(notes), 1);
-        assert_eq!(stardust_theme(), notes);
+        assert_eq!(stardust_theme_available(botany), 1);
+        assert_eq!(stardust_set_theme(botany), 1);
+        assert_eq!(stardust_theme(), botany);
         assert_eq!(stardust_theme_id_len(1), 7);
         assert_eq!(stardust_theme_name_len(0), 5);
         assert_eq!(
@@ -1330,12 +1360,12 @@ mod tests {
         assert_eq!(stardust_can_switch_theme(), 0);
         let (score, cell) = (stardust_score(), stardust_cell(0, 0));
         assert_eq!(stardust_set_theme(0), 0);
-        assert_eq!(stardust_set_theme(notes), 1); // already current
-        assert_eq!(stardust_theme(), notes);
+        assert_eq!(stardust_set_theme(botany), 1); // already current
+        assert_eq!(stardust_theme(), botany);
         assert_eq!((stardust_score(), stardust_cell(0, 0)), (score, cell));
         stardust_new_game();
         assert_eq!(stardust_moves(), 0);
-        assert_eq!(stardust_theme(), notes); // survives a new game
+        assert_eq!(stardust_theme(), botany); // survives a new game
         assert_eq!(stardust_set_theme(0), 1);
     }
 
@@ -1405,6 +1435,17 @@ mod tests {
         });
         assert_eq!(stardust_try_move(2), 1);
         assert_eq!(stardust_dust(), 1);
+
+        // A retired node's cost comes back.
+        assert_eq!(stardust_retired_count() as usize, tree::RETIRED.len());
+        assert_eq!(stardust_retired_id_len(0), "notes".len() as u32);
+        assert!(!stardust_retired_id_ptr(0).is_null());
+        assert!(stardust_retired_id_ptr(stardust_retired_count()).is_null());
+        assert_eq!(stardust_retired_id_len(stardust_retired_count()), 0);
+        stardust_unlocks_begin(5);
+        assert_eq!(stardust_unlocks_refund(0), 1);
+        assert_eq!(stardust_unlocks_refund(stardust_retired_count()), 0);
+        assert_eq!(stardust_dust(), 5 + tree::RETIRED[0].cost);
     }
 
     #[test]
@@ -1419,17 +1460,16 @@ mod tests {
         assert_eq!(stardust_tier_name_len(1, 6), 5); // Druid
         assert_eq!(stardust_tier_glyph(0, 12), 0);
         assert_eq!(stardust_tier_glyph(1, 11), '🧙' as u32);
-        assert_eq!(stardust_tier_glyph(2, 11), '🎼' as u32);
-        assert_eq!(stardust_tier_glyph(3, 11), '💎' as u32);
-        assert_eq!(stardust_tier_glyph(4, 11), '🟢' as u32);
-        assert_eq!(stardust_tier_glyph(5, 11), '🌐' as u32);
-        assert_eq!(stardust_tier_glyph(6, 11), '📱' as u32);
-        assert_eq!(stardust_tier_glyph(7, 11), '🌸' as u32);
-        assert_eq!(stardust_tier_glyph(8, 11), '🐉' as u32);
-        assert_eq!(stardust_tier_glyph(9, 11), '🎤' as u32);
-        assert_eq!(stardust_tier_count(13), 11); // Syntax has no extra tier.
-        assert_eq!(stardust_tier_glyph(13, 10), '💎' as u32);
-        assert_eq!(stardust_tier_glyph(13, 11), 0);
+        assert_eq!(stardust_tier_glyph(2, 11), '💎' as u32);
+        assert_eq!(stardust_tier_glyph(3, 11), '🟢' as u32);
+        assert_eq!(stardust_tier_glyph(4, 11), '🌐' as u32);
+        assert_eq!(stardust_tier_glyph(5, 11), '📱' as u32);
+        assert_eq!(stardust_tier_glyph(6, 11), '🌸' as u32);
+        assert_eq!(stardust_tier_glyph(7, 11), '🐉' as u32);
+        assert_eq!(stardust_tier_glyph(8, 11), '🎤' as u32);
+        assert_eq!(stardust_tier_count(12), 11); // Syntax has no extra tier.
+        assert_eq!(stardust_tier_glyph(12, 10), '💎' as u32);
+        assert_eq!(stardust_tier_glyph(12, 11), 0);
         assert_eq!(stardust_tier_glyph(past, 0), 0);
         assert_eq!(stardust_tier_name_len(0, 12), 0);
         assert!(stardust_tier_name_ptr(0, 12).is_null());

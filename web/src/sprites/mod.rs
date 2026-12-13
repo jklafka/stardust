@@ -13,7 +13,6 @@ mod fantasy;
 mod fusion;
 mod messages;
 mod minerals;
-mod notes;
 mod scale;
 
 pub const WIDTH: usize = 16;
@@ -40,10 +39,9 @@ impl Sprite {
 
 /// Every theme drawn with sprites, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[Sprite]); 9] = [
+const THEMED: [(&str, &[Sprite]); 8] = [
     ("scale", &scale::SCALE),
     ("fantasy", &fantasy::FANTASY),
-    ("notes", &notes::NOTES),
     ("minerals", &minerals::MINERALS),
     ("fusion", &fusion::FUSION),
     ("computing", &computing::COMPUTING),
@@ -103,7 +101,7 @@ mod tests {
         assert_eq!(ids.len(), THEMED.len());
         assert!(for_theme("scale").is_some());
         assert!(for_theme("fantasy").is_some());
-        assert!(for_theme("notes").is_some());
+        assert!(for_theme("notes").is_none()); // retired
         assert!(for_theme("minerals").is_some());
         assert!(for_theme("fusion").is_some());
         assert!(for_theme("computing").is_some());

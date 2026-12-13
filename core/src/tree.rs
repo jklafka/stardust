@@ -14,9 +14,11 @@ pub const POINTS_GLYPH: char = '✨';
 pub enum Branch {
     Science,
     Life,
-    Culture,
+    History,
+    Fiction,
     Technology,
     Language,
+    Philosophy,
 }
 
 impl Branch {
@@ -24,9 +26,11 @@ impl Branch {
         match self {
             Branch::Science => "Science",
             Branch::Life => "Life",
-            Branch::Culture => "Culture",
+            Branch::History => "History",
+            Branch::Fiction => "Fiction",
             Branch::Technology => "Technology",
             Branch::Language => "Language",
+            Branch::Philosophy => "Philosophy",
         }
     }
 }
@@ -60,6 +64,8 @@ const fn node(
 const STEP_1: u32 = 100;
 const STEP_2: u32 = 250;
 const STEP_3: u32 = 500;
+// Nothing costs this yet. Logic, at the end of the Philosophy branch, will.
+#[allow(dead_code)]
 const STEP_4: u32 = 1000;
 
 use Branch::*;
@@ -73,18 +79,39 @@ pub const TREE: &[Node] = &[
     node("fusion", Science, STEP_1, &["scale"]),
     node("minerals", Science, STEP_2, &["fusion"]),
     node("botany", Life, STEP_1, &["scale"]),
-    node("messages", Culture, STEP_1, &["scale"]),
-    node("dynasties", Culture, STEP_2, &["messages"]),
-    node("notes", Culture, STEP_1, &["scale"]),
-    node("fantasy", Culture, STEP_2, &["notes"]),
+    node("dynasties", History, STEP_1, &["scale"]),
+    node("fantasy", Fiction, STEP_1, &["scale"]),
     node("computing", Technology, STEP_1, &["scale"]),
     node("databases", Technology, STEP_2, &["computing"]),
     node("phonemes", Language, STEP_1, &["scale"]),
     node("indo-european", Language, STEP_2, &["phonemes"]),
     node("theories", Language, STEP_3, &["indo-european"]),
-    node("philosophers", Language, STEP_4, &["theories"]),
     node("syntax", Language, STEP_2, &["phonemes"]),
+    node("messages", Language, STEP_1, &["scale"]),
+    // A Greek to Arabic line will come before Thinkers, which will then
+    // require Arabic instead of the root.
+    node("philosophers", Philosophy, STEP_3, &["scale"]),
 ];
+
+/// A theme that has left the tree. Players who had unlocked it get its cost
+/// back when their unlocks load.
+pub struct Retired {
+    /// The theme id it had in `TREE`.
+    pub theme: &'static str,
+    /// What it cost to unlock.
+    pub cost: u32,
+}
+
+/// Every retired node. Retiring a theme from the tree is one line here.
+pub const RETIRED: &[Retired] = &[Retired {
+    theme: "notes",
+    cost: STEP_1,
+}];
+
+/// The index into `RETIRED` of a retired theme id.
+pub fn retired_index(theme: &str) -> Option<usize> {
+    RETIRED.iter().position(|retired| retired.theme == theme)
+}
 
 /// The index into `TREE` of the node for a theme id.
 pub fn node_index(theme: &str) -> Option<usize> {
@@ -187,16 +214,37 @@ impl Unlocks {
         }
     }
 
-    /// A saved state: the stardust and the theme ids unlocked. Unknown ids are
-    /// skipped, so a retired theme doesn't lose the rest. The root is always
-    /// unlocked.
+    /// A saved state: the stardust and the theme ids unlocked. A retired
+    /// theme's cost is refunded, once however often it's listed, and other
+    /// unknown ids are skipped. The root is always unlocked. Unlocks are kept
+    /// by id, so a node stays unlocked even if what it requires changes.
     pub fn from_parts<'a>(dust: u32, ids: impl IntoIterator<Item = &'a str>) -> Self {
         let mut unlocks = Self::new();
         unlocks.dust = dust;
-        for node in ids.into_iter().filter_map(node_index) {
-            unlocks.restore(node);
+        // A set, so an id listed twice counts once.
+        let ids: std::collections::BTreeSet<&str> = ids.into_iter().collect();
+        for id in ids {
+            if let Some(node) = node_index(id) {
+                unlocks.restore(node);
+            } else if let Some(retired) = retired_index(id) {
+                unlocks.refund(retired);
+            }
         }
         unlocks
+    }
+
+    /// Gives back a retired node's cost, by its index in `RETIRED`, when
+    /// loading a save that had it unlocked. The save must then be rewritten,
+    /// which drops the retired id, so the refund happens once. Returns false
+    /// if there's no such retired node.
+    pub fn refund(&mut self, retired: usize) -> bool {
+        match RETIRED.get(retired) {
+            Some(retired) => {
+                self.earn(retired.cost);
+                true
+            }
+            None => false,
+        }
     }
 
     /// Marks a node unlocked without spending anything, when loading a save.
@@ -400,9 +448,9 @@ mod tests {
     fn text_round_trips_and_bad_text_is_rejected() {
         let mut unlocks = Unlocks::new();
         unlocks.earn(400);
-        unlocks.unlock(node_index("notes").unwrap());
+        unlocks.unlock(node_index("botany").unwrap());
         let text = unlocks.to_text();
-        assert_eq!(text, "stardust-unlocks 1\n300\nscale notes\n");
+        assert_eq!(text, "stardust-unlocks 1\n300\nscale botany\n");
         assert_eq!(Unlocks::from_text(&text), Some(unlocks));
         assert_eq!(
             Unlocks::from_text("stardust-unlocks 1\n0\n"),
@@ -426,6 +474,62 @@ mod tests {
         ] {
             assert_eq!(Unlocks::from_text(bad), None, "{bad:?}");
         }
+    }
+
+    #[test]
+    fn retired_nodes_are_out_of_the_tree_and_were_never_free() {
+        for (index, retired) in RETIRED.iter().enumerate() {
+            assert_eq!(node_index(retired.theme), None, "{}", retired.theme);
+            assert_eq!(theme_index(retired.theme), None, "{}", retired.theme);
+            assert_eq!(retired_index(retired.theme), Some(index));
+            assert!(retired.cost > 0, "{}", retired.theme);
+        }
+        assert_eq!(retired_index("notes"), Some(0));
+        assert_eq!(retired_index("scale"), None);
+    }
+
+    #[test]
+    fn a_retired_unlock_is_refunded_once_and_dropped_from_the_save() {
+        let loaded = Unlocks::from_text("stardust-unlocks 1\n7\nscale notes fusion\n").unwrap();
+        assert_eq!(loaded.dust(), 7 + 100);
+        assert_eq!(
+            loaded.unlocked_ids().collect::<Vec<_>>(),
+            ["scale", "fusion"]
+        );
+        // Saving drops the retired id, so loading again refunds nothing more.
+        let text = loaded.to_text();
+        assert_eq!(text, "stardust-unlocks 1\n107\nscale fusion\n");
+        assert_eq!(Unlocks::from_text(&text), Some(loaded));
+        // A save that lists it twice is still refunded once.
+        let twice = Unlocks::from_parts(0, ["notes", "notes"]);
+        assert_eq!(twice.dust(), 100);
+        // The refund can't overflow.
+        assert_eq!(Unlocks::from_parts(u32::MAX, ["notes"]).dust(), u32::MAX);
+        let mut unlocks = Unlocks::new();
+        assert!(unlocks.refund(0));
+        assert!(!unlocks.refund(RETIRED.len()));
+        assert_eq!(unlocks.dust(), RETIRED[0].cost);
+    }
+
+    #[test]
+    fn unlocks_are_kept_by_id_whatever_they_require_now() {
+        // Theories needs Indo-Euro and Phonemes, but a save from before a
+        // change to the tree keeps it unlocked on its own.
+        let theories = node_index("theories").unwrap();
+        assert!(requirements(theories).count() > 0);
+        let loaded = Unlocks::from_text("stardust-unlocks 1\n0\nscale theories\n").unwrap();
+        assert!(loaded.is_unlocked(theories));
+        assert!(!loaded.is_available(theories));
+        assert!(loaded.theme_unlocked("theories"));
+        assert_eq!(
+            Unlocks::from_text(&loaded.to_text()),
+            Some(loaded.clone()),
+            "and it stays unlocked when saved again"
+        );
+        // Fantasy needed Notes, which is retired. It stays unlocked too.
+        let old = Unlocks::from_text("stardust-unlocks 1\n0\nscale notes fantasy\n").unwrap();
+        assert!(old.theme_unlocked("fantasy"));
+        assert_eq!(old.dust(), 100);
     }
 
     #[test]
@@ -455,18 +559,19 @@ mod tests {
             }
         }
         // The branches named in the design, one row each.
-        let row = |id: &str| places[node_index(id).unwrap()];
-        assert_eq!(row("fusion"), (1, 0));
-        assert_eq!(row("minerals"), (2, 0));
-        assert_eq!(row("botany"), (1, 1));
-        assert_eq!(row("dynasties"), (2, 2));
-        assert_eq!(row("fantasy"), (2, 3));
-        assert_eq!(row("computing"), (1, 4));
-        assert_eq!(row("databases"), (2, 4));
-        assert_eq!(row("phonemes"), (1, 5));
-        assert_eq!(row("indo-european"), (2, 5));
-        assert_eq!(row("theories"), (3, 5));
-        assert_eq!(row("philosophers"), (4, 5));
-        assert_eq!(row("syntax"), (2, 6));
+        let place = |id: &str| places[node_index(id).unwrap()];
+        assert_eq!(place("fusion"), (1, 0));
+        assert_eq!(place("minerals"), (2, 0));
+        assert_eq!(place("botany"), (1, 1));
+        assert_eq!(place("dynasties"), (1, 2));
+        assert_eq!(place("fantasy"), (1, 3));
+        assert_eq!(place("computing"), (1, 4));
+        assert_eq!(place("databases"), (2, 4));
+        assert_eq!(place("phonemes"), (1, 5));
+        assert_eq!(place("indo-european"), (2, 5));
+        assert_eq!(place("theories"), (3, 5));
+        assert_eq!(place("syntax"), (2, 6));
+        assert_eq!(place("messages"), (1, 7));
+        assert_eq!(place("philosophers"), (1, 8));
     }
 }
