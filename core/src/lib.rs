@@ -447,8 +447,9 @@ pub const THEMES: [Theme; 25] = [
     // Databases in the order they appeared, from the punched cards of the
     // 1890 US census through the first database systems (GE's IDS in use by
     // 1964, then IBM's IMS in 1968) and SQL's start in System R, to Google's
-    // Spanner. The web version draws these tiers as code-like labels. See
-    // web/src/labels/. dBase (dBASE II, 1980) is the extra tier, so only
+    // Spanner. The web version draws each tier as a pixel-art sprite of its
+    // era's hardware or a plain symbol of it, never a product's logo. See
+    // web/src/sprites/. dBase (dBASE II, 1980) is the extra tier, so only
     // 12-tier boards show it: it's the one desktop product on a ladder of
     // systems that shaped big databases, and nothing later builds on it.
     Theme {

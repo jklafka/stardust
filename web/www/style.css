@@ -234,7 +234,7 @@
 }
 
 /* The databases theme swaps the tile colors, from buff punched cards through
-   IBM blues and Oracle red to a gold Spanner. Each tier shows its label in its
+   IBM blues and Oracle red to a gold Spanner. Each tier shows its name in its
    ink, which is readable on it. */
 :root[data-theme="databases"] {
   --tile-1: #ffd7af; --ink-1: #000;
@@ -531,14 +531,7 @@
 
 /* Fonts for themes drawn with text labels. The selectors leave out :root so
    theme pictures for other themes, on the wheel, can use them too.
-   Databases' labels are code names, file types and formats, so they're set in
-   a monospace font, as they'd appear in code. */
-[data-theme="databases"] {
-  --label-font: ui-monospace, "SF Mono", Menlo, Consolas, "Cascadia Mono", "DejaVu Sans Mono",
-    "Liberation Mono", "Courier New", monospace;
-}
-
-/* Indo-European's labels are dates, set in an old-style book serif. */
+   Indo-European's labels are dates, set in an old-style book serif. */
 [data-theme="indo-european"] {
   --label-font: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif;
 }
@@ -860,12 +853,6 @@ button:focus-visible {
   max-width: 94%;
   overflow: hidden;
   font-size: calc(9cqw * var(--shrink) * min(1, 4 / var(--chars, 4)));
-}
-
-/* Databases' labels run up to six monospace characters, such as SEQUEL, so
-   they're set smaller to fit the tile whole. */
-[data-theme="databases"] .tile .label {
-  font-size: calc(5.2cqw * var(--shrink));
 }
 
 /* Indo-European's labels are dates of up to six characters, so they're set
@@ -1803,15 +1790,6 @@ kbd {
 
   .tiers .tier .label-mark {
     display: none;
-  }
-
-  /* Databases' labels have no marks to drop and run up to six characters, so
-     they shrink with the screen to fit their column. */
-  [data-theme="databases"] .tiers .tier .label {
-    max-width: 100%;
-    overflow: hidden;
-    font-size: min(1.05rem, 2vw);
-    letter-spacing: -0.04em;
   }
 
   .tiers .tier:not(.reached) .sprite,

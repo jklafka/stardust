@@ -8,22 +8,6 @@
 #[cfg(test)]
 const MAX_CHARS: usize = 6;
 
-/// Databases, as code names, file types and formats from each one's world.
-const DATABASES: [&str; 12] = [
-    "1890",   // Punch card: the census it tallied
-    "IDS",    // IDS
-    "Apollo", // IMS: built to track Apollo parts
-    "SEQUEL", // System R: SQL's first name
-    "V2",     // Oracle: its first release was Version 2
-    ".DBF",   // dBase: its table files
-    "PG",     // Postgres
-    "LAMP",   // MySQL: the M in the LAMP stack
-    ".db",    // SQLite: a database in one file
-    "1 PB",   // Bigtable: built for petabytes
-    "BSON",   // MongoDB: how it stores documents
-    "GPS",    // Spanner: GPS clocks keep its time
-];
-
 /// Indo-European languages, each written as the date of its earliest written
 /// evidence. PIE was never written, so it shows the asterisk linguists put
 /// before a reconstructed form. Irish shares Gothic's century, so it shows its
@@ -207,8 +191,7 @@ const SCIFI_WORKS: [&str; 12] = [
 
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 12] = [
-    ("databases", &DATABASES),
+const THEMED: [(&str, &[&str]); 11] = [
     ("indo-european", &INDO_EUROPEAN),
     ("theories", &THEORIES),
     ("syntax", &SYNTAX),
@@ -252,7 +235,6 @@ mod tests {
     fn themes_are_listed_once() {
         let ids: HashSet<&str> = THEMED.iter().map(|(id, _)| *id).collect();
         assert_eq!(ids.len(), THEMED.len());
-        assert_eq!(for_theme("databases").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("indo-european").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("theories").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("syntax").map(<[_]>::len), Some(11));
