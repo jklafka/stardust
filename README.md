@@ -73,7 +73,7 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789, Ciphers, Empires, Sci-Fi, Sages, Indian, Logic and Tales. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789, Ciphers, Empires, Sci-Fi, Sages, Indian, Logic, Tales and Falsafa. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
@@ -85,7 +85,7 @@ At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that 
 - **Fiction:** Fantasy (100) → Sci-Fi (250), and Fantasy → Tales (250)
 - **Technology:** Computing (100) → Databases (250)
 - **Language:** Phonemes (100) → Indo-Euro (250) → Theories (500), Phonemes → Syntax (250, 4×4 only), and Messages (100)
-- **Philosophy:** Greeks (100) → Sages (250), Greeks → Indian (250), and Thinkers (500) → Logic (1000)
+- **Philosophy:** Greeks (100) → Falsafa (250) → Thinkers (500) → Logic (1000), Greeks → Sages (250), and Greeks → Indian (250)
 
 A theme can be unlocked once the one before it is, at any time, even mid-game. A theme you've unlocked stays unlocked even if the tree changes what comes before it. The Notes theme has been retired, and players who had unlocked it get its 100 stardust back. Stardust adds up across games and boards. On the web, the theme button shows your stardust and opens the tree. In the terminal, the panel shows it, and `u` opens the tree. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
@@ -502,6 +502,24 @@ The tiles follow landmark works of fantasy in the order they were published, fro
 | 9 | 🌋 Fellowship | 1954 | 256 |
 | 10 | 🌊 Earthsea | 1968 | 512 |
 | 11 | 🪄 Harry Potter | 1997 | 1024 |
+
+#### Falsafa
+
+*Falsafa* is Arabic for philosophy, and the tiles climb through philosophy written in Arabic in the Islamic world, from al-Kindi in 9th-century Baghdad to Mulla Sadra in Safavid Iran, the line-up of a standard course, in order of birth. Not all of them were Arabs: al-Razi, Ibn Sina, al-Ghazali, Suhrawardi and Mulla Sadra were Persian, Maimonides was Jewish and wrote his Arabic in Hebrew letters, and several were born in al-Andalus or North Africa. What they share is the language of their major works. Al-Ghazali and Ibn Khaldun criticized the *falasifa*, but a course on the tradition covers both. The web version shows each one as a key term in Arabic script, such as عقل (*'aql*, intellect) for al-Kindi and وجود (*wujud*, existence) for Mulla Sadra, and shows a fact about each one. The terminal's tiles shorten Ibn Khaldun and Mulla Sadra, and its panel and the web show them in full. Boards with 12 tiers add al-Razi between al-Kindi and al-Farabi: most of his philosophy is lost, and he stands outside the line from al-Kindi to Ibn Rushd that the course follows.
+
+| Rank | Tile | Born | Points |
+|---:|---|---:|---:|
+| 1 | 🔦 al-Kindi (عقل, intellect) | c. 800 | Starting tile |
+| 2 | 🎵 al-Farabi (مدينة, city) | c. 870 | 2 |
+| 3 | 💊 Ibn Sina (واجب, necessary) | c. 970 | 4 |
+| 4 | 🔥 al-Ghazali (تهافت, incoherence) | 1058 | 8 |
+| 5 | 🦌 Ibn Tufayl (حي, alive) | c. 1116 | 16 |
+| 6 | 📜 Ibn Rushd (شرح, commentary) | 1126 | 32 |
+| 7 | 🧭 Maimonides (دلالة, guide) | 1138 | 64 |
+| 8 | 🌅 Suhrawardi (إشراق, illumination) | c. 1154 | 128 |
+| 9 | 🕋 Ibn Arabi (خيال, imagination) | 1165 | 256 |
+| 10 | 👑 Ibn Khaldun (عصبية, group feeling) | 1332 | 512 |
+| 11 | 🌀 Mulla Sadra (وجود, existence) | c. 1571 | 1024 |
 
 ### Good to know
 

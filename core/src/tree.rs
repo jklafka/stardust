@@ -92,12 +92,11 @@ pub const TREE: &[Node] = &[
     node("syntax", Language, STEP_2, &["phonemes"]),
     node("messages", Language, STEP_1, &["scale"]),
     node("greek", Philosophy, STEP_1, &["scale"]),
+    node("arabic", Philosophy, STEP_2, &["greek"]),
+    node("philosophers", Philosophy, STEP_3, &["arabic"]),
+    node("logic", Philosophy, STEP_4, &["philosophers"]),
     node("chinese", Philosophy, STEP_2, &["greek"]),
     node("indian", Philosophy, STEP_2, &["greek"]),
-    // An Arabic theme will come between Greeks and Thinkers, which will then
-    // require Arabic instead of the root.
-    node("philosophers", Philosophy, STEP_3, &["scale"]),
-    node("logic", Philosophy, STEP_4, &["philosophers"]),
 ];
 
 /// A theme that has left the tree. Players who had unlocked it get its cost
@@ -585,9 +584,10 @@ mod tests {
         assert_eq!(place("syntax"), (2, 7));
         assert_eq!(place("messages"), (1, 8));
         assert_eq!(place("greek"), (1, 9));
-        assert_eq!(place("chinese"), (2, 9));
-        assert_eq!(place("indian"), (2, 10));
-        assert_eq!(place("philosophers"), (1, 11));
-        assert_eq!(place("logic"), (2, 11));
+        assert_eq!(place("arabic"), (2, 9));
+        assert_eq!(place("philosophers"), (3, 9));
+        assert_eq!(place("logic"), (4, 9));
+        assert_eq!(place("chinese"), (2, 10));
+        assert_eq!(place("indian"), (2, 11));
     }
 }
