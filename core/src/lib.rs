@@ -114,7 +114,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 20] = [
+pub const THEMES: [Theme; 21] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -902,6 +902,50 @@ pub const THEMES: [Theme; 20] = [
             "Stared at bamboo for days to grasp its principle and fell ill. Knowing and acting are one.",
         ],
     },
+    // Indian philosophers, from Yajnavalkya to Ramanuja, the line-up of a
+    // standard Indian philosophy survey across the schools: Vedanta, Samkhya,
+    // Jain, Carvaka, Buddhist, Vaisheshika, Nyaya and Yoga. Most dates are
+    // uncertain by centuries, so the order follows the usual estimates:
+    // Kapila is known only from legend, Ajita was an elder of the Buddha's,
+    // Kanada's sutra is put about 100 BC, and Gautama's and Patanjali's in the
+    // first centuries AD, before Nagarjuna. The web version draws these tiers
+    // as text labels, a key term of each philosopher's in Devanagari. See
+    // web/src/labels/. Patanjali is the extra tier, so only 12-tier boards
+    // show him: Yoga shares Samkhya's metaphysics, which Kapila stands for.
+    Theme {
+        id: "indian",
+        name: "Indian",
+        win_message: "You reached Ramanuja!",
+        extra_tier: Some(7),
+        tiers: &[
+            abbreviated_tier("Yajnaval.", "Yajnavalkya", '🐄', 230, 16),
+            tier("Kapila", '🔢', 194, 16),
+            tier("Mahavira", '🐜', 223, 16),
+            tier("Ajita", '🧶', 187, 16),
+            tier("Buddha", '🪷', 218, 16),
+            tier("Kanada", '🌾', 221, 16),
+            tier("Gautama", '🔍', 215, 16),
+            tier("Patanjali", '🧘', 208, 16),
+            tier("Nagarjuna", '🐍', 108, 16),
+            tier("Vasubandhu", '💭', 166, 16),
+            tier("Shankara", '🧭', 88, 231),
+            tier("Ramanuja", '🙏', 54, 231),
+        ],
+        facts: &[
+            "Claimed King Janaka's prize of 1,000 cows with gold on their horns, then won the debate.",
+            "Known only from legend. His school, Samkhya, counts 25 realities, spirit and matter first.",
+            "Made non-harming of all living beings the cardinal rule, and is said to have died fasting.",
+            "Held that people are four elements, and that death annihilates fool and sage alike.",
+            "Said to have lived to 80. Taught four truths: suffering, its origin, its end and the path.",
+            "Sorted all that is into six categories, and held that matter is built of eternal atoms.",
+            "Named four ways of knowing: perception, inference, analogy and testimony.",
+            "Defined yoga as the stilling of the mind's fluctuations, in 195 terse sutras.",
+            "Argued that nothing has an intrinsic nature of its own, so all things are empty.",
+            "Tutored a Gupta crown prince, then took up Yogacara at his elder half-brother's urging.",
+            "Hagiographies say he was born in Kerala, founded monasteries across India and died at 32.",
+            "Tradition says he lived 120 years. Taught that souls and the world are the body of God.",
+        ],
+    },
 ];
 
 /// The index of the theme with this id.
@@ -1541,6 +1585,7 @@ mod tests {
         assert_eq!(THEMES[17].id, "empires");
         assert_eq!(THEMES[18].id, "scifi");
         assert_eq!(THEMES[19].id, "chinese");
+        assert_eq!(THEMES[20].id, "indian");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1619,6 +1664,7 @@ mod tests {
         assert_eq!(THEMES[17].win_message, "You built the British Empire!");
         assert_eq!(THEMES[18].win_message, "You made Captain!");
         assert_eq!(THEMES[19].win_message, "You reached Wang Yangming!");
+        assert_eq!(THEMES[20].win_message, "You reached Ramanuja!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1639,6 +1685,7 @@ mod tests {
         assert_eq!(theme_index("empires"), Some(17));
         assert_eq!(theme_index("scifi"), Some(18));
         assert_eq!(theme_index("chinese"), Some(19));
+        assert_eq!(theme_index("indian"), Some(20));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1690,6 +1737,7 @@ mod tests {
             "Akkadian|Mali|Inca|Mughal|Roman|Achaemenid|Umayyad|Spanish|Russian|Mongol|British",
             "Cadet|Medic|Marine|Pilot|Scientist|Engineer|Navigator|Robot|Android|Commander|Captain",
             "Laozi|Confucius|Mozi|Mencius|Zhuangzi|Xunzi|Han Feizi|Dong Zh.|Wang Bi|Zhu Xi|Wang Yang.",
+            "Yajnaval.|Kapila|Mahavira|Ajita|Buddha|Kanada|Gautama|Nagarjuna|Vasubandhu|Shankara|Ramanuja",
         ];
         assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {
