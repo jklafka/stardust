@@ -114,7 +114,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 21] = [
+pub const THEMES: [Theme; 22] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -946,6 +946,50 @@ pub const THEMES: [Theme; 21] = [
             "Tradition says he lived 120 years. Taught that souls and the world are the body of God.",
         ],
     },
+    // The history of logic told through its systems, results and ideas rather
+    // than its logicians, in historical order: from Aristotle's syllogism
+    // through Stoic and medieval logic, Leibniz, Boole and Frege, to the crisis
+    // in the foundations of mathematics and its answers in Gödel's
+    // incompleteness and Turing's machine. Turing's machine settled Hilbert's
+    // decision problem, the heir of Leibniz's dream of deciding any question by
+    // calculation, so it closes the story. The web version draws these tiers
+    // as text labels in logical notation. See web/src/labels/. Modal logic is
+    // the extra tier, so only 12-tier boards show it: it branches off the main
+    // line from Aristotle to Turing.
+    Theme {
+        id: "logic",
+        name: "Logic",
+        win_message: "You built a Turing machine!",
+        extra_tier: Some(9),
+        tiers: &[
+            tier("Syllogism", '📜', 230, 16),
+            abbreviated_tier("Stoic.", "Stoic logic", '🔗', 223, 16),
+            abbreviated_tier("Supposit.", "Supposition", '💬', 181, 16),
+            tier("Calculemus", '🧮', 186, 16),
+            tier("Boolean", '💡', 153, 16),
+            tier("Quantifier", '🌐', 116, 16),
+            abbreviated_tier("Peano ax.", "Peano axioms", '🪜', 150, 16),
+            tier("Paradox", '💈', 209, 16),
+            tier("Principia", '📚', 131, 231),
+            tier("Modal", '🎲', 98, 231),
+            tier("Incomplete", '🧩', 24, 231),
+            tier("Computable", '💻', 22, 231),
+        ],
+        facts: &[
+            "Aristotle's Prior Analytics, the earliest formal logic we have: two premises, one result.",
+            "Chrysippus wrote over 300 books on logic. Its variables were numbers: if the 1st, the 2nd.",
+            "Medieval theory of what words stand for. In \"man is a monosyllable\", man is just the word.",
+            "In 1679 Leibniz gave concepts numbers: if animal is 2 and rational is 3, then man is 6.",
+            "A self-taught schoolmaster's algebra of logic, 1847. By 1854, 1 was all and 0 was Nothing.",
+            "Frege's 1879 Begriffsschrift wrote \"for every\" as a dip in a line. Few understood it.",
+            "Set out in Latin in 1889, with ε, the first letter of Greek for \"is\", for set membership.",
+            "Russell wrote to Frege on 16 June 1902, while Frege's second volume was in press.",
+            "Its publisher expected to lose £600, so Whitehead and Russell paid £50 each to print it.",
+            "C. I. Lewis built it from 1912 to fix \"implies\". In 1932 he and Langford set out S1 to S5.",
+            "Gödel, 1931: any consistent system with enough arithmetic has claims it can't settle.",
+            "Turing's 1936 machine reads a tape of squares. It proved no method can decide all logic.",
+        ],
+    },
 ];
 
 /// The index of the theme with this id.
@@ -1586,6 +1630,7 @@ mod tests {
         assert_eq!(THEMES[18].id, "scifi");
         assert_eq!(THEMES[19].id, "chinese");
         assert_eq!(THEMES[20].id, "indian");
+        assert_eq!(THEMES[21].id, "logic");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1665,6 +1710,7 @@ mod tests {
         assert_eq!(THEMES[18].win_message, "You made Captain!");
         assert_eq!(THEMES[19].win_message, "You reached Wang Yangming!");
         assert_eq!(THEMES[20].win_message, "You reached Ramanuja!");
+        assert_eq!(THEMES[21].win_message, "You built a Turing machine!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1686,6 +1732,7 @@ mod tests {
         assert_eq!(theme_index("scifi"), Some(18));
         assert_eq!(theme_index("chinese"), Some(19));
         assert_eq!(theme_index("indian"), Some(20));
+        assert_eq!(theme_index("logic"), Some(21));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1738,6 +1785,7 @@ mod tests {
             "Cadet|Medic|Marine|Pilot|Scientist|Engineer|Navigator|Robot|Android|Commander|Captain",
             "Laozi|Confucius|Mozi|Mencius|Zhuangzi|Xunzi|Han Feizi|Dong Zh.|Wang Bi|Zhu Xi|Wang Yang.",
             "Yajnaval.|Kapila|Mahavira|Ajita|Buddha|Kanada|Gautama|Nagarjuna|Vasubandhu|Shankara|Ramanuja",
+            "Syllogism|Stoic.|Supposit.|Calculemus|Boolean|Quantifier|Peano ax.|Paradox|Principia|Incomplete|Computable",
         ];
         assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {
