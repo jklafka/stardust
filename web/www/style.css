@@ -396,6 +396,25 @@
   --tile-12: #5f0087; --ink-12: #fff;
 }
 
+/* The sci-fi theme swaps the tile colors, from a pale cadet gray through
+   warm and sky tones to deep teal, navy and red, and gold for the captain.
+   Each background sets off the crew member's sprite, and the ink is readable
+   on it. */
+:root[data-theme="scifi"] {
+  --tile-1: #d7d7d7; --ink-1: #000;
+  --tile-2: #ffd7af; --ink-2: #000;
+  --tile-3: #ffafaf; --ink-3: #000;
+  --tile-4: #d7af87; --ink-4: #000;
+  --tile-5: #87afd7; --ink-5: #000;
+  --tile-6: #af87d7; --ink-6: #000;
+  --tile-7: #5f5f87; --ink-7: #fff;
+  --tile-8: #005f5f; --ink-8: #fff;
+  --tile-9: #d78700; --ink-9: #000;
+  --tile-10: #000087; --ink-10: #fff;
+  --tile-11: #af0000; --ink-11: #fff;
+  --tile-12: #ffd700; --ink-12: #000;
+}
+
 /* Fonts for themes drawn with text labels. Phonemes needs IPA symbols, so its
    stack starts with fonts made for them and falls back to common serifs that
    cover IPA Extensions. The selector leaves out :root so theme pictures for

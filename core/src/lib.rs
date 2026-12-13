@@ -114,7 +114,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 18] = [
+pub const THEMES: [Theme; 19] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -822,6 +822,44 @@ pub const THEMES: [Theme; 18] = [
             "By 1920 it covered 35.5 million km², nearly a quarter of the land on Earth.",
         ],
     },
+    // A starship's crew, from the newest cadet to the captain, as generic
+    // science-fiction roles rather than any one story's. Each fact is real
+    // history: where the word came from, or someone who did the job. The web
+    // version draws these tiers as sprites.
+    Theme {
+        id: "scifi",
+        name: "Sci-Fi",
+        win_message: "You made Captain!",
+        extra_tier: Some(1),
+        tiers: &[
+            tier("Cadet", '🔰', 188, 16),
+            tier("Mechanic", '🔧', 223, 16),
+            tier("Medic", '🩺', 217, 16),
+            tier("Marine", '🪖', 180, 16),
+            tier("Pilot", '🚀', 110, 16),
+            tier("Scientist", '🧪', 140, 16),
+            tier("Engineer", '🔩', 60, 231),
+            tier("Navigator", '🧭', 23, 231),
+            tier("Robot", '🤖', 172, 16),
+            tier("Android", '🦾', 18, 231),
+            tier("Commander", '🏅', 124, 231),
+            tier("Captain", '🌟', 220, 16),
+        ],
+        facts: &[
+            "In old France, younger sons of nobles joined the army unpaid to earn an officer's rank.",
+            "Charlie Taylor built the Wright brothers' 12-horsepower engine for 1903 in six weeks.",
+            "Unarmed, Desmond Doss saved 75 men on Okinawa in 1945 and won the Medal of Honor.",
+            "England raised its first corps in 1664: 1,200 soldiers known as the Admiral's Regiment.",
+            "Old English called a ship's guide a ládman, 'the man who leads the way'.",
+            "William Whewell coined the word in an unsigned 1834 review, along with 'physicist'.",
+            "For centuries the title went only to men who built engines of war for armies.",
+            "In 1976, Mau Piailug guided a canoe from Hawaii to Tahiti with no instruments at all.",
+            "Karel Čapek's 1920 play R.U.R. introduced the word, from Czech robota, 'drudgery'.",
+            "By 1657, English used it for a man of flesh and bone that Albertus Magnus supposedly made.",
+            "Created in 1674, the Royal Navy rank had 'master and' in front of its name until 1794.",
+            "From Latin caput, 'head', like 'cadet', from a Late Latin word for 'little head'.",
+        ],
+    },
 ];
 
 /// The index of the theme with this id.
@@ -1459,6 +1497,7 @@ mod tests {
         assert_eq!(THEMES[15].id, "revolution");
         assert_eq!(THEMES[16].id, "cryptography");
         assert_eq!(THEMES[17].id, "empires");
+        assert_eq!(THEMES[18].id, "scifi");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1535,6 +1574,7 @@ mod tests {
         assert_eq!(THEMES[15].win_message, "You reached 18 Brumaire!");
         assert_eq!(THEMES[16].win_message, "You went post-quantum!");
         assert_eq!(THEMES[17].win_message, "You built the British Empire!");
+        assert_eq!(THEMES[18].win_message, "You made Captain!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1553,6 +1593,7 @@ mod tests {
         assert_eq!(theme_index("revolution"), Some(15));
         assert_eq!(theme_index("cryptography"), Some(16));
         assert_eq!(theme_index("empires"), Some(17));
+        assert_eq!(theme_index("scifi"), Some(18));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1602,6 +1643,7 @@ mod tests {
             "Estates|Tennis.|Bastille|Rights.|Varennes|Republic|Regicide|Terror|Thermidor|Directory|Brumaire",
             "Atbash|Caesar|al-Kindi|Alberti|Vigenère|One-time.|Enigma|DES|RSA|AES|ML-KEM",
             "Akkadian|Mali|Inca|Mughal|Roman|Achaemenid|Umayyad|Spanish|Russian|Mongol|British",
+            "Cadet|Medic|Marine|Pilot|Scientist|Engineer|Navigator|Robot|Android|Commander|Captain",
         ];
         assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {
