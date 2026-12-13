@@ -379,8 +379,8 @@
 
 /* The empires theme swaps the tile colors, from Akkad's clay and Mali's gold
    through terracotta, crimson and Persian blue to a deep imperial purple for
-   the British Empire. Each tier shows its label in its ink, which is readable
-   on it. */
+   the British Empire. Each background sets off the empire's sprite, and the
+   ink is readable on it. */
 :root[data-theme="empires"] {
   --tile-1: #ffd7af; --ink-1: #000;
   --tile-2: #ffd700; --ink-2: #000;
@@ -586,13 +586,6 @@
 [data-theme="revolution"] {
   --label-font: Didot, "Bodoni 72", "Bodoni MT", "Didot LT Std", "Noto Serif Display",
     "Times New Roman", serif;
-}
-
-/* Empires' labels are peak years, set in faces modeled on Roman inscriptions,
-   like dates cut in stone, falling back to a serif. */
-[data-theme="empires"] {
-  --label-font: "Trajan Pro", Optima, "Optima nova", Candara, "URW Classico", "Linux Biolinum",
-    Georgia, serif;
 }
 
 /* Chinese labels are traditional characters, set in a Song (Ming) serif:
@@ -913,12 +906,6 @@ button:focus-visible {
   font-size: calc(5.6cqw * var(--shrink));
 }
 
-/* Empires' labels are years of up to six characters, such as 2250BC, so
-   they're set smaller to fit the tile. */
-[data-theme="empires"] .tile .label {
-  font-size: calc(5.6cqw * var(--shrink));
-}
-
 /* Chinese labels are one or two characters, each a full em wide, so a single
    character gets the full size and a pair shrinks to leave a margin. */
 [data-theme="chinese"] .tile .label {
@@ -1184,12 +1171,6 @@ button:focus-visible {
    squares, on the theme button and in the tree, need the smallest size. */
 .theme-picture[data-theme="revolution"] .label {
   font-size: 0.5rem;
-}
-
-/* Empires' top label is a four-digit year, 1920, so its squares, on the
-   theme button and in the tree, need a smaller size. */
-.theme-picture[data-theme="empires"] .label {
-  font-size: 0.66rem;
 }
 
 /* Indian's top label, भक्ति, is set small, like Greek's ἡδονή, to fit the squares. */

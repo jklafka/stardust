@@ -784,8 +784,8 @@ pub const THEMES: [Theme; 25] = [
     // Empire. The estimates are measured on atlas maps, so close pairs such as
     // Rome (5.0 million km²) and the Achaemenids (5.5) could swap under other
     // estimates. Qing and Han are left out, since Dynasties has them.
-    // The web version draws these tiers as text labels, the year each empire
-    // peaked. See web/src/labels/.
+    // The web version draws these tiers as sprites, each an object or building
+    // the empire is known for. See web/src/sprites/.
     // Assyria is the extra tier, so only 12-tier boards show it: Akkad already
     // stands for Mesopotamia, and the boards without it keep every continent.
     Theme {
