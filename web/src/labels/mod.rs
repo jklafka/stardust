@@ -58,29 +58,12 @@ const SYNTAX: [&str; 11] = [
     "OSV",    // OSV
 ];
 
-/// Logic, each system or idea as a piece of its notation.
-const LOGIC: [&str; 12] = [
-    "∴",      // Syllogism: "therefore"
-    "p→q",    // Stoic logic: reasoning from conditionals
-    "‘man’",  // Supposition: a word standing for itself, as quotes now mark
-    "6=2·3",  // Calculemus: Leibniz's number for man, animal (2) times rational (3)
-    "x²=x",   // Boolean: Boole's law of classes
-    "∀x",     // Quantifier: "for every x"
-    "S(n)",   // Peano axioms: the successor of n
-    "R∈R?",   // Paradox: is Russell's set a member of itself?
-    "1+1=2",  // Principia: famously long in coming
-    "□◇",     // Modal: necessarily and possibly
-    "⊬G",     // Incomplete: the Gödel sentence can't be proved
-    "δ(q,a)", // Computable: a Turing machine's transition function
-];
-
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 4] = [
+const THEMED: [(&str, &[&str]); 3] = [
     ("indo-european", &INDO_EUROPEAN),
     ("theories", &THEORIES),
     ("syntax", &SYNTAX),
-    ("logic", &LOGIC),
 ];
 
 /// A theme's labels, or None if the theme is drawn some other way.
@@ -116,7 +99,6 @@ mod tests {
         assert_eq!(for_theme("indo-european").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("theories").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("syntax").map(<[_]>::len), Some(11));
-        assert_eq!(for_theme("logic").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("greek").is_none());
         assert!(for_theme("philosophers").is_none());
@@ -124,6 +106,7 @@ mod tests {
         assert!(for_theme("fantasy-works").is_none());
         assert!(for_theme("chinese").is_none());
         assert!(for_theme("scifi-works").is_none());
+        assert!(for_theme("logic").is_none());
         assert!(for_theme("nope").is_none());
     }
 }

@@ -454,8 +454,7 @@
 
 /* The logic theme swaps the tile colors, from Aristotle's parchment through
    vellum and brass, chalkboard blues and greens and Principia's maroon cloth
-   to a deep blue and a terminal green for Turing's machine. Each tier shows
-   its label in its ink, which is readable on it. */
+   to a deep blue and a terminal green for Turing's machine. */
 :root[data-theme="logic"] {
   --tile-1: #ffffd7; --ink-1: #000;
   --tile-2: #ffd7af; --ink-2: #000;
@@ -548,16 +547,6 @@
 [data-theme="syntax"] {
   --label-font: "Charis SIL", "Gentium Plus", Georgia, Cambria, "Noto Serif", "Times New Roman",
     "DejaVu Serif", serif;
-}
-
-/* Logic's labels are logical notation, such as ∀x, □◇ and ⊬G, so the stack
-   starts with math fonts that cover the Mathematical Operators and Geometric
-   Shapes blocks: STIX Two Math on Apple devices, Cambria Math on Windows,
-   Latin Modern Math and Noto Sans Math where installed, then serifs that
-   cover most of them. */
-[data-theme="logic"] {
-  --label-font: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math",
-    "STIX Two Text", Cambria, "DejaVu Serif", serif;
 }
 
 * {
@@ -803,12 +792,6 @@ button:focus-visible {
   font-size: calc(5.6cqw * var(--shrink));
 }
 
-/* Logic's labels run from one symbol, ∴, to six, δ(q,a), in a wide math
-   font, so the longer ones shrink more than other themes' do to fit. */
-[data-theme="logic"] .tile .label {
-  font-size: calc(9cqw * var(--shrink) * min(1, 3.4 / var(--chars, 4)));
-}
-
 /* Whole multiples of 24px keep every sprite pixel the same size. Browsers without
    round() use the line before it, where pixels can differ by one. */
 .sprite {
@@ -1017,12 +1000,6 @@ button:focus-visible {
    to fit the small square. */
 .theme-button .theme-picture[data-theme="syntax"] .label {
   font-size: 0.72rem;
-}
-
-/* Logic's top label is six characters, δ(q,a), so its squares, on the
-   theme button and in the tree, need the smallest size. */
-.theme-picture[data-theme="logic"] .label {
-  font-size: 0.5rem;
 }
 
 /* Dialogs open without moving: the dialog and its backdrop only fade in. */
