@@ -1083,9 +1083,9 @@ pub const THEMES: [Theme; 25] = [
     },
     // Landmark works of science fiction in the order they were published,
     // from Lucian's voyage to the Moon to Liu Cixin's first contact, across
-    // Greek, Latin, English, French, Russian, Polish and Chinese. The labels
-    // are years of first publication, as a serial where there was one. The
-    // web version draws these tiers as text labels. See web/src/labels/.
+    // Greek, Latin, English, French, Russian, Polish and Chinese. The web
+    // version draws each tier as a pixel-art sprite of a motif from its story.
+    // See web/src/sprites/.
     // Somnium is the extra tier, so only 12-tier boards show it: True History
     // already makes the trip to the Moon, and the boards without it keep both
     // women authors.

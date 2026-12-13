@@ -26,6 +26,7 @@ mod phonemes;
 mod revolution;
 mod scale;
 mod scifi;
+mod scifi_works;
 
 pub const WIDTH: usize = 16;
 pub const HEIGHT: usize = 24;
@@ -51,7 +52,7 @@ impl Sprite {
 
 /// Every theme drawn with sprites, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[Sprite]); 20] = [
+const THEMED: [(&str, &[Sprite]); 21] = [
     ("scale", &scale::SCALE),
     ("fantasy", &fantasy::FANTASY),
     ("minerals", &minerals::MINERALS),
@@ -72,6 +73,7 @@ const THEMED: [(&str, &[Sprite]); 20] = [
     ("indian", &indian::INDIAN),
     ("fantasy-works", &fantasy_works::FANTASY_WORKS),
     ("chinese", &chinese::CHINESE),
+    ("scifi-works", &scifi_works::SCIFI_WORKS),
 ];
 
 /// A theme's sprites, or None if the theme is drawn with its glyphs.
@@ -144,6 +146,7 @@ mod tests {
         assert!(for_theme("indian").is_some());
         assert!(for_theme("fantasy-works").is_some());
         assert!(for_theme("chinese").is_some());
+        assert!(for_theme("scifi-works").is_some());
         assert!(for_theme("nope").is_none());
     }
 
