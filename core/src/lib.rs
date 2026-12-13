@@ -910,8 +910,8 @@ pub const THEMES: [Theme; 25] = [
     // Kapila is known only from legend, Ajita was an elder of the Buddha's,
     // Kanada's sutra is put about 100 BC, and Gautama's and Patanjali's in the
     // first centuries AD, before Nagarjuna. The web version draws these tiers
-    // as text labels, a key term of each philosopher's in Devanagari. See
-    // web/src/labels/. Patanjali is the extra tier, so only 12-tier boards
+    // as sprites in each tradition's iconography. See web/src/sprites/.
+    // Patanjali is the extra tier, so only 12-tier boards
     // show him: Yoga shares Samkhya's metaphysics, which Kapila stands for.
     Theme {
         id: "indian",

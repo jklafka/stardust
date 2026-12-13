@@ -74,22 +74,6 @@ const CHINESE: [&str; 12] = [
     "心",   // Wang Yangming: the heart-mind, where principle lies
 ];
 
-/// Indian philosophers, each by a key term of theirs in Devanagari.
-const INDIAN: [&str; 12] = [
-    "आत्मन्",  // Yajnavalkya: the self, which he taught is beyond "not this, not this"
-    "पुरुष",   // Kapila: spirit, the conscious witness of matter in Samkhya
-    "अहिंसा", // Mahavira: non-harming, the Jain cardinal rule
-    "भूत",    // Ajita: the elements, all that a person is made of
-    "दुःख",   // Buddha: suffering, the first of the four truths
-    "परमाणु", // Kanada: the atom
-    "प्रमाण", // Gautama: a means of valid knowledge
-    "योग",   // Patanjali: yoga, the stilling of the mind
-    "शून्य",   // Nagarjuna: empty, as all things are
-    "चित्त",  // Vasubandhu: mind, which is all the world is
-    "ब्रह्म",  // Shankara: brahman, the one reality
-    "भक्ति",  // Ramanuja: devotion, a path to liberation
-];
-
 /// Logic, each system or idea as a piece of its notation.
 const LOGIC: [&str; 12] = [
     "∴",      // Syllogism: "therefore"
@@ -141,12 +125,11 @@ const SCIFI_WORKS: [&str; 12] = [
 
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 8] = [
+const THEMED: [(&str, &[&str]); 7] = [
     ("indo-european", &INDO_EUROPEAN),
     ("theories", &THEORIES),
     ("syntax", &SYNTAX),
     ("chinese", &CHINESE),
-    ("indian", &INDIAN),
     ("logic", &LOGIC),
     ("fantasy-works", &FANTASY_WORKS),
     ("scifi-works", &SCIFI_WORKS),
@@ -187,7 +170,6 @@ mod tests {
         assert_eq!(for_theme("syntax").map(<[_]>::len), Some(11));
         assert_eq!(for_theme("logic").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("chinese").map(<[_]>::len), Some(12));
-        assert_eq!(for_theme("indian").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("fantasy-works").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("scifi-works").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());

@@ -436,7 +436,7 @@
 
 /* The Indian theme swaps the tile colors, from pale cream for Yajnavalkya
    through leaf green, sand, lotus pink, grain gold and saffron to deep red
-   and indigo for Ramanuja. Each tier shows its label in its ink, which is
+   and indigo for Ramanuja. Each tier shows its name in its ink, which is
    readable on it. */
 :root[data-theme="indian"] {
   --tile-1: #ffffd7; --ink-1: #000;
@@ -557,15 +557,6 @@
 [data-theme="chinese"] {
   --label-font: "Songti TC", "Songti SC", STSong, "Noto Serif CJK TC", "Noto Serif TC",
     "Source Han Serif TC", "Noto Serif CJK SC", SimSun, serif;
-}
-
-/* Indian's labels are Sanskrit in Devanagari, with conjuncts such as त्म and
-   ह्म, so every font here is made for it: Kohinoor Devanagari and Devanagari
-   Sangam MN on Apple devices, Nirmala UI and Mangal on Windows, and Noto
-   Sans Devanagari on Android and Linux. */
-[data-theme="indian"] {
-  --label-font: "Kohinoor Devanagari", "Devanagari Sangam MN", "Nirmala UI", Mangal,
-    "Noto Sans Devanagari", "Noto Serif Devanagari", sans-serif;
 }
 
 /* Logic's labels are logical notation, such as ∀x, □◇ and ⊬G, so the stack
@@ -844,13 +835,6 @@ button:focus-visible {
   font-size: calc(9cqw * var(--shrink) * min(1, 1.6 / var(--chars, 1)));
 }
 
-/* Indian's labels are counted in code points, but Devanagari joins several
-   into one letter, so a count would shrink them too far. They get one size
-   that fits the widest, परमाणु, whole. */
-[data-theme="indian"] .tile .label {
-  font-size: calc(6.5cqw * var(--shrink));
-}
-
 /* Logic's labels run from one symbol, ∴, to six, δ(q,a), in a wide math
    font, so the longer ones shrink more than other themes' do to fit. */
 [data-theme="logic"] .tile .label {
@@ -1077,11 +1061,6 @@ button:focus-visible {
    to fit the small square. */
 .theme-button .theme-picture[data-theme="syntax"] .label {
   font-size: 0.72rem;
-}
-
-/* Indian's top label, भक्ति, is set small to fit the squares. */
-.theme-picture[data-theme="indian"] .label {
-  font-size: 0.6rem;
 }
 
 /* Logic's top label is six characters, δ(q,a), so its squares, on the

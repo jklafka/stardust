@@ -16,6 +16,7 @@ mod empires;
 mod fantasy;
 mod fusion;
 mod greek;
+mod indian;
 mod messages;
 mod minerals;
 mod philosophers;
@@ -48,7 +49,7 @@ impl Sprite {
 
 /// Every theme drawn with sprites, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[Sprite]); 17] = [
+const THEMED: [(&str, &[Sprite]); 18] = [
     ("scale", &scale::SCALE),
     ("fantasy", &fantasy::FANTASY),
     ("minerals", &minerals::MINERALS),
@@ -66,6 +67,7 @@ const THEMED: [(&str, &[Sprite]); 17] = [
     ("revolution", &revolution::REVOLUTION),
     ("arabic", &arabic::ARABIC),
     ("greek", &greek::GREEK),
+    ("indian", &indian::INDIAN),
 ];
 
 /// A theme's sprites, or None if the theme is drawn with its glyphs.
@@ -135,6 +137,7 @@ mod tests {
         assert!(for_theme("revolution").is_some());
         assert!(for_theme("arabic").is_some());
         assert!(for_theme("greek").is_some());
+        assert!(for_theme("indian").is_some());
         assert!(for_theme("nope").is_none());
     }
 
