@@ -474,8 +474,8 @@
 
 /* The fantasy works theme swaps the tile colors, from Beowulf's vellum and
    Malory's gilding through jade, fairy lilac, lamplight and forest green to
-   volcano red, deep sea blue and a dark plum for Harry Potter. Each tier
-   shows its label in its ink, which is readable on it. */
+   volcano red, deep sea blue and a dark plum for Harry Potter. Each
+   background sets off the tier's sprite, and the ink is readable on it. */
 :root[data-theme="fantasy-works"] {
   --tile-1: #ffffd7; --ink-1: #000;
   --tile-2: #ffd787; --ink-2: #000;
@@ -567,14 +567,6 @@
 [data-theme="logic"] {
   --label-font: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math",
     "STIX Two Text", Cambria, "DejaVu Serif", serif;
-}
-
-/* Tales' labels are publication years, set like a storybook title page: in
-   Luminari, a medieval display face, or a blackletter where there is one, and
-   otherwise an old-style book serif. */
-[data-theme="fantasy-works"] {
-  --label-font: Luminari, "Old English Text MT", "Palatino Linotype", Palatino, "Book Antiqua",
-    "URW Palladio L", Georgia, serif;
 }
 
 /* Futures' labels are years of publication, set in the squared, wide faces
@@ -841,12 +833,6 @@ button:focus-visible {
   font-size: calc(9cqw * var(--shrink) * min(1, 3.4 / var(--chars, 4)));
 }
 
-/* Tales' labels are years of up to six characters, such as c.1000, in a wide
-   display face, so they're set smaller to fit the tile. */
-[data-theme="fantasy-works"] .tile .label {
-  font-size: calc(5.6cqw * var(--shrink));
-}
-
 /* Futures' labels are four-character years, such as 1818, in a wide face,
    so they're all set one smaller size to fit the tile. */
 [data-theme="scifi-works"] .tile .label {
@@ -1067,12 +1053,6 @@ button:focus-visible {
    theme button and in the tree, need the smallest size. */
 .theme-picture[data-theme="logic"] .label {
   font-size: 0.5rem;
-}
-
-/* Tales' top label is a four-digit year, 1997, in a wide display face, so its
-   squares, on the theme button and in the tree, need a smaller size. */
-.theme-picture[data-theme="fantasy-works"] .label {
-  font-size: 0.66rem;
 }
 
 /* Futures' top label is a four-digit year, 2006, so its squares, on the

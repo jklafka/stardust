@@ -996,8 +996,8 @@ pub const THEMES: [Theme; 25] = [
     // named for its first book, and its year is that of the edition its fact
     // is about: Beowulf's only manuscript, the Shidetang printing of Journey
     // to the West, and Galland's French Nights, the edition that brought them
-    // to Europe. The web version draws these tiers as text labels, the year
-    // each was published. See web/src/labels/.
+    // to Europe. The web version draws each tier as a pixel-art sprite of a
+    // motif from the work or its tradition. See web/src/sprites/.
     // Conan is the extra tier, so only 12-tier boards show it: pulp short
     // stories are the most niche of the twelve, and the boards without it keep
     // every culture and both women authors.

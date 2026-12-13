@@ -90,22 +90,6 @@ const LOGIC: [&str; 12] = [
     "δ(q,a)", // Computable: a Turing machine's transition function
 ];
 
-/// Landmark works of fantasy, by the year each was published.
-const FANTASY_WORKS: [&str; 12] = [
-    "c.1000", // Beowulf: its only manuscript, about 1000
-    "1485",   // Morte Darthur: Caxton's printing
-    "1592",   // Journey to the West: the Shidetang edition
-    "1697",   // Les Contes des Fées: Madame d'Aulnoy
-    "1704",   // Nights: Galland's first volume
-    "1812",   // Grimm: the first volume
-    "1865",   // Alice's Adventures in Wonderland
-    "1932",   // Conan: The Phoenix on the Sword, in Weird Tales
-    "1937",   // The Hobbit
-    "1954",   // The Fellowship of the Ring
-    "1968",   // A Wizard of Earthsea
-    "1997",   // Harry Potter and the Philosopher's Stone
-];
-
 /// Landmark works of science fiction, by the year each was first published,
 /// as a serial where there was one.
 const SCIFI_WORKS: [&str; 12] = [
@@ -125,13 +109,12 @@ const SCIFI_WORKS: [&str; 12] = [
 
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 7] = [
+const THEMED: [(&str, &[&str]); 6] = [
     ("indo-european", &INDO_EUROPEAN),
     ("theories", &THEORIES),
     ("syntax", &SYNTAX),
     ("chinese", &CHINESE),
     ("logic", &LOGIC),
-    ("fantasy-works", &FANTASY_WORKS),
     ("scifi-works", &SCIFI_WORKS),
 ];
 
@@ -170,12 +153,12 @@ mod tests {
         assert_eq!(for_theme("syntax").map(<[_]>::len), Some(11));
         assert_eq!(for_theme("logic").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("chinese").map(<[_]>::len), Some(12));
-        assert_eq!(for_theme("fantasy-works").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("scifi-works").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("greek").is_none());
         assert!(for_theme("philosophers").is_none());
         assert!(for_theme("arabic").is_none());
+        assert!(for_theme("fantasy-works").is_none());
         assert!(for_theme("nope").is_none());
     }
 }
