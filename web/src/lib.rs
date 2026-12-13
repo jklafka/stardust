@@ -1593,7 +1593,9 @@ mod tests {
         }
         assert!(labels::for_theme("phonemes").is_none());
         assert!(sprites::for_theme("phonemes").is_some());
-        assert!(labels::for_theme("databases").is_some());
+        assert!(labels::for_theme("databases").is_none());
+        assert!(sprites::for_theme("databases").is_some());
+        assert!(labels::for_theme("indo-european").is_some());
     }
 
     #[test]

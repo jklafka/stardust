@@ -253,21 +253,21 @@ The tiles follow consonants by where in the mouth they're made, from the lips to
 
 #### Databases
 
-The tiles follow how we store data, from the punched cards that counted the 1890 US census, through the first database systems of the 1960s (GE's IDS, then IBM's IMS for Apollo), to IBM's System R, where SQL began. It then goes through the SQL databases that spread it: Oracle, Postgres, MySQL and SQLite. It ends with Google's Bigtable, MongoDB and Spanner, which spread data across thousands of machines and finally the whole planet. The web version shows each one as a short label in a monospace font, such as SQL's first name, SEQUEL, and shows a fact about each one. The terminal uses the emoji shown here. Boards with 12 tiers add dBase .DBF between Oracle and Postgres.
+The tiles follow how we store data, from the punched cards that counted the 1890 US census, through the first database systems of the 1960s (GE's IDS, then IBM's IMS for Apollo), to IBM's System R, where SQL began. It then goes through the SQL databases that spread it: Oracle, Postgres, MySQL and SQLite. It ends with Google's Bigtable, MongoDB and Spanner, which spread data across thousands of machines and finally the whole planet. The web version draws each one as a pixel-art sprite of its era's hardware or a plain symbol of it, from a punched card and a Saturn V to a floppy disk, a rack of servers and a GPS satellite, and shows a fact about each one. The terminal uses the emoji shown here. Boards with 12 tiers add dBase between Oracle and Postgres.
 
 | Rank | Tile | Points |
 |---:|---|---:|
-| 1 | 🎫 Punch card 1890 | Starting tile |
+| 1 | 🎫 Punch card | Starting tile |
 | 2 | 🔗 IDS | 2 |
-| 3 | 🚀 IMS Apollo | 4 |
-| 4 | 🔬 System R SEQUEL | 8 |
-| 5 | 🔮 Oracle V2 | 16 |
-| 6 | 🐘 Postgres PG | 32 |
-| 7 | 🐬 MySQL LAMP | 64 |
-| 8 | 📱 SQLite .db | 128 |
-| 9 | 🌍 Bigtable 1 PB | 256 |
-| 10 | 🍃 MongoDB BSON | 512 |
-| 11 | 🌐 Spanner GPS | 1024 |
+| 3 | 🚀 IMS | 4 |
+| 4 | 🔬 System R | 8 |
+| 5 | 🔮 Oracle | 16 |
+| 6 | 🐘 Postgres | 32 |
+| 7 | 🐬 MySQL | 64 |
+| 8 | 📱 SQLite | 128 |
+| 9 | 🌍 Bigtable | 256 |
+| 10 | 🍃 MongoDB | 512 |
+| 11 | 🌐 Spanner | 1024 |
 
 #### Indo-Euro
 
