@@ -93,6 +93,7 @@ pub const TREE: &[Node] = &[
     node("syntax", Language, STEP_2, &["phonemes"]),
     node("messages", Language, STEP_1, &["scale"]),
     node("greek", Philosophy, STEP_1, &["scale"]),
+    node("chinese", Philosophy, STEP_2, &["greek"]),
     // An Arabic theme will come between Greeks and Thinkers, which will then
     // require Arabic instead of the root.
     node("philosophers", Philosophy, STEP_3, &["scale"]),
@@ -582,6 +583,7 @@ mod tests {
         assert_eq!(place("syntax"), (2, 6));
         assert_eq!(place("messages"), (1, 7));
         assert_eq!(place("greek"), (1, 8));
+        assert_eq!(place("chinese"), (2, 8));
         assert_eq!(place("philosophers"), (1, 9));
     }
 }

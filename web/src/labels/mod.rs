@@ -170,9 +170,25 @@ const EMPIRES: [&str; 12] = [
     "1920",   // British
 ];
 
+/// Chinese philosophers, each by a key term of theirs in Chinese characters.
+const CHINESE: [&str; 12] = [
+    "道",   // Laozi: the Way
+    "仁",   // Confucius: humaneness
+    "兼愛", // Mozi: inclusive care
+    "為我", // Yang Zhu: "for oneself", as Mencius put his teaching
+    "義",   // Mencius: righteousness, one of the four sprouts
+    "逍遙", // Zhuangzi: free and easy wandering, his first chapter
+    "禮",   // Xunzi: ritual, which reshapes a bad nature
+    "法",   // Han Feizi: law, the ruler's tool
+    "天人", // Dong Zhongshu: Heaven and humans, which respond to each other
+    "無",   // Wang Bi: nonbeing, the root of all things
+    "理",   // Zhu Xi: principle, or pattern
+    "心",   // Wang Yangming: the heart-mind, where principle lies
+];
+
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 10] = [
+const THEMED: [(&str, &[&str]); 11] = [
     ("phonemes", &PHONEMES),
     ("databases", &DATABASES),
     ("indo-european", &INDO_EUROPEAN),
@@ -183,6 +199,7 @@ const THEMED: [(&str, &[&str]); 10] = [
     ("revolution", &REVOLUTION),
     ("cryptography", &CRYPTOGRAPHY),
     ("empires", &EMPIRES),
+    ("chinese", &CHINESE),
 ];
 
 /// A theme's labels, or None if the theme is drawn some other way.
@@ -225,6 +242,7 @@ mod tests {
         assert_eq!(for_theme("revolution").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("cryptography").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("empires").map(<[_]>::len), Some(12));
+        assert_eq!(for_theme("chinese").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("nope").is_none());
     }
