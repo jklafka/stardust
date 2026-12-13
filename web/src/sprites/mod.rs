@@ -14,6 +14,7 @@ mod fusion;
 mod messages;
 mod minerals;
 mod scale;
+mod scifi;
 
 pub const WIDTH: usize = 16;
 pub const HEIGHT: usize = 24;
@@ -39,7 +40,7 @@ impl Sprite {
 
 /// Every theme drawn with sprites, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[Sprite]); 8] = [
+const THEMED: [(&str, &[Sprite]); 9] = [
     ("scale", &scale::SCALE),
     ("fantasy", &fantasy::FANTASY),
     ("minerals", &minerals::MINERALS),
@@ -48,6 +49,7 @@ const THEMED: [(&str, &[Sprite]); 8] = [
     ("messages", &messages::MESSAGES),
     ("botany", &botany::BOTANY),
     ("dynasties", &dynasties::DYNASTIES),
+    ("scifi", &scifi::SCIFI),
 ];
 
 /// A theme's sprites, or None if the theme is drawn with its glyphs.
@@ -108,6 +110,7 @@ mod tests {
         assert!(for_theme("messages").is_some());
         assert!(for_theme("botany").is_some());
         assert!(for_theme("dynasties").is_some());
+        assert!(for_theme("scifi").is_some());
         assert!(for_theme("nope").is_none());
     }
 
