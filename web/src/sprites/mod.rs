@@ -8,6 +8,7 @@
 
 mod arabic;
 mod botany;
+mod chinese;
 mod computing;
 mod cryptography;
 mod databases;
@@ -50,7 +51,7 @@ impl Sprite {
 
 /// Every theme drawn with sprites, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[Sprite]); 19] = [
+const THEMED: [(&str, &[Sprite]); 20] = [
     ("scale", &scale::SCALE),
     ("fantasy", &fantasy::FANTASY),
     ("minerals", &minerals::MINERALS),
@@ -70,6 +71,7 @@ const THEMED: [(&str, &[Sprite]); 19] = [
     ("greek", &greek::GREEK),
     ("indian", &indian::INDIAN),
     ("fantasy-works", &fantasy_works::FANTASY_WORKS),
+    ("chinese", &chinese::CHINESE),
 ];
 
 /// A theme's sprites, or None if the theme is drawn with its glyphs.
@@ -141,6 +143,7 @@ mod tests {
         assert!(for_theme("greek").is_some());
         assert!(for_theme("indian").is_some());
         assert!(for_theme("fantasy-works").is_some());
+        assert!(for_theme("chinese").is_some());
         assert!(for_theme("nope").is_none());
     }
 
