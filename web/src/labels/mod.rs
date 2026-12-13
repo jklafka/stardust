@@ -218,9 +218,25 @@ const LOGIC: [&str; 12] = [
     "δ(q,a)", // Computable: a Turing machine's transition function
 ];
 
+/// Landmark works of fantasy, by the year each was published.
+const FANTASY_WORKS: [&str; 12] = [
+    "c.1000", // Beowulf: its only manuscript, about 1000
+    "1485",   // Morte Darthur: Caxton's printing
+    "1592",   // Journey to the West: the Shidetang edition
+    "1697",   // Les Contes des Fées: Madame d'Aulnoy
+    "1704",   // Nights: Galland's first volume
+    "1812",   // Grimm: the first volume
+    "1865",   // Alice's Adventures in Wonderland
+    "1932",   // Conan: The Phoenix on the Sword, in Weird Tales
+    "1937",   // The Hobbit
+    "1954",   // The Fellowship of the Ring
+    "1968",   // A Wizard of Earthsea
+    "1997",   // Harry Potter and the Philosopher's Stone
+];
+
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 13] = [
+const THEMED: [(&str, &[&str]); 14] = [
     ("phonemes", &PHONEMES),
     ("databases", &DATABASES),
     ("indo-european", &INDO_EUROPEAN),
@@ -234,6 +250,7 @@ const THEMED: [(&str, &[&str]); 13] = [
     ("chinese", &CHINESE),
     ("indian", &INDIAN),
     ("logic", &LOGIC),
+    ("fantasy-works", &FANTASY_WORKS),
 ];
 
 /// A theme's labels, or None if the theme is drawn some other way.
@@ -279,6 +296,7 @@ mod tests {
         assert_eq!(for_theme("empires").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("chinese").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("indian").map(<[_]>::len), Some(12));
+        assert_eq!(for_theme("fantasy-works").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("nope").is_none());
     }

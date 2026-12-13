@@ -73,7 +73,7 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789, Ciphers, Empires, Sci-Fi, Sages, Indian and Logic. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789, Ciphers, Empires, Sci-Fi, Sages, Indian, Logic and Tales. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
@@ -82,7 +82,7 @@ At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that 
 - **Science:** Scale → Fusion (100) → Minerals (250) → Ciphers (500)
 - **Life:** Botany (100)
 - **History:** Dynasties (100) → Empires (250) → 1789 (500)
-- **Fiction:** Fantasy (100) → Sci-Fi (250)
+- **Fiction:** Fantasy (100) → Sci-Fi (250), and Fantasy → Tales (250)
 - **Technology:** Computing (100) → Databases (250)
 - **Language:** Phonemes (100) → Indo-Euro (250) → Theories (500), Phonemes → Syntax (250, 4×4 only), and Messages (100)
 - **Philosophy:** Greeks (100) → Sages (250), Greeks → Indian (250), and Thinkers (500) → Logic (1000)
@@ -484,6 +484,24 @@ The tiles climb through the history of logic, told by its systems and ideas rath
 | 9 | 📚 Principia (1+1=2) | 1910 | 256 |
 | 10 | 🧩 Incomplete (⊬G) | 1931 | 512 |
 | 11 | 💻 Computable (δ(q,a)) | 1936 | 1024 |
+
+#### Tales
+
+The tiles follow landmark works of fantasy in the order they were published, from the Old English Beowulf to Harry Potter, by way of China, France, the Arab world and Germany. The web version labels each one with its year, set like a storybook title page, and shows a fact about each one. Some years are those of a famous edition rather than the first telling: Beowulf's is its only manuscript, Journey to the West's is its oldest surviving printing, and the Arabian Nights' is Antoine Galland's French translation, which brought the tales to Europe. The tiles call Journey to the West by its Chinese title, Xiyouji, shorten Madame d'Aulnoy's Les Contes des Fées to Les Contes, and name The Lord of the Rings by its first volume, The Fellowship of the Ring. The terminal's tiles also shorten Morte Darthur to Morte. and Harry Potter to Harry P. Boards with 12 tiers add Robert E. Howard's Conan between Alice and The Hobbit: pulp stories are the most niche of the twelve.
+
+| Rank | Tile | Published | Points |
+|---:|---|---:|---:|
+| 1 | 🐉 Beowulf | c. 1000 | Starting tile |
+| 2 | 🏰 Morte Darthur | 1485 | 2 |
+| 3 | 🐒 Xiyouji | 1592 | 4 |
+| 4 | 🧚 Les Contes | 1697 | 8 |
+| 5 | 🪔 Nights | 1704 | 16 |
+| 6 | 🐺 Grimm | 1812 | 32 |
+| 7 | 🐇 Alice | 1865 | 64 |
+| 8 | 💍 The Hobbit | 1937 | 128 |
+| 9 | 🌋 Fellowship | 1954 | 256 |
+| 10 | 🌊 Earthsea | 1968 | 512 |
+| 11 | 🪄 Harry Potter | 1997 | 1024 |
 
 ### Good to know
 
