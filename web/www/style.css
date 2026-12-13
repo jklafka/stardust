@@ -217,7 +217,7 @@
 }
 
 /* The phonemes theme swaps the tile colors, from warm lips to a dark throat.
-   Each tier shows its IPA label in its ink, which is readable on it. */
+   Each background sets off the tier's sprite, and the ink is readable on it. */
 :root[data-theme="phonemes"] {
   --tile-1: #ffafaf; --ink-1: #000;
   --tile-2: #ff8787; --ink-2: #000;
@@ -529,16 +529,9 @@
   --tile-12: #870000; --ink-12: #fff;
 }
 
-/* Fonts for themes drawn with text labels. Phonemes needs IPA symbols, so its
-   stack starts with fonts made for them and falls back to common serifs that
-   cover IPA Extensions. The selector leaves out :root so theme pictures for
-   other themes, on the wheel, can use it too. */
-[data-theme="phonemes"] {
-  --label-font: "Charis SIL", "Doulos SIL", "Gentium Plus", "Noto Serif", "Times New Roman",
-    "DejaVu Serif", "Lucida Grande", serif;
-}
-
-/* Databases' labels are code names, file types and formats, so they're set in
+/* Fonts for themes drawn with text labels. The selectors leave out :root so
+   theme pictures for other themes, on the wheel, can use them too.
+   Databases' labels are code names, file types and formats, so they're set in
    a monospace font, as they'd appear in code. */
 [data-theme="databases"] {
   --label-font: ui-monospace, "SF Mono", Menlo, Consolas, "Cascadia Mono", "DejaVu Sans Mono",

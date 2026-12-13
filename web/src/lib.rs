@@ -1572,8 +1572,6 @@ mod tests {
         }
         let syntax = stardust_core::theme_index("syntax").unwrap() as u32;
         assert_eq!(stardust_tier_label_len(syntax, 10), "OSV".len() as u32);
-        let phonemes = stardust_core::theme_index("phonemes").unwrap() as u32;
-        assert_eq!(stardust_tier_label_len(phonemes, 0), "/p/".len() as u32);
     }
 
     #[test]
@@ -1593,7 +1591,8 @@ mod tests {
                 sprites::for_theme(theme.id).is_some() && labels::for_theme(theme.id).is_some();
             assert!(!both, "{}", theme.id);
         }
-        assert!(labels::for_theme("phonemes").is_some());
+        assert!(labels::for_theme("phonemes").is_none());
+        assert!(sprites::for_theme("phonemes").is_some());
         assert!(labels::for_theme("databases").is_some());
     }
 

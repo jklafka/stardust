@@ -329,7 +329,7 @@ function createPart(className, text) {
   return part;
 }
 
-// A short text label, such as "/ʃ/". Marks around the symbol, such as slashes
+// A short text label, such as "/p/". Marks around the symbol, such as slashes
 // and brackets, get their own spans so the page can style them apart.
 // Its length in characters sets --chars, so longer labels can shrink to fit.
 function createLabel(text) {
