@@ -138,22 +138,6 @@ const REVOLUTION: [&str; 12] = [
     "Nov 99", // Brumaire: 9-10 November 1799
 ];
 
-/// Empires, by the year each reached its largest area in Taagepera's estimates.
-const EMPIRES: [&str; 12] = [
-    "2250BC", // Akkadian
-    "1380",   // Mali
-    "670BC",  // Assyrian
-    "1527",   // Inca
-    "1690",   // Mughal
-    "AD117",  // Roman: Trajan's last year
-    "500BC",  // Achaemenid
-    "AD720",  // Umayyad
-    "1810",   // Spanish
-    "1895",   // Russian
-    "1270",   // Mongol
-    "1920",   // British
-];
-
 /// Chinese philosophers, each by a key term of theirs in Chinese characters.
 const CHINESE: [&str; 12] = [
     "道",   // Laozi: the Way
@@ -254,7 +238,7 @@ const SCIFI_WORKS: [&str; 12] = [
 
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 15] = [
+const THEMED: [(&str, &[&str]); 14] = [
     ("phonemes", &PHONEMES),
     ("databases", &DATABASES),
     ("indo-european", &INDO_EUROPEAN),
@@ -263,7 +247,6 @@ const THEMED: [(&str, &[&str]); 15] = [
     ("philosophers", &PHILOSOPHERS),
     ("greek", &GREEK),
     ("revolution", &REVOLUTION),
-    ("empires", &EMPIRES),
     ("chinese", &CHINESE),
     ("indian", &INDIAN),
     ("logic", &LOGIC),
@@ -311,7 +294,6 @@ mod tests {
         assert_eq!(for_theme("greek").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("revolution").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("logic").map(<[_]>::len), Some(12));
-        assert_eq!(for_theme("empires").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("chinese").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("indian").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("fantasy-works").map(<[_]>::len), Some(12));

@@ -397,7 +397,7 @@ The tiles follow ciphers in the order they appear in the record, from the letter
 
 #### Empires
 
-The tiles grow through empires from around the world, in order of their largest land area as the political scientist Rein Taagepera estimated it from historical atlases, from Akkad to the British Empire. These are rough estimates, and others measure some empires larger or smaller. Qing and Han are left out because Dynasties has them. The web version shows each one as the year it reached its largest area, and shows a fact about each one. Boards with 12 tiers add Assyria between Mali and the Inca: Akkad already stands for Mesopotamia.
+The tiles grow through empires from around the world, in order of their largest land area as the political scientist Rein Taagepera estimated it from historical atlases, from Akkad to the British Empire. These are rough estimates, and others measure some empires larger or smaller. Qing and Han are left out because Dynasties has them. The web version draws each one as a pixel-art sprite of an object or building it's known for, such as Mali's mud-brick mosque in Timbuktu or the Inca's knotted quipu, and shows a fact about each one. The terminal uses the emoji shown here. Boards with 12 tiers add Assyria between Mali and the Inca: Akkad already stands for Mesopotamia.
 
 | Rank | Tile | Largest area | Points |
 |---:|---|---:|---:|
