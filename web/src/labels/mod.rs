@@ -74,23 +74,6 @@ const GREEK: [&str; 12] = [
     "ἡδονή",  // Epicurus: pleasure, the goal of life
 ];
 
-/// French Revolution milestones, each by its month and year, as a calendar
-/// would show them. All are unique, since no two fall in the same month.
-const REVOLUTION: [&str; 12] = [
-    "May 89", // Estates-General: opened 5 May 1789
-    "Jun 89", // Tennis Court Oath: 20 June 1789
-    "Jul 89", // Bastille: 14 July 1789
-    "Aug 89", // Rights of Man: 26 August 1789
-    "Oct 89", // Women's March: 5-6 October 1789
-    "Jun 91", // Varennes: 20-21 June 1791
-    "Sep 92", // Republic: 22 September 1792
-    "Jan 93", // Regicide: 21 January 1793
-    "Sep 93", // Terror: the order of the day from 5 September 1793
-    "Jul 94", // Thermidor: 27 July 1794
-    "Nov 95", // Directory: took office in November 1795
-    "Nov 99", // Brumaire: 9-10 November 1799
-];
-
 /// Chinese philosophers, each by a key term of theirs in Chinese characters.
 const CHINESE: [&str; 12] = [
     "道",   // Laozi: the Way
@@ -191,12 +174,11 @@ const SCIFI_WORKS: [&str; 12] = [
 
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 11] = [
+const THEMED: [(&str, &[&str]); 10] = [
     ("indo-european", &INDO_EUROPEAN),
     ("theories", &THEORIES),
     ("syntax", &SYNTAX),
     ("greek", &GREEK),
-    ("revolution", &REVOLUTION),
     ("chinese", &CHINESE),
     ("indian", &INDIAN),
     ("logic", &LOGIC),
@@ -239,7 +221,6 @@ mod tests {
         assert_eq!(for_theme("theories").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("syntax").map(<[_]>::len), Some(11));
         assert_eq!(for_theme("greek").map(<[_]>::len), Some(12));
-        assert_eq!(for_theme("revolution").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("logic").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("chinese").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("indian").map(<[_]>::len), Some(12));
