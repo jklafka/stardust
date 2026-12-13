@@ -469,21 +469,21 @@ The tiles climb through the Indian philosophers of a standard survey course, fro
 
 #### Logic
 
-The tiles climb through the history of logic, told by its systems and ideas rather than its logicians: from Aristotle's syllogism through Stoic and medieval logic, Leibniz, Boole and Frege, to the paradox that shook the foundations of mathematics, Gödel's incompleteness and Turing's machine. The Turing machine is the top tile because it settled Hilbert's decision problem, the heir of Leibniz's dream of deciding any question by calculation. The web version shows each one as a piece of logical notation, such as ∀x for the quantifier and ⊬G for incompleteness, set in a math font, and shows a fact about each one. The terminal's tiles shorten three names, such as Supposit. for Supposition, and its panel and the web show them in full. Boards with 12 tiers add modal logic (🎲, □◇, from 1912) between Principia and Incomplete, since it branches off the line from Aristotle to Turing.
+The tiles climb through the history of logic, told by its systems and ideas rather than its logicians: from Aristotle's syllogism through Stoic and medieval logic, Leibniz, Boole and Frege, to the paradox that shook the foundations of mathematics, Gödel's incompleteness and Turing's machine. The Turing machine is the top tile because it settled Hilbert's decision problem, the heir of Leibniz's dream of deciding any question by calculation. The web version draws each one as a pixel-art object that stands for it, such as a Stoa column for Stoic logic, a turned A in a stone block for the quantifier, a snake swallowing its tail for the paradox and a jigsaw missing a piece for incompleteness, and shows a fact about each one. The terminal uses the emoji shown here. Its tiles shorten three names, such as Supposit. for Supposition, and its panel and the web show them in full. Boards with 12 tiers add modal logic (🎲, from 1912) between Principia and Incomplete, since it branches off the line from Aristotle to Turing.
 
 | Rank | Tile | Date | Points |
 |---:|---|---:|---:|
-| 1 | 📜 Syllogism (∴) | c. 350 BC | Starting tile |
-| 2 | 🔗 Stoic logic (p→q) | c. 250 BC | 2 |
-| 3 | 💬 Supposition (‘man’) | 1200s | 4 |
-| 4 | 🧮 Calculemus (6=2·3) | 1679 | 8 |
-| 5 | 💡 Boolean (x²=x) | 1847 | 16 |
-| 6 | 🌐 Quantifier (∀x) | 1879 | 32 |
-| 7 | 🪜 Peano axioms (S(n)) | 1889 | 64 |
-| 8 | 💈 Paradox (R∈R?) | 1901 | 128 |
-| 9 | 📚 Principia (1+1=2) | 1910 | 256 |
-| 10 | 🧩 Incomplete (⊬G) | 1931 | 512 |
-| 11 | 💻 Computable (δ(q,a)) | 1936 | 1024 |
+| 1 | 📜 Syllogism | c. 350 BC | Starting tile |
+| 2 | 🔗 Stoic logic | c. 250 BC | 2 |
+| 3 | 💬 Supposition | 1200s | 4 |
+| 4 | 🧮 Calculemus | 1679 | 8 |
+| 5 | 💡 Boolean | 1847 | 16 |
+| 6 | 🌐 Quantifier | 1879 | 32 |
+| 7 | 🪜 Peano axioms | 1889 | 64 |
+| 8 | 💈 Paradox | 1901 | 128 |
+| 9 | 📚 Principia | 1910 | 256 |
+| 10 | 🧩 Incomplete | 1931 | 512 |
+| 11 | 💻 Computable | 1936 | 1024 |
 
 #### Tales
 

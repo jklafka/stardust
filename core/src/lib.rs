@@ -954,7 +954,7 @@ pub const THEMES: [Theme; 25] = [
     // incompleteness and Turing's machine. Turing's machine settled Hilbert's
     // decision problem, the heir of Leibniz's dream of deciding any question by
     // calculation, so it closes the story. The web version draws these tiers
-    // as text labels in logical notation. See web/src/labels/. Modal logic is
+    // as pixel-art objects. See web/src/sprites/logic.rs. Modal logic is
     // the extra tier, so only 12-tier boards show it: it branches off the main
     // line from Aristotle to Turing.
     Theme {
