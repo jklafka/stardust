@@ -1,27 +1,12 @@
 //! Short text labels for the themes the web version draws as stylized text,
-//! such as a phoneme's IPA symbol. Only the web version draws these. The
-//! terminal can't count on a font with these symbols, so it uses each tier's
-//! emoji instead. A theme is drawn with sprites or labels, never both.
+//! such as a date or a word in its own script. Only the web version draws
+//! these. The terminal can't count on a font with these symbols, so it uses
+//! each tier's emoji instead. A theme is drawn with sprites or labels, never
+//! both.
 
 /// The longest label, in characters, so it fits on the smallest tile.
 #[cfg(test)]
 const MAX_CHARS: usize = 6;
-
-/// Consonants by place of articulation, written as phonemes between slashes.
-const PHONEMES: [&str; 12] = [
-    "/p/", // Bilabial
-    "/f/", // Lip-teeth (labiodental)
-    "/θ/", // Dental
-    "/t/", // Alveolar
-    "/ʃ/", // Post-ridge (postalveolar)
-    "/ʈ/", // Retroflex
-    "/j/", // Palatal
-    "/k/", // Velar
-    "/q/", // Uvular
-    "/ħ/", // Pharyngeal
-    "/ʜ/", // Epiglottal
-    "/ʔ/", // Glottal
-];
 
 /// Databases, as code names, file types and formats from each one's world.
 const DATABASES: [&str; 12] = [
@@ -222,8 +207,7 @@ const SCIFI_WORKS: [&str; 12] = [
 
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 13] = [
-    ("phonemes", &PHONEMES),
+const THEMED: [(&str, &[&str]); 12] = [
     ("databases", &DATABASES),
     ("indo-european", &INDO_EUROPEAN),
     ("theories", &THEORIES),
@@ -268,7 +252,6 @@ mod tests {
     fn themes_are_listed_once() {
         let ids: HashSet<&str> = THEMED.iter().map(|(id, _)| *id).collect();
         assert_eq!(ids.len(), THEMED.len());
-        assert_eq!(for_theme("phonemes").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("databases").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("indo-european").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("theories").map(<[_]>::len), Some(12));

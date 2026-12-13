@@ -406,7 +406,7 @@ pub const THEMES: [Theme; 25] = [
     // Consonants by place of articulation, from the lips to the throat. Names
     // stay short enough for a terminal tile, so labiodental is "Lip-teeth" and
     // postalveolar is "Post-ridge", the ridge being the alveolar ridge. The web
-    // version draws these tiers as IPA labels. See web/src/labels/.
+    // version draws these tiers as sprites. See web/src/sprites/.
     // Epiglottal is the extra tier, so only 12-tier boards show it: it's the
     // rarest place here, and some phoneticians (Esling) count it as part of
     // the pharyngeal place, telling the two apart by manner instead.

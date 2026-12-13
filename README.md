@@ -235,7 +235,7 @@ The tiles follow China's major dynasties in order, from the Shang, about 1600 BC
 
 #### Phonemes
 
-The tiles follow consonants by where in the mouth they're made, from the lips to the throat, one sound for each place. The web version shows each one as its IPA symbol, set in a font made for phonetics where your device has one, and shows a fact about each one. The terminal uses the emoji shown here. Two names are shortened to fit the terminal's tiles: Lip-teeth is labiodental, and Post-ridge is postalveolar. Boards with 12 tiers add Epiglottal /ʜ/ between Pharyngeal and Glottal.
+The tiles follow consonants by where in the mouth they're made, from the lips to the throat, one sound for each place. The web version draws each one as a pixel-art side view of the head, cut down the middle as in a phonetics textbook, with the place of articulation in yellow and the part that moves to it in orange, and shows a fact about each one. The terminal uses the emoji shown here. Two names are shortened to fit the terminal's tiles: Lip-teeth is labiodental, and Post-ridge is postalveolar. Boards with 12 tiers add Epiglottal /ʜ/ between Pharyngeal and Glottal.
 
 | Rank | Tile | Points |
 |---:|---|---:|
@@ -577,7 +577,7 @@ The repo is a Cargo workspace, with the game rules shared by both versions:
 | `terminal/src/main.rs` | Argument parsing and startup |
 | `web/src/lib.rs` | Functions exported to the page from WebAssembly |
 | `web/src/sprites/` | Pixel art for the themes drawn with sprites |
-| `web/src/labels/` | Text labels, such as IPA symbols, for the themes drawn with labels |
+| `web/src/labels/` | Text labels, such as dates, for the themes drawn with labels |
 | `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score, theme and theme tree |
 | `web/www/tetris.js` | Tetris on the page: drawing the well, keys and touch gestures |
 | `terminal/src/app/well.rs` | Tetris in the terminal: its layouts, drawing and keys |
