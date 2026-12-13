@@ -740,8 +740,8 @@ pub const THEMES: [Theme; 25] = [
     },
     // Ciphers in the order they appear in the record, from the letter swaps
     // of the Hebrew Bible to the post-quantum standard NIST approved in 2024.
-    // The web version draws these tiers as text labels, the year each one
-    // appears, like a date stamped on a file. See web/src/labels/.
+    // The web version draws each tier as a pixel-art sprite of its device or
+    // a symbol of it. See web/src/sprites/.
     // The scytale is the extra tier, so only 12-tier boards show it: it's the
     // least certain, since some historians doubt it ever hid a message.
     Theme {
