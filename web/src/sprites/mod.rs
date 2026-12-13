@@ -8,6 +8,7 @@
 
 mod botany;
 mod computing;
+mod cryptography;
 mod dynasties;
 mod fantasy;
 mod fusion;
@@ -40,7 +41,7 @@ impl Sprite {
 
 /// Every theme drawn with sprites, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[Sprite]); 9] = [
+const THEMED: [(&str, &[Sprite]); 10] = [
     ("scale", &scale::SCALE),
     ("fantasy", &fantasy::FANTASY),
     ("minerals", &minerals::MINERALS),
@@ -50,6 +51,7 @@ const THEMED: [(&str, &[Sprite]); 9] = [
     ("botany", &botany::BOTANY),
     ("dynasties", &dynasties::DYNASTIES),
     ("scifi", &scifi::SCIFI),
+    ("cryptography", &cryptography::CRYPTOGRAPHY),
 ];
 
 /// A theme's sprites, or None if the theme is drawn with its glyphs.
@@ -111,6 +113,7 @@ mod tests {
         assert!(for_theme("botany").is_some());
         assert!(for_theme("dynasties").is_some());
         assert!(for_theme("scifi").is_some());
+        assert!(for_theme("cryptography").is_some());
         assert!(for_theme("nope").is_none());
     }
 

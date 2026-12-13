@@ -379,7 +379,7 @@ The tiles follow the French Revolution through the milestones a standard course 
 
 #### Ciphers
 
-The tiles follow ciphers in the order they appear in the record, from the letter swaps of the Hebrew Bible to the post-quantum standard NIST approved in 2024. The web version labels each one with its year, like a date stamped on a file, and shows a fact about each one. The ancient dates are approximate. The cipher named for Vigenère was published by Giovan Battista Bellaso in 1553, and the 19th century credited the wrong man. The terminal's tiles shorten One-time pad to One-time. Boards with 12 tiers add the Spartan scytale between Atbash and Caesar: it's the least certain tier, since some historians doubt it ever hid a message.
+The tiles follow ciphers in the order they appear in the record, from the letter swaps of the Hebrew Bible to the post-quantum standard NIST approved in 2024. The web version draws each one as a pixel-art sprite of its device or a symbol of it, from a scroll and a leather-wound staff to a chip and a lattice of points, and shows a fact about each one. The terminal uses the emoji shown here. The ancient dates are approximate. The cipher named for Vigenère was published by Giovan Battista Bellaso in 1553, and the 19th century credited the wrong man. The terminal's tiles shorten One-time pad to One-time. Boards with 12 tiers add the Spartan scytale between Atbash and Caesar: it's the least certain tier, since some historians doubt it ever hid a message.
 
 | Rank | Tile | Year | Points |
 |---:|---|---:|---:|
