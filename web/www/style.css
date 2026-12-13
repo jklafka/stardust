@@ -358,6 +358,25 @@
   --tile-12: #0000af; --ink-12: #fff;
 }
 
+/* The cryptography theme swaps the tile colors, from parchment for the
+   ancient ciphers through brass, sage and wartime olive to steel, blue,
+   terminal green and a deep violet for the post-quantum standard. Each tier
+   shows its label in its ink, which is readable on it. */
+:root[data-theme="cryptography"] {
+  --tile-1: #ffffd7; --ink-1: #000;
+  --tile-2: #ffd7af; --ink-2: #000;
+  --tile-3: #d78787; --ink-3: #000;
+  --tile-4: #d7af5f; --ink-4: #000;
+  --tile-5: #87af87; --ink-5: #000;
+  --tile-6: #87afaf; --ink-6: #000;
+  --tile-7: #af875f; --ink-7: #000;
+  --tile-8: #87875f; --ink-8: #000;
+  --tile-9: #5f8787; --ink-9: #000;
+  --tile-10: #005f87; --ink-10: #fff;
+  --tile-11: #005f00; --ink-11: #fff;
+  --tile-12: #5f0087; --ink-12: #fff;
+}
+
 /* Fonts for themes drawn with text labels. Phonemes needs IPA symbols, so its
    stack starts with fonts made for them and falls back to common serifs that
    cover IPA Extensions. The selector leaves out :root so theme pictures for
@@ -415,6 +434,13 @@
 [data-theme="revolution"] {
   --label-font: Didot, "Bodoni 72", "Bodoni MT", "Didot LT Std", "Noto Serif Display",
     "Times New Roman", serif;
+}
+
+/* Ciphers' labels are years, typed like a date on a file, so they use a
+   typewriter face where there is one and a monospace font where there isn't. */
+[data-theme="cryptography"] {
+  --label-font: "American Typewriter", "Courier New", Courier, "Nimbus Mono PS",
+    "Liberation Mono", ui-monospace, monospace;
 }
 
 * {
@@ -684,6 +710,12 @@ button:focus-visible {
   font-size: calc(5.6cqw * var(--shrink));
 }
 
+/* Ciphers' labels are years of up to five characters, such as 600BC, in a
+   wide typewriter face, so they're all set one smaller size, like stamps. */
+[data-theme="cryptography"] .tile .label {
+  font-size: calc(6cqw * var(--shrink));
+}
+
 /* Whole multiples of 24px keep every sprite pixel the same size. Browsers without
    round() use the line before it, where pixels can differ by one. */
 .sprite {
@@ -909,6 +941,12 @@ button:focus-visible {
    squares, on the theme button and in the tree, need the smallest size. */
 .theme-picture[data-theme="revolution"] .label {
   font-size: 0.5rem;
+}
+
+/* Ciphers' top label is a year in a wide typewriter face, 2024, so its
+   squares, on the theme button and in the tree, need a smaller size. */
+.theme-picture[data-theme="cryptography"] .label {
+  font-size: 0.6rem;
 }
 
 /* Dialogs open without moving: the dialog and its backdrop only fade in. */

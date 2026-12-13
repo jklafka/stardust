@@ -138,9 +138,25 @@ const REVOLUTION: [&str; 12] = [
     "Nov 99", // Brumaire: 9-10 November 1799
 ];
 
+/// Ciphers, by the year each one appears, like a date stamped on a file.
+const CRYPTOGRAPHY: [&str; 12] = [
+    "600BC", // Atbash: Jeremiah, about 600 BC
+    "400BC", // Scytale: Lysander's recall, about 403 BC
+    "50BC",  // Caesar: his letters, about 50 BC
+    "800s",  // al-Kindi: his treatise, 9th century
+    "1467",  // Alberti: De componendis cifris
+    "1553",  // Vigenère: Bellaso's La cifra
+    "1882",  // One-time pad: Frank Miller's codebook
+    "1918",  // Enigma: Scherbius's patent
+    "1975",  // DES: published in the Federal Register
+    "1977",  // RSA: Martin Gardner's column in Scientific American
+    "2001",  // AES: FIPS 197
+    "2024",  // ML-KEM: FIPS 203
+];
+
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 8] = [
+const THEMED: [(&str, &[&str]); 9] = [
     ("phonemes", &PHONEMES),
     ("databases", &DATABASES),
     ("indo-european", &INDO_EUROPEAN),
@@ -149,6 +165,7 @@ const THEMED: [(&str, &[&str]); 8] = [
     ("philosophers", &PHILOSOPHERS),
     ("greek", &GREEK),
     ("revolution", &REVOLUTION),
+    ("cryptography", &CRYPTOGRAPHY),
 ];
 
 /// A theme's labels, or None if the theme is drawn some other way.
@@ -189,6 +206,7 @@ mod tests {
         assert_eq!(for_theme("philosophers").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("greek").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("revolution").map(<[_]>::len), Some(12));
+        assert_eq!(for_theme("cryptography").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("nope").is_none());
     }
