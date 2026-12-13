@@ -8,24 +8,10 @@
 #[cfg(test)]
 const MAX_CHARS: usize = 6;
 
-/// Grammatical features, as short examples: a word, a gloss or a word order.
-const SYNTAX: [&str; 11] = [
-    "habl-o", // SubjAffix: Spanish, the ending names the subject
-    "ka?",    // QParticle: Japanese question particle
-    "-miş",   // Evidential: Turkish indirect evidential suffix
-    "SOV",    // SOV
-    "tayo",   // Clusivity: Tagalog inclusive "we"
-    "ERG",    // Ergative: the gloss for ergative case
-    "I sing", // NoProDrop: English needs the pronoun
-    "m-tu",   // NounClass: Swahili "person", m- being a class prefix
-    "VOS",    // VOS
-    "OVS",    // OVS
-    "OSV",    // OSV
-];
-
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
-/// lowest first.
-const THEMED: [(&str, &[&str]); 1] = [("syntax", &SYNTAX)];
+/// lowest first. Every theme is drawn with sprites now, so the list is empty,
+/// but the label code stays for themes that may use it.
+const THEMED: [(&str, &[&str]); 0] = [];
 
 /// A theme's labels, or None if the theme is drawn some other way.
 pub fn for_theme(id: &str) -> Option<&'static [&'static str]> {
@@ -57,7 +43,6 @@ mod tests {
     fn themes_are_listed_once() {
         let ids: HashSet<&str> = THEMED.iter().map(|(id, _)| *id).collect();
         assert_eq!(ids.len(), THEMED.len());
-        assert_eq!(for_theme("syntax").map(<[_]>::len), Some(11));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("greek").is_none());
         assert!(for_theme("philosophers").is_none());
@@ -68,6 +53,7 @@ mod tests {
         assert!(for_theme("logic").is_none());
         assert!(for_theme("indo-european").is_none());
         assert!(for_theme("theories").is_none());
+        assert!(for_theme("syntax").is_none());
         assert!(for_theme("nope").is_none());
     }
 }

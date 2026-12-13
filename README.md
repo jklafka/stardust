@@ -307,7 +307,7 @@ The tiles climb through ideas about language in the order they were put forward:
 
 #### Syntax
 
-The tiles follow grammatical features of the world's languages, from the most common to the rarest, using the [World Atlas of Language Structures](https://wals.info) (WALS). You start with subject endings on verbs, found in about 62% of the languages WALS samples for them, and climb through evidentials, ergative case and noun classes to the rarest word orders. The top tile, object-subject-verb, is the dominant order in just 4 of the 1,376 languages WALS samples. The web version shows each tier as a short example or gloss, such as Spanish *habl-o* for subject endings, and the terminal uses the emoji shown here. Syntax has 11 tiers, so it's played only on the 4×4 board.
+The tiles follow grammatical features of the world's languages, from the most common to the rarest, using the [World Atlas of Language Structures](https://wals.info) (WALS). You start with subject endings on verbs, found in about 62% of the languages WALS samples for them, and climb through evidentials, ergative case and noun classes to the rarest word orders. The top tile, object-subject-verb, is the dominant order in just 4 of the 1,376 languages WALS samples. The web version draws each tier as a small pixel-art diagram built from word blocks, a red rounded subject, a blue square object and a green arrow-shaped verb: a verb with a subject ending snapped on, an eye and an ear for evidentials, and the blocks stacked in each word order, read downward. The terminal uses the emoji shown here. Syntax has 11 tiers, so it's played only on the 4×4 board.
 
 | Rank | Tile | Share of languages | Points |
 |---:|---|---:|---:|
