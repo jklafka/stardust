@@ -451,21 +451,21 @@ The tiles climb through the Chinese philosophers of a standard Chinese philosoph
 
 #### Indian
 
-The tiles climb through the Indian philosophers of a standard survey course, from Yajnavalkya to Ramanuja, across the schools: Vedanta, Samkhya, Jain, Carvaka, Buddhist, Vaisheshika, Nyaya and Yoga. Most of their dates are uncertain by centuries, so the order follows the usual estimates. Kapila, Samkhya's founder, is known only from legend and is put before the Buddha, as tradition has it. Ajita, a materialist, comes before the Buddha because the Pali canon counts him among the elder teachers of the Buddha's day. Kanada's sutra is usually put about 100 BC, and Gautama's and Patanjali's in the first centuries AD, before Nagarjuna. The web version shows each one as a key term in Sanskrit, in Devanagari, such as शून्य (emptiness) for Nagarjuna and ब्रह्म (brahman) for Shankara, and shows a fact about each one. The terminal's tiles shorten Yajnavalkya to Yajnaval., and its panel and the web show the name in full. Boards with 12 tiers add Patanjali between Gautama and Nagarjuna: his Yoga shares the metaphysics of Samkhya, which Kapila stands for.
+The tiles climb through the Indian philosophers of a standard survey course, from Yajnavalkya to Ramanuja, across the schools: Vedanta, Samkhya, Jain, Carvaka, Buddhist, Vaisheshika, Nyaya and Yoga. Most of their dates are uncertain by centuries, so the order follows the usual estimates. Kapila, Samkhya's founder, is known only from legend and is put before the Buddha, as tradition has it. Ajita, a materialist, comes before the Buddha because the Pali canon counts him among the elder teachers of the Buddha's day. Kanada's sutra is usually put about 100 BC, and Gautama's and Patanjali's in the first centuries AD, before Nagarjuna. No likeness of any of them survives, so the web version draws each one as a pixel-art figure in the dress and iconography of their tradition, such as the Buddha's ushnisha and long earlobes, Shankara's saffron robe and staff, and the namam on Ramanuja's brow, with a prop for their story or teaching, such as Yajnavalkya's gold-horned cow and Nagarjuna's empty circle. It also shows a fact about each one. The terminal's tiles shorten Yajnavalkya to Yajnaval., and its panel and the web show the name in full. Boards with 12 tiers add Patanjali between Gautama and Nagarjuna: his Yoga shares the metaphysics of Samkhya, which Kapila stands for.
 
 | Rank | Tile | Dated | Points |
 |---:|---|---:|---:|
-| 1 | 🐄 Yajnavalkya (आत्मन्) | c. 700 BC | Starting tile |
-| 2 | 🔢 Kapila (पुरुष) | legend | 2 |
-| 3 | 🐜 Mahavira (अहिंसा) | 6th c. BC | 4 |
-| 4 | 🧶 Ajita (भूत) | 5th c. BC | 8 |
-| 5 | 🪷 Buddha (दुःख) | 5th c. BC | 16 |
-| 6 | 🌾 Kanada (परमाणु) | c. 100 BC | 32 |
-| 7 | 🔍 Gautama (प्रमाण) | c. 100–200 | 64 |
-| 8 | 🐍 Nagarjuna (शून्य) | c. 150–250 | 128 |
-| 9 | 💭 Vasubandhu (चित्त) | 4th c. | 256 |
-| 10 | 🧭 Shankara (ब्रह्म) | 8th c. | 512 |
-| 11 | 🙏 Ramanuja (भक्ति) | 11th–12th c. | 1024 |
+| 1 | 🐄 Yajnavalkya | c. 700 BC | Starting tile |
+| 2 | 🔢 Kapila | legend | 2 |
+| 3 | 🐜 Mahavira | 6th c. BC | 4 |
+| 4 | 🧶 Ajita | 5th c. BC | 8 |
+| 5 | 🪷 Buddha | 5th c. BC | 16 |
+| 6 | 🌾 Kanada | c. 100 BC | 32 |
+| 7 | 🔍 Gautama | c. 100–200 | 64 |
+| 8 | 🐍 Nagarjuna | c. 150–250 | 128 |
+| 9 | 💭 Vasubandhu | 4th c. | 256 |
+| 10 | 🧭 Shankara | 8th c. | 512 |
+| 11 | 🙏 Ramanuja | 11th–12th c. | 1024 |
 
 #### Logic
 
