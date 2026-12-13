@@ -289,21 +289,21 @@ The tiles climb the Indo-European family tree, one language for each branch, fro
 
 #### Theories
 
-The tiles climb through ideas about language in the order they were put forward: from Pāṇini's Sanskrit grammar, through the 19th-century discovery of the Indo-European family and its sound laws, to 20th-century structuralism, generative grammar, sociolinguistics and Optimality Theory. Each tier is dated by its founding work or event, so the order is strictly chronological. Linguistic relativity is dated by Sapir's 1929 essay, so its tile is Sapir. The web version shows each one as a short label, such as a symbol or the year it began, and shows a fact about each one. The terminal uses the emoji shown here. Boards with 12 tiers add Alexandria, the Alexandrian scholars of Homer, between Panini and Comparison.
+The tiles climb through ideas about language in the order they were put forward: from Pāṇini's Sanskrit grammar, through the 19th-century discovery of the Indo-European family and its sound laws, to 20th-century structuralism, generative grammar, sociolinguistics and Optimality Theory. Each tier is dated by its founding work or event, so the order is strictly chronological. Linguistic relativity is dated by Sapir's 1929 essay, so its tile is Sapir. The web version draws each one as a pixel-art sprite of an object that stands for its key idea, from a lotus over a palm-leaf book tied with a thread for Pāṇini's sūtras and a family tree for the comparative method, to a syntax tree for generative grammar, a department store for Labov and a podium of ranked constraints for Optimality Theory, and shows a fact about each one. The terminal uses the emoji shown here. Boards with 12 tiers add Alexandria, the Alexandrian scholars of Homer, between Panini and Comparison.
 
 | Rank | Tile | Points |
 |---:|---|---:|
-| 1 | 🪷 Panini (sūtra) | Starting tile |
-| 2 | 🌳 Comparison (PIE) | 2 |
-| 3 | 🐺 Grimm (p→f) | 4 |
-| 4 | 📏 Neogrammar (1878) | 8 |
-| 5 | 📄 Saussure (langue) | 16 |
-| 6 | 🏰 Prague (/p/) | 32 |
-| 7 | 👓 Sapir (1929) | 64 |
-| 8 | 🔬 Bloomfield (1933) | 128 |
-| 9 | 🧠 Generative (S→NP) | 256 |
-| 10 | 🏬 Labov ((r)) | 512 |
-| 11 | 👉 Optimality (☞) | 1024 |
+| 1 | 🪷 Panini | Starting tile |
+| 2 | 🌳 Comparison | 2 |
+| 3 | 🐺 Grimm | 4 |
+| 4 | 📏 Neogrammar | 8 |
+| 5 | 📄 Saussure | 16 |
+| 6 | 🏰 Prague | 32 |
+| 7 | 👓 Sapir | 64 |
+| 8 | 🔬 Bloomfield | 128 |
+| 9 | 🧠 Generative | 256 |
+| 10 | 🏬 Labov | 512 |
+| 11 | 👉 Optimality | 1024 |
 
 #### Syntax
 
