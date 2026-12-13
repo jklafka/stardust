@@ -579,8 +579,8 @@ pub const THEMES: [Theme; 25] = [
     // sample different languages, so tiers compare shares, not counts. The
     // climb ends on the three rarest word orders, and OSV, the dominant order
     // in only 4 of 1,376 languages, is the top. With 11 tiers, it fits only
-    // the 4x4 board. The web version draws these tiers as text labels, short
-    // examples or glosses. See web/src/labels/.
+    // the 4x4 board. The web version draws these tiers as sprites, small
+    // diagrams of word blocks. See web/src/sprites/syntax.rs.
     Theme {
         id: "syntax",
         name: "Syntax",

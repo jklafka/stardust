@@ -29,6 +29,7 @@ mod revolution;
 mod scale;
 mod scifi;
 mod scifi_works;
+mod syntax;
 mod theories;
 
 pub const WIDTH: usize = 16;
@@ -55,7 +56,7 @@ impl Sprite {
 
 /// Every theme drawn with sprites, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[Sprite]); 24] = [
+const THEMED: [(&str, &[Sprite]); 25] = [
     ("scale", &scale::SCALE),
     ("fantasy", &fantasy::FANTASY),
     ("minerals", &minerals::MINERALS),
@@ -80,6 +81,7 @@ const THEMED: [(&str, &[Sprite]); 24] = [
     ("logic", &logic::LOGIC),
     ("indo-european", &indo_european::INDO_EUROPEAN),
     ("theories", &theories::THEORIES),
+    ("syntax", &syntax::SYNTAX),
 ];
 
 /// A theme's sprites, or None if the theme is drawn with its glyphs.
@@ -156,6 +158,7 @@ mod tests {
         assert!(for_theme("logic").is_some());
         assert!(for_theme("indo-european").is_some());
         assert!(for_theme("theories").is_some());
+        assert!(for_theme("syntax").is_some());
         assert!(for_theme("nope").is_none());
     }
 

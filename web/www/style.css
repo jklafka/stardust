@@ -289,8 +289,9 @@
 }
 
 /* The syntax theme swaps the tile colors, from pale common features to a deep
-   violet for the rarest word order. Each tier shows its label in its ink,
-   which is readable on it. It has 11 tiers, so --tile-12 is never used. */
+   violet for the rarest word order. Each background sets off the tier's
+   sprite, and the ink is readable on it. It has 11 tiers, so --tile-12 is
+   never used. */
 :root[data-theme="syntax"] {
   --tile-1: #ffffd7; --ink-1: #000;
   --tile-2: #ffffaf; --ink-2: #000;
@@ -532,13 +533,6 @@
 
 /* Fonts for themes drawn with text labels. The selectors leave out :root so
    theme pictures for other themes, on the wheel, can use them too. */
-
-/* Syntax labels are example words and glosses, set in a book serif like the
-   examples in a grammar. Every font here has the ş in -miş. */
-[data-theme="syntax"] {
-  --label-font: "Charis SIL", "Gentium Plus", Georgia, Cambria, "Noto Serif", "Times New Roman",
-    "DejaVu Serif", serif;
-}
 
 * {
   box-sizing: border-box;
@@ -979,12 +973,6 @@ button:focus-visible {
 .theme-button .label-mark,
 .tree-node .label-mark {
   display: none;
-}
-
-/* Syntax's top label is a whole word order, OSV, so it needs a smaller size
-   to fit the small square. */
-.theme-button .theme-picture[data-theme="syntax"] .label {
-  font-size: 0.72rem;
 }
 
 /* Dialogs open without moving: the dialog and its backdrop only fade in. */

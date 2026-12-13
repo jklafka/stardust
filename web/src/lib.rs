@@ -1570,8 +1570,6 @@ mod tests {
             assert_eq!(stardust_tier_has_label(theme, MAX_RANK as u32), 0);
             assert!(stardust_tier_label_ptr(theme, MAX_RANK as u32).is_null());
         }
-        let syntax = stardust_core::theme_index("syntax").unwrap() as u32;
-        assert_eq!(stardust_tier_label_len(syntax, 10), "OSV".len() as u32);
     }
 
     #[test]
