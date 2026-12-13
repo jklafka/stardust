@@ -377,6 +377,25 @@
   --tile-12: #5f0087; --ink-12: #fff;
 }
 
+/* The empires theme swaps the tile colors, from Akkad's clay and Mali's gold
+   through terracotta, crimson and Persian blue to a deep imperial purple for
+   the British Empire. Each tier shows its label in its ink, which is readable
+   on it. */
+:root[data-theme="empires"] {
+  --tile-1: #ffd7af; --ink-1: #000;
+  --tile-2: #ffd700; --ink-2: #000;
+  --tile-3: #d7d7af; --ink-3: #000;
+  --tile-4: #d7875f; --ink-4: #000;
+  --tile-5: #87d7af; --ink-5: #000;
+  --tile-6: #d75f5f; --ink-6: #000;
+  --tile-7: #5fafd7; --ink-7: #000;
+  --tile-8: #005f00; --ink-8: #fff;
+  --tile-9: #af8700; --ink-9: #000;
+  --tile-10: #5f87af; --ink-10: #000;
+  --tile-11: #875f00; --ink-11: #fff;
+  --tile-12: #5f0087; --ink-12: #fff;
+}
+
 /* Fonts for themes drawn with text labels. Phonemes needs IPA symbols, so its
    stack starts with fonts made for them and falls back to common serifs that
    cover IPA Extensions. The selector leaves out :root so theme pictures for
@@ -441,6 +460,13 @@
 [data-theme="cryptography"] {
   --label-font: "American Typewriter", "Courier New", Courier, "Nimbus Mono PS",
     "Liberation Mono", ui-monospace, monospace;
+}
+
+/* Empires' labels are peak years, set in faces modeled on Roman inscriptions,
+   like dates cut in stone, falling back to a serif. */
+[data-theme="empires"] {
+  --label-font: "Trajan Pro", Optima, "Optima nova", Candara, "URW Classico", "Linux Biolinum",
+    Georgia, serif;
 }
 
 * {
@@ -716,6 +742,12 @@ button:focus-visible {
   font-size: calc(6cqw * var(--shrink));
 }
 
+/* Empires' labels are years of up to six characters, such as 2250BC, so
+   they're set smaller to fit the tile. */
+[data-theme="empires"] .tile .label {
+  font-size: calc(5.6cqw * var(--shrink));
+}
+
 /* Whole multiples of 24px keep every sprite pixel the same size. Browsers without
    round() use the line before it, where pixels can differ by one. */
 .sprite {
@@ -947,6 +979,12 @@ button:focus-visible {
    squares, on the theme button and in the tree, need a smaller size. */
 .theme-picture[data-theme="cryptography"] .label {
   font-size: 0.6rem;
+}
+
+/* Empires' top label is a four-digit year, 1920, so its squares, on the
+   theme button and in the tree, need a smaller size. */
+.theme-picture[data-theme="empires"] .label {
+  font-size: 0.66rem;
 }
 
 /* Dialogs open without moving: the dialog and its backdrop only fade in. */

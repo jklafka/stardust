@@ -73,7 +73,7 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789 and Ciphers. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789, Ciphers and Empires. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
@@ -81,7 +81,7 @@ At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that 
 
 - **Science:** Scale → Fusion (100) → Minerals (250) → Ciphers (500)
 - **Life:** Botany (100)
-- **History:** Dynasties (100) → 1789 (500)
+- **History:** Dynasties (100) → Empires (250) → 1789 (500)
 - **Fiction:** Fantasy (100)
 - **Technology:** Computing (100) → Databases (250)
 - **Language:** Phonemes (100) → Indo-Euro (250) → Theories (500), Phonemes → Syntax (250, 4×4 only), and Messages (100)
@@ -394,6 +394,24 @@ The tiles follow ciphers in the order they appear in the record, from the letter
 | 9 | 🔐 RSA | 1977 | 256 |
 | 10 | 🔒 AES | 2001 | 512 |
 | 11 | 💠 ML-KEM | 2024 | 1024 |
+
+#### Empires
+
+The tiles grow through empires from around the world, in order of their largest land area as the political scientist Rein Taagepera estimated it from historical atlases, from Akkad to the British Empire. These are rough estimates, and others measure some empires larger or smaller. Qing and Han are left out because Dynasties has them. The web version shows each one as the year it reached its largest area, and shows a fact about each one. Boards with 12 tiers add Assyria between Mali and the Inca: Akkad already stands for Mesopotamia.
+
+| Rank | Tile | Largest area | Points |
+|---:|---|---:|---:|
+| 1 | 👑 Akkadian (2250 BC) | 0.65 million km² | Starting tile |
+| 2 | 🪙 Mali (1380) | 1.1 million km² | 2 |
+| 3 | 🦙 Inca (1527) | 2.0 million km² | 4 |
+| 4 | 🐘 Mughal (1690) | 4.0 million km² | 8 |
+| 5 | 🦅 Roman (AD 117) | 5.0 million km² | 16 |
+| 6 | 🐎 Achaemenid (500 BC) | 5.5 million km² | 32 |
+| 7 | 🕌 Umayyad (AD 720) | 11.1 million km² | 64 |
+| 8 | 🚢 Spanish (1810) | 13.7 million km² | 128 |
+| 9 | 🚂 Russian (1895) | 22.8 million km² | 256 |
+| 10 | 🏹 Mongol (1270) | 24.0 million km² | 512 |
+| 11 | 🌍 British (1920) | 35.5 million km² | 1024 |
 
 ### Good to know
 
