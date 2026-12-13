@@ -43,6 +43,8 @@ mod tests {
         assert_eq!(parse("fantasy\n"), 1);
         // Plants was retired in favor of Botany.
         assert_eq!(parse("plants"), 0);
+        // So was Notes, when the tree was restructured.
+        assert_eq!(parse("notes"), 0);
         // Space was the default before Scale replaced it.
         assert_eq!(parse("space"), 0);
         assert_eq!(parse(""), 0);

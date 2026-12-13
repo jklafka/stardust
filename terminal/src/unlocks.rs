@@ -11,12 +11,20 @@ fn path() -> Option<PathBuf> {
 }
 
 /// A missing or invalid file means a new player: only the root unlocked and
-/// no stardust.
+/// no stardust. A file that loads differently from how it would be saved, as
+/// when a retired theme's cost is refunded, is saved again at once, so the
+/// refund happens only once.
 pub fn load() -> Unlocks {
-    path()
-        .and_then(|path| fs::read_to_string(path).ok())
-        .and_then(|text| Unlocks::from_text(&text))
-        .unwrap_or_default()
+    let Some(text) = path().and_then(|path| fs::read_to_string(path).ok()) else {
+        return Unlocks::default();
+    };
+    let Some(unlocks) = Unlocks::from_text(&text) else {
+        return Unlocks::default();
+    };
+    if unlocks.to_text() != text {
+        save(&unlocks);
+    }
+    unlocks
 }
 
 /// Failures are ignored: lost unlocks should never interrupt the game.

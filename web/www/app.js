@@ -52,6 +52,7 @@ let game;
 let modes = [];
 let themes = [];
 let tree = []; // The theme tree's nodes, in the order of TREE in core/src/tree.rs.
+let retired = []; // Theme ids that left the tree, in the order of RETIRED there.
 let currentTheme = 0;
 let settleTimer = null;
 let pendingEffects = null;
@@ -176,7 +177,9 @@ function saveTheme() {
 }
 
 // Loads the theme tree's unlocks and stardust. A missing or invalid save
-// leaves a new player's state: only the root unlocked and no stardust.
+// leaves a new player's state: only the root unlocked and no stardust. A
+// retired theme's cost is refunded, and the save is rewritten without it so
+// the refund happens once.
 function loadUnlocks() {
   try {
     const saved = JSON.parse(localStorage.getItem(UNLOCKS_KEY));
@@ -185,11 +188,19 @@ function loadUnlocks() {
     if (!Number.isInteger(dust) || dust < 0 || dust > 0xffffffff) return;
     if (!Array.isArray(unlocked) || !unlocked.every((id) => typeof id === "string")) return;
     game.stardust_unlocks_begin(dust);
-    // Unknown ids, such as a retired theme's, are skipped.
-    for (const id of unlocked) {
+    let refunded = false;
+    // A Set, so a retired id listed twice is refunded once. Other unknown ids
+    // are skipped.
+    for (const id of new Set(unlocked)) {
       const node = tree.findIndex((n) => themes[n.theme].id === id);
-      if (node >= 0) game.stardust_unlocks_restore(node);
+      if (node >= 0) {
+        game.stardust_unlocks_restore(node);
+      } else if (retired.includes(id)) {
+        game.stardust_unlocks_refund(retired.indexOf(id));
+        refunded = true;
+      }
     }
+    if (refunded) saveUnlocks();
   } catch {
     // Blocked storage or a broken save means a fresh start.
   }
@@ -277,6 +288,13 @@ function readTree(memory) {
       branch: readText(memory, game.stardust_node_branch_ptr(node), game.stardust_node_branch_len(node)),
     };
   });
+}
+
+// Theme ids that left the tree. Unlocking one is refunded when unlocks load.
+function readRetired(memory) {
+  return Array.from({ length: game.stardust_retired_count() }, (_, i) =>
+    readText(memory, game.stardust_retired_id_ptr(i), game.stardust_retired_id_len(i)),
+  );
 }
 
 // A tier's sprite as image data, or null if it's drawn with its glyph.
@@ -1150,6 +1168,7 @@ async function start() {
   modes = readModes(game.memory);
   themes = readThemes(game.memory);
   tree = readTree(game.memory);
+  retired = readRetired(game.memory);
   loadUnlocks();
   // Before restoring a game: a game in progress can't change theme, but this
   // isn't a change. A locked theme falls back to the default.

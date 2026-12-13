@@ -73,7 +73,7 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Notes, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax and Thinkers. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax and Thinkers. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
@@ -81,11 +81,13 @@ At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that 
 
 - **Science:** Scale → Fusion (100) → Minerals (250)
 - **Life:** Botany (100)
-- **Culture:** Messages (100) → Dynasties (250), and Notes (100) → Fantasy (250)
+- **History:** Dynasties (100)
+- **Fiction:** Fantasy (100)
 - **Technology:** Computing (100) → Databases (250)
-- **Language:** Phonemes (100) → Indo-Euro (250) → Theories (500) → Thinkers (1000), and Phonemes → Syntax (250, 4×4 only)
+- **Language:** Phonemes (100) → Indo-Euro (250) → Theories (500), Phonemes → Syntax (250, 4×4 only), and Messages (100)
+- **Philosophy:** Thinkers (500)
 
-A theme can be unlocked once the one before it is, at any time, even mid-game. Stardust adds up across games and boards. On the web, the theme button shows your stardust and opens the tree. In the terminal, the panel shows it, and `u` opens the tree. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+A theme can be unlocked once the one before it is, at any time, even mid-game. A theme you've unlocked stays unlocked even if the tree changes what comes before it. The Notes theme has been retired, and players who had unlocked it get its 100 stardust back. Stardust adds up across games and boards. On the web, the theme button shows your stardust and opens the tree. In the terminal, the panel shows it, and `u` opens the tree. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 #### Scale
 
@@ -122,24 +124,6 @@ The web version draws each class as a 16-bit style pixel-art sprite. The termina
 | 9 | 💀 Warlock | 256 |
 | 10 | 🏰 Paladin | 512 |
 | 11 | 🧙 Wizard | 1024 |
-
-#### Notes
-
-Musical note values, where merging is musically true: two of each note last as long as the next, so two eighth notes make a quarter note. The top three, the breve, longa and maxima, are medieval note values. The web version draws each note as a pixel-art sprite. The terminal's tiles are too small for sprites, so it uses the emoji shown here.
-
-| Rank | Tile | Points |
-|---:|---|---:|
-| 1 | 🎵 128th | Starting tile |
-| 2 | 🎶 64th | 2 |
-| 3 | 🥁 32nd | 4 |
-| 4 | 🎸 16th | 8 |
-| 5 | 🎷 Eighth | 16 |
-| 6 | 🎺 Quarter | 32 |
-| 7 | 🪗 Half | 64 |
-| 8 | 🎻 Whole | 128 |
-| 9 | 🎹 Breve | 256 |
-| 10 | 🔔 Longa | 512 |
-| 11 | 🎼 Maxima | 1024 |
 
 #### Minerals
 
