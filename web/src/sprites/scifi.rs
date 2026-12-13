@@ -106,7 +106,7 @@ pub const SCIFI: [Sprite; 12] = [
             ('r', 0xb07050),
             ('W', 0xf8f8f8),
             ('w', 0xc0c8d8),
-            ('R', 0xe03c3c),
+            ('R', 0x30a848),
             ('N', 0x4c3c58),
             ('n', 0x2c2438),
             ('M', 0x58c8b0),
