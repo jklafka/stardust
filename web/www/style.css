@@ -492,8 +492,9 @@
 }
 
 /* The arabic theme swaps the tile colors, from pale parchment through sand,
-   olive and terracotta to the teal, blue and indigo of tilework. Each tier
-   shows its label in its ink, which is readable on it. */
+   olive and terracotta to the teal, blue and indigo of tilework. Each
+   background sets off the philosopher's portrait, and the ink is readable on
+   it. */
 :root[data-theme="arabic"] {
   --tile-1: #ffffd7; --ink-1: #000;
   --tile-2: #ffd7af; --ink-2: #000;
@@ -593,13 +594,6 @@
 [data-theme="fantasy-works"] {
   --label-font: Luminari, "Old English Text MT", "Palatino Linotype", Palatino, "Book Antiqua",
     "URW Palladio L", Georgia, serif;
-}
-
-/* Falsafa's labels are Arabic words, set in a Naskh face, the script's book
-   hand. Each font here covers Arabic. */
-[data-theme="arabic"] {
-  --label-font: "Geeza Pro", "Noto Naskh Arabic", "Amiri", "Traditional Arabic",
-    "Simplified Arabic", "Arial", "Tahoma", serif;
 }
 
 /* Futures' labels are years of publication, set in the squared, wide faces
@@ -886,15 +880,6 @@ button:focus-visible {
   font-size: calc(5.6cqw * var(--shrink));
 }
 
-/* Falsafa's labels are Arabic words, whose joined letters run wider than
-   Latin ones, such as عصبية, so they're set smaller still to fit the tile.
-   Arabic dots sit well below the line, as under the ي of حي, so the line is
-   taller than usual to keep the label's clipping off them. */
-[data-theme="arabic"] .tile .label {
-  font-size: calc(9cqw * var(--shrink) * min(0.7, 2.8 / var(--chars, 4)));
-  line-height: 1.6;
-}
-
 /* Futures' labels are four-character years, such as 1818, in a wide face,
    so they're all set one smaller size to fit the tile. */
 [data-theme="scifi-works"] .tile .label {
@@ -1132,12 +1117,6 @@ button:focus-visible {
    squares, on the theme button and in the tree, need a smaller size. */
 .theme-picture[data-theme="fantasy-works"] .label {
   font-size: 0.66rem;
-}
-
-/* Falsafa's top label is a joined Arabic word, وجود, which runs wider than
-   its four letters suggest, so its squares set it smaller too. */
-.theme-picture[data-theme="arabic"] .label {
-  font-size: 0.8rem;
 }
 
 /* Futures' top label is a four-digit year, 2006, so its squares, on the

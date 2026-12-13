@@ -138,23 +138,6 @@ const FANTASY_WORKS: [&str; 12] = [
     "1997",   // Harry Potter and the Philosopher's Stone
 ];
 
-/// Falsafa, each philosopher by a key term in Arabic script. The browser lays
-/// out each label right to left on its own.
-const ARABIC: [&str; 12] = [
-    "عقل",   // al-Kindi: intellect ('aql), his On the Intellect
-    "طب",    // al-Razi: medicine (tibb), his Spiritual Medicine
-    "مدينة", // al-Farabi: the city (madina) of The Virtuous City
-    "واجب",  // Ibn Sina: the Necessary (wajib) Existent
-    "تهافت", // al-Ghazali: The Incoherence (tahafut) of the Philosophers
-    "حي",    // Ibn Tufayl: Hayy ibn Yaqzan, "Alive, son of Awake"
-    "شرح",   // Ibn Rushd: commentary (sharh)
-    "دلالة",  // Maimonides: The Guide (dalalat) of the Perplexed
-    "إشراق", // Suhrawardi: illumination (ishraq)
-    "خيال",  // Ibn Arabi: imagination (khayal)
-    "عصبية", // Ibn Khaldun: group feeling (asabiyya)
-    "وجود",  // Mulla Sadra: existence (wujud), whose primacy he argued
-];
-
 /// Landmark works of science fiction, by the year each was first published,
 /// as a serial where there was one.
 const SCIFI_WORKS: [&str; 12] = [
@@ -174,7 +157,7 @@ const SCIFI_WORKS: [&str; 12] = [
 
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 10] = [
+const THEMED: [(&str, &[&str]); 9] = [
     ("indo-european", &INDO_EUROPEAN),
     ("theories", &THEORIES),
     ("syntax", &SYNTAX),
@@ -183,7 +166,6 @@ const THEMED: [(&str, &[&str]); 10] = [
     ("indian", &INDIAN),
     ("logic", &LOGIC),
     ("fantasy-works", &FANTASY_WORKS),
-    ("arabic", &ARABIC),
     ("scifi-works", &SCIFI_WORKS),
 ];
 
@@ -225,10 +207,10 @@ mod tests {
         assert_eq!(for_theme("chinese").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("indian").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("fantasy-works").map(<[_]>::len), Some(12));
-        assert_eq!(for_theme("arabic").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("scifi-works").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("philosophers").is_none());
+        assert!(for_theme("arabic").is_none());
         assert!(for_theme("nope").is_none());
     }
 }
