@@ -271,7 +271,8 @@
 }
 
 /* The theories theme swaps the tile colors, from old paper to modern ink,
-   ending in gold. Each tier shows its label in its ink, which is readable on it. */
+   ending in gold. Each background sets off the tier's sprite, and the ink is
+   readable on it. */
 :root[data-theme="theories"] {
   --tile-1: #ffd787; --ink-1: #000;
   --tile-2: #ffd7af; --ink-2: #000;
@@ -531,13 +532,6 @@
 
 /* Fonts for themes drawn with text labels. The selectors leave out :root so
    theme pictures for other themes, on the wheel, can use them too. */
-
-/* Theories mixes letters with macrons, arrows and a pointing hand, so it uses
-   book serifs, which cover them or fall back to a symbol font for the hand. */
-[data-theme="theories"] {
-  --label-font: "Charis SIL", "Gentium Plus", "Palatino Linotype", Palatino, "Book Antiqua",
-    "Noto Serif", Georgia, "DejaVu Serif", serif;
-}
 
 /* Syntax labels are example words and glosses, set in a book serif like the
    examples in a grammar. Every font here has the ş in -miş. */

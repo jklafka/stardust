@@ -533,8 +533,8 @@ pub const THEMES: [Theme; 25] = [
     // Theories of language in the order they were put forward, each dated by
     // its founding work or event, so the order is strictly chronological. The
     // relativity tier is Sapir's, dated by his 1929 essay: Whorf's essays came
-    // after Bloomfield's Language (1933). The web version draws these tiers as
-    // text labels. See web/src/labels/.
+    // after Bloomfield's Language (1933). The web version draws each tier as a
+    // pixel-art sprite of one object that stands for it. See web/src/sprites/.
     // Alexandrian philology is the extra tier, so only 12-tier boards show it:
     // it's textual criticism of Homer more than a theory of language, and
     // Panini already stands for ancient grammar.

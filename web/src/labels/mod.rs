@@ -8,22 +8,6 @@
 #[cfg(test)]
 const MAX_CHARS: usize = 6;
 
-/// Theories of language, each by a symbol or the year it was put forward.
-const THEORIES: [&str; 12] = [
-    "sūtra",  // Panini's rules are sutras
-    "Homer",  // Alexandria: Aristarchus edited Homer
-    "PIE",    // Comparison: Proto-Indo-European
-    "p→f",    // Grimm: Latin pater, English father
-    "1878",   // Neogrammar: Osthoff and Brugmann
-    "langue", // Saussure
-    "/p/",    // Prague: the phoneme
-    "1929",   // Sapir
-    "1933",   // Bloomfield
-    "S→NP",   // Generative: a rewrite rule
-    "(r)",    // Labov: the variable (r)
-    "☞",      // Optimality: the tableau's winning candidate
-];
-
 /// Grammatical features, as short examples: a word, a gloss or a word order.
 const SYNTAX: [&str; 11] = [
     "habl-o", // SubjAffix: Spanish, the ending names the subject
@@ -41,7 +25,7 @@ const SYNTAX: [&str; 11] = [
 
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 2] = [("theories", &THEORIES), ("syntax", &SYNTAX)];
+const THEMED: [(&str, &[&str]); 1] = [("syntax", &SYNTAX)];
 
 /// A theme's labels, or None if the theme is drawn some other way.
 pub fn for_theme(id: &str) -> Option<&'static [&'static str]> {
@@ -73,7 +57,6 @@ mod tests {
     fn themes_are_listed_once() {
         let ids: HashSet<&str> = THEMED.iter().map(|(id, _)| *id).collect();
         assert_eq!(ids.len(), THEMED.len());
-        assert_eq!(for_theme("theories").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("syntax").map(<[_]>::len), Some(11));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("greek").is_none());
@@ -84,6 +67,7 @@ mod tests {
         assert!(for_theme("scifi-works").is_none());
         assert!(for_theme("logic").is_none());
         assert!(for_theme("indo-european").is_none());
+        assert!(for_theme("theories").is_none());
         assert!(for_theme("nope").is_none());
     }
 }
