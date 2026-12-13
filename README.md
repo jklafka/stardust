@@ -73,7 +73,7 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers and Greeks. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks and 1789. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
@@ -81,7 +81,7 @@ At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that 
 
 - **Science:** Scale → Fusion (100) → Minerals (250)
 - **Life:** Botany (100)
-- **History:** Dynasties (100)
+- **History:** Dynasties (100) → 1789 (500)
 - **Fiction:** Fantasy (100)
 - **Technology:** Computing (100) → Databases (250)
 - **Language:** Phonemes (100) → Indo-Euro (250) → Theories (500), Phonemes → Syntax (250, 4×4 only), and Messages (100)
@@ -359,6 +359,23 @@ The tiles climb through the Greek philosophers of a standard ancient philosophy 
 | 9 | 🏫 Plato (ἰδέα) | c. 428 BC | 256 |
 | 10 | 🐙 Aristotle (οὐσία) | 384 BC | 512 |
 | 11 | 🏡 Epicurus (ἡδονή) | 341 BC | 1024 |
+#### 1789
+
+The tiles follow the French Revolution through the milestones a standard course covers, in order, from the Estates-General of May 1789 to Bonaparte's coup of 18 Brumaire in November 1799, where most histories end it. The web version shows each tile as the month and year of its event, set in a Didone like French print of the time, and shows a fact about each one. The terminal's tiles shorten three long names, such as Tennis. for the Tennis Court Oath, and its panel and the web show them in full. Boards with 12 tiers add the Women's March on Versailles (🥖, October 1789) between the Declaration of the Rights of Man and the flight to Varennes.
+
+| Rank | Tile | Date | Points |
+|---:|---|---:|---:|
+| 1 | 🪶 Estates | May 1789 | Starting tile |
+| 2 | 🎾 Tennis Oath | June 1789 | 2 |
+| 3 | 🏰 Bastille | July 1789 | 4 |
+| 4 | 📜 Rights of Man | August 1789 | 8 |
+| 5 | 🐎 Varennes | June 1791 | 16 |
+| 6 | 🐓 Republic | September 1792 | 32 |
+| 7 | 👑 Regicide | January 1793 | 64 |
+| 8 | 🔪 Terror | September 1793 | 128 |
+| 9 | 🦞 Thermidor | July 1794 | 256 |
+| 10 | 🎩 Directory | November 1795 | 512 |
+| 11 | 🌁 Brumaire | November 1799 | 1024 |
 
 ### Good to know
 
