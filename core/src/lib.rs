@@ -114,7 +114,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 15] = [
+pub const THEMES: [Theme; 16] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -696,6 +696,46 @@ pub const THEMES: [Theme; 15] = [
             "Founded the Academy in Athens after a trip to Sicily, his base for the rest of his life.",
             "Joined Plato's Academy at about 17 and stayed 20 years. Tutored Alexander from 343 BC.",
             "Taught in a garden he bought in Athens, and held that death is nothing to us.",
+        ],
+    },
+    // Milestones of the French Revolution in order, from the Estates-General of
+    // May 1789 to Bonaparte's coup of 18 Brumaire, November 1799, where most
+    // histories end it. The web version draws these tiers as text labels, the
+    // month and year of each event. See web/src/labels/. The Women's March on
+    // Versailles is the extra tier, so only 12-tier boards show it: of the
+    // twelve, it's the one a short course most often folds into another.
+    Theme {
+        id: "revolution",
+        name: "1789",
+        win_message: "You reached 18 Brumaire!",
+        extra_tier: Some(4),
+        tiers: &[
+            tier("Estates", '🪶', 230, 16),
+            abbreviated_tier("Tennis.", "Tennis Oath", '🎾', 187, 16),
+            tier("Bastille", '🏰', 248, 16),
+            abbreviated_tier("Rights.", "Rights of Man", '📜', 223, 16),
+            abbreviated_tier("Women's M.", "Women's March", '🥖', 180, 16),
+            tier("Varennes", '🐎', 137, 16),
+            tier("Republic", '🐓', 75, 16),
+            tier("Regicide", '👑', 220, 16),
+            tier("Terror", '🔪', 160, 231),
+            tier("Thermidor", '🦞', 209, 16),
+            tier("Directory", '🎩', 54, 231),
+            tier("Brumaire", '🌁', 19, 231),
+        ],
+        facts: &[
+            "Met in May 1789 for the first time since 1614, with about 1,200 deputies at Versailles.",
+            "Locked out of their hall, deputies swore never to part until France had a constitution.",
+            "Stormed on 14 July 1789, it held just seven prisoners. Tearing it down took 18 months.",
+            "Article 1, adopted 26 August 1789: \"Men are born and remain free and equal in rights.\"",
+            "Marching for bread, they brought the king to Paris. He never lived at Versailles again.",
+            "The king fled in June 1791. A postmaster recognized him and had his carriage stopped.",
+            "Proclaimed at the autumn equinox, 22 September 1792. Its calendar counted years from then.",
+            "Louis XVI was guillotined on 21 January 1793, a day after his sentence was announced.",
+            "Made \"the order of the day\" in Sept. 1793. Over 16,000 were officially condemned to death.",
+            "The president's bell drowned out Robespierre. Arrested, he was guillotined the next day.",
+            "Five directors, each at least forty years old, shared power. One was replaced every year.",
+            "Grenadiers cleared out the Five Hundred, and three consuls, Bonaparte one, took power.",
         ],
     },
 ];
@@ -1332,6 +1372,7 @@ mod tests {
         assert_eq!(THEMES[12].id, "syntax");
         assert_eq!(THEMES[13].id, "philosophers");
         assert_eq!(THEMES[14].id, "greek");
+        assert_eq!(THEMES[15].id, "revolution");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1405,6 +1446,7 @@ mod tests {
         assert_eq!(THEMES[12].win_message, "You found OSV!");
         assert_eq!(THEMES[13].win_message, "You reached Sartre!");
         assert_eq!(THEMES[14].win_message, "You reached Epicurus!");
+        assert_eq!(THEMES[15].win_message, "You reached 18 Brumaire!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1420,6 +1462,7 @@ mod tests {
         assert_eq!(theme_index("syntax"), Some(12));
         assert_eq!(theme_index("philosophers"), Some(13));
         assert_eq!(theme_index("greek"), Some(14));
+        assert_eq!(theme_index("revolution"), Some(15));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1466,6 +1509,7 @@ mod tests {
             "SubjAffix|QParticle|Evidential|SOV|Clusivity|Ergative|NoProDrop|NounClass|VOS|OVS|OSV",
             "Hegel|Schopen.|Kierke.|Marx|Nietzsche|Frege|Husserl|Russell|Wittgen.|Heidegger|Sartre",
             "Thales|Anaximan.|Pythagoras|Heraclitus|Parmenides|Zeno|Socrates|Democritus|Plato|Aristotle|Epicurus",
+            "Estates|Tennis.|Bastille|Rights.|Varennes|Republic|Regicide|Terror|Thermidor|Directory|Brumaire",
         ];
         assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {
