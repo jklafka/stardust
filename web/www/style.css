@@ -509,6 +509,26 @@
   --tile-12: #5f0087; --ink-12: #fff;
 }
 
+/* The scifi-works theme swaps the tile colors, from parchment for Lucian
+   through moonlight, flame, sage, sea blue, brass and glass to galactic
+   indigo, Solaris's ocean teal, Dune's spice, a terminal green for
+   Neuromancer and a red sun for The Three-Body Problem. Each tier shows its
+   label in its ink, which is readable on it. */
+:root[data-theme="scifi-works"] {
+  --tile-1: #ffffd7; --ink-1: #000;
+  --tile-2: #d7d7ff; --ink-2: #000;
+  --tile-3: #ffaf5f; --ink-3: #000;
+  --tile-4: #87af87; --ink-4: #000;
+  --tile-5: #5f87af; --ink-5: #000;
+  --tile-6: #d7af87; --ink-6: #000;
+  --tile-7: #afd7d7; --ink-7: #000;
+  --tile-8: #5f5faf; --ink-8: #fff;
+  --tile-9: #008787; --ink-9: #fff;
+  --tile-10: #d78700; --ink-10: #000;
+  --tile-11: #005f00; --ink-11: #fff;
+  --tile-12: #870000; --ink-12: #fff;
+}
+
 /* Fonts for themes drawn with text labels. Phonemes needs IPA symbols, so its
    stack starts with fonts made for them and falls back to common serifs that
    cover IPA Extensions. The selector leaves out :root so theme pictures for
@@ -622,6 +642,15 @@
 [data-theme="arabic"] {
   --label-font: "Geeza Pro", "Noto Naskh Arabic", "Amiri", "Traditional Arabic",
     "Simplified Arabic", "Arial", "Tahoma", serif;
+}
+
+/* Futures' labels are years of publication, set in the squared, wide faces
+   of mid-century science fiction, Eurostile and Microgramma, where there are
+   any, then in Bahnschrift on Windows, Futura on Apple devices and other
+   geometric sans-serifs, which keep the digits readable. */
+[data-theme="scifi-works"] {
+  --label-font: Eurostile, "Eurostile Extended", Microgramma, Bahnschrift, Futura,
+    "Century Gothic", "URW Gothic", "Trebuchet MS", sans-serif;
 }
 
 * {
@@ -937,6 +966,12 @@ button:focus-visible {
   line-height: 1.6;
 }
 
+/* Futures' labels are four-character years, such as 1818, in a wide face,
+   so they're all set one smaller size to fit the tile. */
+[data-theme="scifi-works"] .tile .label {
+  font-size: calc(6cqw * var(--shrink));
+}
+
 /* Whole multiples of 24px keep every sprite pixel the same size. Browsers without
    round() use the line before it, where pixels can differ by one. */
 .sprite {
@@ -1197,6 +1232,12 @@ button:focus-visible {
    its four letters suggest, so its squares set it smaller too. */
 .theme-picture[data-theme="arabic"] .label {
   font-size: 0.8rem;
+}
+
+/* Futures' top label is a four-digit year, 2006, so its squares, on the
+   theme button and in the tree, need a smaller size. */
+.theme-picture[data-theme="scifi-works"] .label {
+  font-size: 0.66rem;
 }
 
 /* Dialogs open without moving: the dialog and its backdrop only fade in. */

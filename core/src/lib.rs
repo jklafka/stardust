@@ -114,7 +114,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 24] = [
+pub const THEMES: [Theme; 25] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -1080,6 +1080,48 @@ pub const THEMES: [Theme; 24] = [
             "Held that existence, not essence, is what is real, and that substance itself moves.",
         ],
     },
+    // Landmark works of science fiction in the order they were published,
+    // from Lucian's voyage to the Moon to Liu Cixin's first contact, across
+    // Greek, Latin, English, French, Russian, Polish and Chinese. The labels
+    // are years of first publication, as a serial where there was one. The
+    // web version draws these tiers as text labels. See web/src/labels/.
+    // Somnium is the extra tier, so only 12-tier boards show it: True History
+    // already makes the trip to the Moon, and the boards without it keep both
+    // women authors.
+    Theme {
+        id: "scifi-works",
+        name: "Futures",
+        win_message: "You made first contact!",
+        extra_tier: Some(1),
+        tiers: &[
+            abbreviated_tier("True Hist.", "True History", '🌙', 230, 16),
+            tier("Somnium", '🔭', 189, 16),
+            abbreviated_tier("Blazing W.", "Blazing World", '🔥', 215, 16),
+            abbreviated_tier("Frankenst.", "Frankenstein", '🧟', 108, 16),
+            abbreviated_tier("20000 L.", "20000 Leagues", '🦑', 67, 16),
+            abbreviated_tier("Time Mach.", "Time Machine", '🕐', 180, 16),
+            tier("We", '🔢', 152, 16),
+            tier("Foundation", '🌌', 61, 231),
+            tier("Solaris", '🌊', 30, 231),
+            tier("Dune", '🐛', 172, 16),
+            abbreviated_tier("Neuroman.", "Neuromancer", '💾', 22, 231),
+            tier("Three-Body", '🌞', 88, 231),
+        ],
+        facts: &[
+            "Lucian swears it's all lies, his one true claim. A whirlwind carries his ship to the Moon.",
+            "Drafted in 1609. A copy stolen in 1611 may have fed the witch trial of Kepler's mother.",
+            "Margaret Cavendish's tale. In 1667 she became the first woman to visit the Royal Society.",
+            "Came out anonymously on 1 January 1818. Mary Shelley was first named on the 1823 edition.",
+            "Jules Verne's novel, serialized from 1869. Its electric submarine visits sunken Atlantis.",
+            "Wells's first major fiction. Its traveller stops in AD 802,701, among Eloi and Morlocks.",
+            "Written in 1920 and blocked in Soviet Russia, it first came out in English, in New York.",
+            "Isaac Asimov's stories, from 1942, retold the fall of Rome as a galactic empire's.",
+            "Stanisław Lem's novel reached English in 1970, translated from the French translation.",
+            "Won the first Nebula for best novel, and shared the 1966 Hugo with a Roger Zelazny novel.",
+            "William Gibson's first novel. It won the Hugo, the Nebula and the Philip K. Dick Award.",
+            "Serialized in 2006. In 2015, the first translated novel to win the Hugo for best novel.",
+        ],
+    },
 ];
 
 /// The index of the theme with this id.
@@ -1723,6 +1765,7 @@ mod tests {
         assert_eq!(THEMES[21].id, "logic");
         assert_eq!(THEMES[22].id, "fantasy-works");
         assert_eq!(THEMES[23].id, "arabic");
+        assert_eq!(THEMES[24].id, "scifi-works");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1805,6 +1848,7 @@ mod tests {
         assert_eq!(THEMES[21].win_message, "You built a Turing machine!");
         assert_eq!(THEMES[22].win_message, "You reached Hogwarts!");
         assert_eq!(THEMES[23].win_message, "You reached Mulla Sadra!");
+        assert_eq!(THEMES[24].win_message, "You made first contact!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1829,6 +1873,7 @@ mod tests {
         assert_eq!(theme_index("logic"), Some(21));
         assert_eq!(theme_index("fantasy-works"), Some(22));
         assert_eq!(theme_index("arabic"), Some(23));
+        assert_eq!(theme_index("scifi-works"), Some(24));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1887,6 +1932,7 @@ mod tests {
             "Syllogism|Stoic.|Supposit.|Calculemus|Boolean|Quantifier|Peano ax.|Paradox|Principia|Incomplete|Computable",
             "Beowulf|Morte.|Xiyouji|Les Contes|Nights|Grimm|Alice|The Hobbit|Fellowship|Earthsea|Harry P.",
             "al-Kindi|al-Farabi|Ibn Sina|al-Ghazali|Ibn Tufayl|Ibn Rushd|Maimonides|Suhrawardi|Ibn Arabi|Ibn Khald.|Mulla Sad.",
+            "True Hist.|Blazing W.|Frankenst.|20000 L.|Time Mach.|We|Foundation|Solaris|Dune|Neuroman.|Three-Body",
         ];
         assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {
