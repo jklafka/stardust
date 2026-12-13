@@ -114,7 +114,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 17] = [
+pub const THEMES: [Theme; 18] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -778,6 +778,50 @@ pub const THEMES: [Theme; 17] = [
             "First called CRYSTALS-Kyber. A NIST standard since 2024, made to resist quantum computers.",
         ],
     },
+    // Empires from around the world, in order of their largest land area as
+    // Rein Taagepera estimated it (1978, 1979 and 1997), the figures that
+    // Turchin, Adams and Hall (2006) also use, from Akkad to the British
+    // Empire. The estimates are measured on atlas maps, so close pairs such as
+    // Rome (5.0 million km²) and the Achaemenids (5.5) could swap under other
+    // estimates. Qing and Han are left out, since Dynasties has them.
+    // The web version draws these tiers as text labels, the year each empire
+    // peaked. See web/src/labels/.
+    // Assyria is the extra tier, so only 12-tier boards show it: Akkad already
+    // stands for Mesopotamia, and the boards without it keep every continent.
+    Theme {
+        id: "empires",
+        name: "Empires",
+        win_message: "You built the British Empire!",
+        extra_tier: Some(2),
+        tiers: &[
+            tier("Akkadian", '👑', 223, 16),
+            tier("Mali", '🪙', 220, 16),
+            tier("Assyrian", '🦁', 187, 16),
+            tier("Inca", '🦙', 173, 16),
+            tier("Mughal", '🐘', 115, 16),
+            tier("Roman", '🦅', 167, 16),
+            tier("Achaemenid", '🐎', 74, 16),
+            tier("Umayyad", '🕌', 22, 231),
+            tier("Spanish", '🚢', 136, 16),
+            tier("Russian", '🚂', 67, 16),
+            tier("Mongol", '🏹', 94, 231),
+            tier("British", '🌍', 54, 231),
+        ],
+        facts: &[
+            "Founded by Sargon about 2340 BC, often called the first empire. Its capital is still lost.",
+            "Mansa Musa spent so much gold in Cairo in 1324 that its value there fell, al-Umari wrote.",
+            "Ashurbanipal's library at Nineveh left over 30,000 clay tablets and fragments.",
+            "Its roads ran about 40,000 km through six of today's countries, with no wheeled transport.",
+            "Shah Jahan built the Taj Mahal from 1632 to 1653 as a tomb for his wife, Mumtaz Mahal.",
+            "Widest in AD 117 under Trajan, about 5 million km², from Britain to Mesopotamia.",
+            "Herodotus's praise of its mounted couriers is carved on New York's Farley Post Office.",
+            "Ruled from Damascus, it reached from Spain to the Indus, about 11 million km² by 720.",
+            "Its Manila galleons crossed the Pacific from 1565 to 1815, taking American silver to Asia.",
+            "Its Trans-Siberian Railway, begun in 1891, runs 9,289 km from Moscow to Vladivostok.",
+            "Founded in 1206, it became the largest contiguous empire, about 24 million km² by 1270.",
+            "By 1920 it covered 35.5 million km², nearly a quarter of the land on Earth.",
+        ],
+    },
 ];
 
 /// The index of the theme with this id.
@@ -1414,6 +1458,7 @@ mod tests {
         assert_eq!(THEMES[14].id, "greek");
         assert_eq!(THEMES[15].id, "revolution");
         assert_eq!(THEMES[16].id, "cryptography");
+        assert_eq!(THEMES[17].id, "empires");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1489,6 +1534,7 @@ mod tests {
         assert_eq!(THEMES[14].win_message, "You reached Epicurus!");
         assert_eq!(THEMES[15].win_message, "You reached 18 Brumaire!");
         assert_eq!(THEMES[16].win_message, "You went post-quantum!");
+        assert_eq!(THEMES[17].win_message, "You built the British Empire!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1506,6 +1552,7 @@ mod tests {
         assert_eq!(theme_index("greek"), Some(14));
         assert_eq!(theme_index("revolution"), Some(15));
         assert_eq!(theme_index("cryptography"), Some(16));
+        assert_eq!(theme_index("empires"), Some(17));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1554,6 +1601,7 @@ mod tests {
             "Thales|Anaximan.|Pythagoras|Heraclitus|Parmenides|Zeno|Socrates|Democritus|Plato|Aristotle|Epicurus",
             "Estates|Tennis.|Bastille|Rights.|Varennes|Republic|Regicide|Terror|Thermidor|Directory|Brumaire",
             "Atbash|Caesar|al-Kindi|Alberti|Vigenère|One-time.|Enigma|DES|RSA|AES|ML-KEM",
+            "Akkadian|Mali|Inca|Mughal|Roman|Achaemenid|Umayyad|Spanish|Russian|Mongol|British",
         ];
         assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {

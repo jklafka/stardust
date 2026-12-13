@@ -154,9 +154,25 @@ const CRYPTOGRAPHY: [&str; 12] = [
     "2024",  // ML-KEM: FIPS 203
 ];
 
+/// Empires, by the year each reached its largest area in Taagepera's estimates.
+const EMPIRES: [&str; 12] = [
+    "2250BC", // Akkadian
+    "1380",   // Mali
+    "670BC",  // Assyrian
+    "1527",   // Inca
+    "1690",   // Mughal
+    "AD117",  // Roman: Trajan's last year
+    "500BC",  // Achaemenid
+    "AD720",  // Umayyad
+    "1810",   // Spanish
+    "1895",   // Russian
+    "1270",   // Mongol
+    "1920",   // British
+];
+
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 9] = [
+const THEMED: [(&str, &[&str]); 10] = [
     ("phonemes", &PHONEMES),
     ("databases", &DATABASES),
     ("indo-european", &INDO_EUROPEAN),
@@ -166,6 +182,7 @@ const THEMED: [(&str, &[&str]); 9] = [
     ("greek", &GREEK),
     ("revolution", &REVOLUTION),
     ("cryptography", &CRYPTOGRAPHY),
+    ("empires", &EMPIRES),
 ];
 
 /// A theme's labels, or None if the theme is drawn some other way.
@@ -207,6 +224,7 @@ mod tests {
         assert_eq!(for_theme("greek").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("revolution").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("cryptography").map(<[_]>::len), Some(12));
+        assert_eq!(for_theme("empires").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("nope").is_none());
     }
