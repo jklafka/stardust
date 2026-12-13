@@ -58,22 +58,6 @@ const SYNTAX: [&str; 11] = [
     "OSV",    // OSV
 ];
 
-/// Greek philosophers, each by a key term of theirs in Greek.
-const GREEK: [&str; 12] = [
-    "ὕδωρ",   // Thales: water, the principle of all things
-    "ἀρχή",   // Anaximander: the first principle, which he said is boundless
-    "ψυχή",   // Pythagoras: the soul, which passes into new bodies
-    "λόγος",  // Heraclitus: the account common to all
-    "ἔστιν",  // Parmenides: "it is", the way of truth
-    "ὀιστός", // Zeno: the arrow, which he argued can't move
-    "νεῖκος", // Empedocles: Strife, which parts the four roots
-    "ἀρετή",  // Socrates: virtue, or excellence
-    "ἄτομον", // Democritus: the uncuttable atom
-    "ἰδέα",   // Plato: the Form
-    "οὐσία",  // Aristotle: substance
-    "ἡδονή",  // Epicurus: pleasure, the goal of life
-];
-
 /// Chinese philosophers, each by a key term of theirs in Chinese characters.
 const CHINESE: [&str; 12] = [
     "道",   // Laozi: the Way
@@ -157,11 +141,10 @@ const SCIFI_WORKS: [&str; 12] = [
 
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 9] = [
+const THEMED: [(&str, &[&str]); 8] = [
     ("indo-european", &INDO_EUROPEAN),
     ("theories", &THEORIES),
     ("syntax", &SYNTAX),
-    ("greek", &GREEK),
     ("chinese", &CHINESE),
     ("indian", &INDIAN),
     ("logic", &LOGIC),
@@ -202,13 +185,13 @@ mod tests {
         assert_eq!(for_theme("indo-european").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("theories").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("syntax").map(<[_]>::len), Some(11));
-        assert_eq!(for_theme("greek").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("logic").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("chinese").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("indian").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("fantasy-works").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("scifi-works").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
+        assert!(for_theme("greek").is_none());
         assert!(for_theme("philosophers").is_none());
         assert!(for_theme("arabic").is_none());
         assert!(for_theme("nope").is_none());
