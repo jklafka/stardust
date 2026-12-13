@@ -73,13 +73,13 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks and 1789. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789 and Ciphers. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
 At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that makes a tile of rank 6 earns 1, and each rank above that earns twice as much, so rank 11 earns 32. A decent 4×4 game earns about 100. Spend stardust in the theme tree to unlock themes, which branch out from Scale:
 
-- **Science:** Scale → Fusion (100) → Minerals (250)
+- **Science:** Scale → Fusion (100) → Minerals (250) → Ciphers (500)
 - **Life:** Botany (100)
 - **History:** Dynasties (100) → 1789 (500)
 - **Fiction:** Fantasy (100)
@@ -376,6 +376,24 @@ The tiles follow the French Revolution through the milestones a standard course 
 | 9 | 🦞 Thermidor | July 1794 | 256 |
 | 10 | 🎩 Directory | November 1795 | 512 |
 | 11 | 🌁 Brumaire | November 1799 | 1024 |
+
+#### Ciphers
+
+The tiles follow ciphers in the order they appear in the record, from the letter swaps of the Hebrew Bible to the post-quantum standard NIST approved in 2024. The web version labels each one with its year, like a date stamped on a file, and shows a fact about each one. The ancient dates are approximate. The cipher named for Vigenère was published by Giovan Battista Bellaso in 1553, and the 19th century credited the wrong man. The terminal's tiles shorten One-time pad to One-time. Boards with 12 tiers add the Spartan scytale between Atbash and Caesar: it's the least certain tier, since some historians doubt it ever hid a message.
+
+| Rank | Tile | Year | Points |
+|---:|---|---:|---:|
+| 1 | 📜 Atbash | c. 600 BC | Starting tile |
+| 2 | 🦅 Caesar | c. 50 BC | 2 |
+| 3 | 📊 al-Kindi | 800s | 4 |
+| 4 | 🧭 Alberti | 1467 | 8 |
+| 5 | 🔑 Vigenère | 1553 | 16 |
+| 6 | 📓 One-time pad | 1882 | 32 |
+| 7 | 💡 Enigma | 1918 | 64 |
+| 8 | 🧱 DES | 1975 | 128 |
+| 9 | 🔐 RSA | 1977 | 256 |
+| 10 | 🔒 AES | 2001 | 512 |
+| 11 | 💠 ML-KEM | 2024 | 1024 |
 
 ### Good to know
 

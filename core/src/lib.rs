@@ -114,7 +114,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 16] = [
+pub const THEMES: [Theme; 17] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -736,6 +736,46 @@ pub const THEMES: [Theme; 16] = [
             "The president's bell drowned out Robespierre. Arrested, he was guillotined the next day.",
             "Five directors, each at least forty years old, shared power. One was replaced every year.",
             "Grenadiers cleared out the Five Hundred, and three consuls, Bonaparte one, took power.",
+        ],
+    },
+    // Ciphers in the order they appear in the record, from the letter swaps
+    // of the Hebrew Bible to the post-quantum standard NIST approved in 2024.
+    // The web version draws these tiers as text labels, the year each one
+    // appears, like a date stamped on a file. See web/src/labels/.
+    // The scytale is the extra tier, so only 12-tier boards show it: it's the
+    // least certain, since some historians doubt it ever hid a message.
+    Theme {
+        id: "cryptography",
+        name: "Ciphers",
+        win_message: "You went post-quantum!",
+        extra_tier: Some(1),
+        tiers: &[
+            tier("Atbash", '📜', 230, 16),
+            tier("Scytale", '🪵', 223, 16),
+            tier("Caesar", '🦅', 174, 16),
+            tier("al-Kindi", '📊', 179, 16),
+            tier("Alberti", '🧭', 108, 16),
+            tier("Vigenère", '🔑', 109, 16),
+            abbreviated_tier("One-time.", "One-time pad", '📓', 137, 16),
+            tier("Enigma", '💡', 101, 16),
+            tier("DES", '🧱', 66, 16),
+            tier("RSA", '🔐', 24, 231),
+            tier("AES", '🔒', 22, 231),
+            tier("ML-KEM", '💠', 54, 231),
+        ],
+        facts: &[
+            "Pairs the alphabet's first and last letters. Jeremiah writes Babel as Sheshach this way.",
+            "Plutarch says Spartan orders went on a strip that only a matching staff made readable.",
+            "Suetonius says the dictator's private letters put D for A, shifting each letter by three.",
+            "His 9th-century treatise is the oldest known guide to cracking ciphers by letter counts.",
+            "His 1467 two-ring disk let a message change alphabets as it went, a polyalphabetic first.",
+            "Giovan Battista Bellaso published it in 1553. The 19th century credited the wrong man.",
+            "Banker Frank Miller described it in 1882, 35 years before Vernam's teleprinter version.",
+            "Patented in 1918. In late 1932 Poland's Marian Rejewski worked out its rotor wiring.",
+            "Its 56-bit key fell in 56 hours in 1998 to a machine EFF built for under $250,000.",
+            "GCHQ's Clifford Cocks found the same scheme in 1973. It stayed secret until 1997.",
+            "Belgians Joan Daemen and Vincent Rijmen designed it. NIST picked it from 15 in 2000.",
+            "First called CRYSTALS-Kyber. A NIST standard since 2024, made to resist quantum computers.",
         ],
     },
 ];
@@ -1373,6 +1413,7 @@ mod tests {
         assert_eq!(THEMES[13].id, "philosophers");
         assert_eq!(THEMES[14].id, "greek");
         assert_eq!(THEMES[15].id, "revolution");
+        assert_eq!(THEMES[16].id, "cryptography");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1447,6 +1488,7 @@ mod tests {
         assert_eq!(THEMES[13].win_message, "You reached Sartre!");
         assert_eq!(THEMES[14].win_message, "You reached Epicurus!");
         assert_eq!(THEMES[15].win_message, "You reached 18 Brumaire!");
+        assert_eq!(THEMES[16].win_message, "You went post-quantum!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1463,6 +1505,7 @@ mod tests {
         assert_eq!(theme_index("philosophers"), Some(13));
         assert_eq!(theme_index("greek"), Some(14));
         assert_eq!(theme_index("revolution"), Some(15));
+        assert_eq!(theme_index("cryptography"), Some(16));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1510,6 +1553,7 @@ mod tests {
             "Hegel|Schopen.|Kierke.|Marx|Nietzsche|Frege|Husserl|Russell|Wittgen.|Heidegger|Sartre",
             "Thales|Anaximan.|Pythagoras|Heraclitus|Parmenides|Zeno|Socrates|Democritus|Plato|Aristotle|Epicurus",
             "Estates|Tennis.|Bastille|Rights.|Varennes|Republic|Regicide|Terror|Thermidor|Directory|Brumaire",
+            "Atbash|Caesar|al-Kindi|Alberti|Vigenère|One-time.|Enigma|DES|RSA|AES|ML-KEM",
         ];
         assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {

@@ -78,6 +78,7 @@ pub const TREE: &[Node] = &[
     node("scale", Science, 0, &[]),
     node("fusion", Science, STEP_1, &["scale"]),
     node("minerals", Science, STEP_2, &["fusion"]),
+    node("cryptography", Science, STEP_3, &["minerals"]),
     node("botany", Life, STEP_1, &["scale"]),
     node("dynasties", History, STEP_1, &["scale"]),
     node("revolution", History, STEP_3, &["dynasties"]),
@@ -564,6 +565,7 @@ mod tests {
         let place = |id: &str| places[node_index(id).unwrap()];
         assert_eq!(place("fusion"), (1, 0));
         assert_eq!(place("minerals"), (2, 0));
+        assert_eq!(place("cryptography"), (3, 0));
         assert_eq!(place("botany"), (1, 1));
         assert_eq!(place("dynasties"), (1, 2));
         assert_eq!(place("revolution"), (2, 2));
