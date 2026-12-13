@@ -73,7 +73,7 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax and Thinkers. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers and Greeks. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
@@ -85,7 +85,7 @@ At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that 
 - **Fiction:** Fantasy (100)
 - **Technology:** Computing (100) → Databases (250)
 - **Language:** Phonemes (100) → Indo-Euro (250) → Theories (500), Phonemes → Syntax (250, 4×4 only), and Messages (100)
-- **Philosophy:** Thinkers (500)
+- **Philosophy:** Greeks (100), and Thinkers (500)
 
 A theme can be unlocked once the one before it is, at any time, even mid-game. A theme you've unlocked stays unlocked even if the tree changes what comes before it. The Notes theme has been retired, and players who had unlocked it get its 100 stardust back. Stardust adds up across games and boards. On the web, the theme button shows your stardust and opens the tree. In the terminal, the panel shows it, and `u` opens the tree. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
@@ -341,6 +341,24 @@ The tiles climb through philosophers of the 19th and 20th centuries, from Hegel 
 | 9 | 🪜 Wittgenstein (Spiel) | 1889 | 256 |
 | 10 | 🌲 Heidegger (Dasein) | 1889 | 512 |
 | 11 | 🚪 Sartre (Néant) | 1905 | 1024 |
+
+#### Greeks
+
+The tiles climb through the Greek philosophers of a standard ancient philosophy survey course, from Thales to Epicurus, in order of birth. Dates before Socrates are estimates handed down from ancient chronographers. Zeno and Empedocles were born about the same time, so Zeno comes first, as Apollodorus put his prime twenty years earlier, and Democritus, though counted among the pre-Socratics, was born about nine years after Socrates. The web version shows each one as a key term in Greek, such as λόγος for Heraclitus and ἰδέα for Plato, and shows a fact about each one. The terminal's tiles shorten Anaximander to Anaximan., and its panel and the web show the name in full. Boards with 12 tiers add Empedocles between Zeno and Socrates: the course carries Democritus's answer to Parmenides, atoms and void, on to Epicurus.
+
+| Rank | Tile | Born | Points |
+|---:|---|---:|---:|
+| 1 | 💧 Thales (ὕδωρ) | c. 620 BC | Starting tile |
+| 2 | 🐟 Anaximander (ἀρχή) | c. 610 BC | 2 |
+| 3 | 📐 Pythagoras (ψυχή) | c. 570 BC | 4 |
+| 4 | 🔥 Heraclitus (λόγος) | c. 540 BC | 8 |
+| 5 | 🌙 Parmenides (ἔστιν) | c. 515 BC | 16 |
+| 6 | 🐢 Zeno (ὀιστός) | c. 490 BC | 32 |
+| 7 | 🪰 Socrates (ἀρετή) | 469 BC | 64 |
+| 8 | 😄 Democritus (ἄτομον) | c. 460 BC | 128 |
+| 9 | 🏫 Plato (ἰδέα) | c. 428 BC | 256 |
+| 10 | 🐙 Aristotle (οὐσία) | 384 BC | 512 |
+| 11 | 🏡 Epicurus (ἡδονή) | 341 BC | 1024 |
 
 ### Good to know
 
