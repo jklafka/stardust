@@ -344,21 +344,21 @@ The tiles climb through philosophers of the 19th and 20th centuries, from Hegel 
 
 #### Greeks
 
-The tiles climb through the Greek philosophers of a standard ancient philosophy survey course, from Thales to Epicurus, in order of birth. Dates before Socrates are estimates handed down from ancient chronographers. Zeno and Empedocles were born about the same time, so Zeno comes first, as Apollodorus put his prime twenty years earlier, and Democritus, though counted among the pre-Socratics, was born about nine years after Socrates. The web version shows each one as a key term in Greek, such as λόγος for Heraclitus and ἰδέα for Plato, and shows a fact about each one. The terminal's tiles shorten Anaximander to Anaximan., and its panel and the web show the name in full. Boards with 12 tiers add Empedocles between Zeno and Socrates: the course carries Democritus's answer to Parmenides, atoms and void, on to Epicurus.
+The tiles climb through the Greek philosophers of a standard ancient philosophy survey course, from Thales to Epicurus, in order of birth. Dates before Socrates are estimates handed down from ancient chronographers. Zeno and Empedocles were born about the same time, so Zeno comes first, as Apollodorus put his prime twenty years earlier, and Democritus, though counted among the pre-Socratics, was born about nine years after Socrates. The web version draws each one as a pixel-art portrait with a prop that echoes the tier's emoji, such as Heraclitus's fire and Zeno's tortoise. Socrates, Plato, Aristotle and Epicurus follow their surviving busts, such as Socrates's bald head, snub nose and beard. No likeness of the earlier philosophers survives, so they're drawn as conventional bearded figures in Greek dress. It also shows a fact about each one. The terminal uses the emoji shown here, and its tiles shorten Anaximander to Anaximan., and its panel and the web show the name in full. Boards with 12 tiers add Empedocles between Zeno and Socrates: the course carries Democritus's answer to Parmenides, atoms and void, on to Epicurus.
 
 | Rank | Tile | Born | Points |
 |---:|---|---:|---:|
-| 1 | 💧 Thales (ὕδωρ) | c. 620 BC | Starting tile |
-| 2 | 🐟 Anaximander (ἀρχή) | c. 610 BC | 2 |
-| 3 | 📐 Pythagoras (ψυχή) | c. 570 BC | 4 |
-| 4 | 🔥 Heraclitus (λόγος) | c. 540 BC | 8 |
-| 5 | 🌙 Parmenides (ἔστιν) | c. 515 BC | 16 |
-| 6 | 🐢 Zeno (ὀιστός) | c. 490 BC | 32 |
-| 7 | 🪰 Socrates (ἀρετή) | 469 BC | 64 |
-| 8 | 😄 Democritus (ἄτομον) | c. 460 BC | 128 |
-| 9 | 🏫 Plato (ἰδέα) | c. 428 BC | 256 |
-| 10 | 🐙 Aristotle (οὐσία) | 384 BC | 512 |
-| 11 | 🏡 Epicurus (ἡδονή) | 341 BC | 1024 |
+| 1 | 💧 Thales | c. 620 BC | Starting tile |
+| 2 | 🐟 Anaximander | c. 610 BC | 2 |
+| 3 | 📐 Pythagoras | c. 570 BC | 4 |
+| 4 | 🔥 Heraclitus | c. 540 BC | 8 |
+| 5 | 🌙 Parmenides | c. 515 BC | 16 |
+| 6 | 🐢 Zeno | c. 490 BC | 32 |
+| 7 | 🪰 Socrates | 469 BC | 64 |
+| 8 | 😄 Democritus | c. 460 BC | 128 |
+| 9 | 🏫 Plato | c. 428 BC | 256 |
+| 10 | 🐙 Aristotle | 384 BC | 512 |
+| 11 | 🏡 Epicurus | 341 BC | 1024 |
 #### 1789
 
 The tiles follow the French Revolution through the milestones a standard course covers, in order, from the Estates-General of May 1789 to Bonaparte's coup of 18 Brumaire in November 1799, where most histories end it. The web version draws each one as a pixel-art sprite of an emblem of its event, from the three estates' hats and the Bastille's tower to the guillotine, a lobster for Thermidor and a bicorne in fog, and shows a fact about each one. The terminal uses the emoji shown here. The terminal's tiles shorten three long names, such as Tennis. for the Tennis Court Oath, and its panel and the web show them in full. Boards with 12 tiers add the Women's March on Versailles (🥖, October 1789) between the Declaration of the Rights of Man and the flight to Varennes.

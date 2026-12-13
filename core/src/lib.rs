@@ -661,8 +661,8 @@ pub const THEMES: [Theme; 25] = [
     // ancient estimates. Zeno and Empedocles were born about the same time,
     // and Zeno comes first because Apollodorus put his prime twenty years
     // earlier. Democritus, though counted among the pre-Socratics, was born
-    // after Socrates. The web version draws these tiers as text labels, a key
-    // term of each philosopher's in Greek. See web/src/labels/.
+    // after Socrates. The web version draws these tiers as pixel-art
+    // portraits. See web/src/sprites/greek.rs.
     // Empedocles is the extra tier, so only 12-tier boards show him: the
     // course carries Democritus's answer to Parmenides on to Epicurus.
     Theme {

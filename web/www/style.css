@@ -323,7 +323,7 @@
 
 /* The Greek theme swaps the tile colors, from pale Aegean water for Thales
    through marble, fire, terracotta and sea blue to a dark garden green for
-   Epicurus. Each tier shows its label in its ink, which is readable on it. */
+   Epicurus. */
 :root[data-theme="greek"] {
   --tile-1: #d7ffff; --ink-1: #000;
   --tile-2: #ffd7af; --ink-2: #000;
@@ -549,16 +549,6 @@
 [data-theme="syntax"] {
   --label-font: "Charis SIL", "Gentium Plus", Georgia, Cambria, "Noto Serif", "Times New Roman",
     "DejaVu Serif", serif;
-}
-
-/* Greek's labels are polytonic Greek, with breathings and accents, so every
-   font here covers Greek Extended: Palatino on Windows and Apple devices,
-   Gentium and GFS Didot where installed, Noto Serif on Android, and Times New
-   Roman and DejaVu Serif after them. Georgia is left out because it has only
-   monotonic Greek. */
-[data-theme="greek"] {
-  --label-font: "Palatino Linotype", Palatino, "Gentium Plus", "GFS Didot", "Noto Serif",
-    "Times New Roman", "DejaVu Serif", serif;
 }
 
 /* Chinese labels are traditional characters, set in a Song (Ming) serif:
@@ -848,13 +838,6 @@ button:focus-visible {
   font-size: calc(5.6cqw * var(--shrink));
 }
 
-/* Greek's labels are whole words of up to six letters, such as ὀιστός, with
-   accents above them, so they're set a little smaller than the default to
-   fit the tile. */
-[data-theme="greek"] .tile .label {
-  font-size: calc(9cqw * var(--shrink) * min(0.85, 3.6 / var(--chars, 4)));
-}
-
 /* Chinese labels are one or two characters, each a full em wide, so a single
    character gets the full size and a pair shrinks to leave a margin. */
 [data-theme="chinese"] .tile .label {
@@ -1096,13 +1079,7 @@ button:focus-visible {
   font-size: 0.72rem;
 }
 
-/* Greek's top label is a five-letter word, ἡδονή, so its squares, on the
-   theme button and in the tree, need a smaller size still. */
-.theme-picture[data-theme="greek"] .label {
-  font-size: 0.6rem;
-}
-
-/* Indian's top label, भक्ति, is set small, like Greek's ἡδονή, to fit the squares. */
+/* Indian's top label, भक्ति, is set small to fit the squares. */
 .theme-picture[data-theme="indian"] .label {
   font-size: 0.6rem;
 }
