@@ -433,21 +433,21 @@ The science-fiction counterpart to Fantasy: a starship's crew, from the newest C
 
 #### Sages
 
-The tiles climb through the Chinese philosophers of a standard Chinese philosophy survey course, from Laozi to Wang Yangming, in order of birth. Laozi comes first by the tradition of Sima Qian's *Records of the Grand Historian*, which makes him an older contemporary of Confucius, though some scholars doubt he lived at all, and dates before the Han are estimates. The web version shows each one as a key term in Chinese characters, such as 道 (the Way) for Laozi and 理 (principle) for Zhu Xi, and shows a fact about each one. The terminal's tiles shorten Dong Zhongshu to Dong Zh. and Wang Yangming to Wang Yang., and its panel and the web show the names in full. Boards with 12 tiers add Yang Zhu between Mozi and Mencius: no book of his survives, and he's known mostly through Mencius's attacks on him.
+The tiles climb through the Chinese philosophers of a standard Chinese philosophy survey course, from Laozi to Wang Yangming, in order of birth. Laozi comes first by the tradition of Sima Qian's *Records of the Grand Historian*, which makes him an older contemporary of Confucius, though some scholars doubt he lived at all, and dates before the Han are estimates. The web version draws each one as a pixel-art portrait with a prop that echoes the tier's emoji, such as Laozi's ox and Zhuangzi's butterfly. No likeness of any of them survives, so they follow the conventional figures of later paintings, such as Confucius in a scholar's robe and cap, in the dress of each one's period. It also shows a fact about each one. The terminal's tiles shorten Dong Zhongshu to Dong Zh. and Wang Yangming to Wang Yang., and its panel and the web show the names in full. Boards with 12 tiers add Yang Zhu between Mozi and Mencius: no book of his survives, and he's known mostly through Mencius's attacks on him.
 
 | Rank | Tile | Born | Points |
 |---:|---|---:|---:|
-| 1 | 🐂 Laozi (道) | 6th c. BC (traditional) | Starting tile |
-| 2 | 🎵 Confucius (仁) | 551 BC | 2 |
-| 3 | 🏯 Mozi (兼愛) | c. 470 BC | 4 |
-| 4 | 🌱 Mencius (義) | c. 372 BC | 8 |
-| 5 | 🦋 Zhuangzi (逍遙) | c. 369 BC | 16 |
-| 6 | 🪵 Xunzi (禮) | c. 310 BC | 32 |
-| 7 | 🐇 Han Feizi (法) | c. 280 BC | 64 |
-| 8 | 🌗 Dong Zhongshu (天人) | c. 179 BC | 128 |
-| 9 | 🌑 Wang Bi (無) | AD 226 | 256 |
-| 10 | 📖 Zhu Xi (理) | 1130 | 512 |
-| 11 | 🎍 Wang Yangming (心) | 1472 | 1024 |
+| 1 | 🐂 Laozi | 6th c. BC (traditional) | Starting tile |
+| 2 | 🎵 Confucius | 551 BC | 2 |
+| 3 | 🏯 Mozi | c. 470 BC | 4 |
+| 4 | 🌱 Mencius | c. 372 BC | 8 |
+| 5 | 🦋 Zhuangzi | c. 369 BC | 16 |
+| 6 | 🪵 Xunzi | c. 310 BC | 32 |
+| 7 | 🐇 Han Feizi | c. 280 BC | 64 |
+| 8 | 🌗 Dong Zhongshu | c. 179 BC | 128 |
+| 9 | 🌑 Wang Bi | AD 226 | 256 |
+| 10 | 📖 Zhu Xi | 1130 | 512 |
+| 11 | 🎍 Wang Yangming | 1472 | 1024 |
 
 #### Indian
 

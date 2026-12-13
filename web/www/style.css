@@ -417,8 +417,7 @@
 
 /* The Chinese theme swaps the tile colors, from rice paper for Laozi through
    hemp, jade, sprout green, wood and vermilion to cinnabar for Zhu Xi and ink
-   blue for Wang Yangming. Each tier shows its label in its ink, which is
-   readable on it. */
+   blue for Wang Yangming. */
 :root[data-theme="chinese"] {
   --tile-1: #ffffd7; --ink-1: #000;
   --tile-2: #ffd7af; --ink-2: #000;
@@ -549,14 +548,6 @@
 [data-theme="syntax"] {
   --label-font: "Charis SIL", "Gentium Plus", Georgia, Cambria, "Noto Serif", "Times New Roman",
     "DejaVu Serif", serif;
-}
-
-/* Chinese labels are traditional characters, set in a Song (Ming) serif:
-   Songti on Apple devices, SimSun on Windows, and Noto Serif CJK or Source
-   Han Serif where installed, with the browser's serif after them. */
-[data-theme="chinese"] {
-  --label-font: "Songti TC", "Songti SC", STSong, "Noto Serif CJK TC", "Noto Serif TC",
-    "Source Han Serif TC", "Noto Serif CJK SC", SimSun, serif;
 }
 
 /* Logic's labels are logical notation, such as ∀x, □◇ and ⊬G, so the stack
@@ -819,12 +810,6 @@ button:focus-visible {
    smaller to fit the tile. */
 [data-theme="indo-european"] .tile .label {
   font-size: calc(5.6cqw * var(--shrink));
-}
-
-/* Chinese labels are one or two characters, each a full em wide, so a single
-   character gets the full size and a pair shrinks to leave a margin. */
-[data-theme="chinese"] .tile .label {
-  font-size: calc(9cqw * var(--shrink) * min(1, 1.6 / var(--chars, 1)));
 }
 
 /* Logic's labels run from one symbol, ∴, to six, δ(q,a), in a wide math

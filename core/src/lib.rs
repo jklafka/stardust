@@ -865,8 +865,8 @@ pub const THEMES: [Theme; 25] = [
     // standard Chinese philosophy survey, in order of birth. Laozi's dates are
     // the Shiji's tradition, which makes him an older contemporary of
     // Confucius, and some scholars doubt he lived at all. Early dates are
-    // estimates. The web version draws these tiers as text labels, a key term
-    // of each philosopher's in Chinese characters. See web/src/labels/.
+    // estimates. The web version draws these tiers as pixel-art portraits. See
+    // web/src/sprites/chinese.rs.
     // Yang Zhu is the extra tier, so only 12-tier boards show him: no book of
     // his survives, and he's known mostly through Mencius's attacks on him.
     Theme {
