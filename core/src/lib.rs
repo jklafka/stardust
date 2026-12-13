@@ -1042,8 +1042,8 @@ pub const THEMES: [Theme; 25] = [
     // Guide in Arabic set in Hebrew letters). Falsafa is Arabic for
     // philosophy. Two names are too long for the terminal's tiles, so the
     // tiles shorten them and the panel and the web show them whole. The web
-    // version draws these tiers as text labels, a key term in Arabic script.
-    // See web/src/labels/.
+    // version draws these tiers as pixel-art portraits. See
+    // web/src/sprites/arabic.rs.
     // Al-Razi is the extra tier, so only 12-tier boards show him: most of his
     // philosophy is lost, and he stands outside the line from al-Kindi
     // through al-Farabi and Ibn Sina to Ibn Rushd that the course follows.

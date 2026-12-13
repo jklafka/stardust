@@ -505,21 +505,21 @@ The tiles follow landmark works of fantasy in the order they were published, fro
 
 #### Falsafa
 
-*Falsafa* is Arabic for philosophy, and the tiles climb through philosophy written in Arabic in the Islamic world, from al-Kindi in 9th-century Baghdad to Mulla Sadra in Safavid Iran, the line-up of a standard course, in order of birth. Not all of them were Arabs: al-Razi, Ibn Sina, al-Ghazali, Suhrawardi and Mulla Sadra were Persian, Maimonides was Jewish and wrote his Arabic in Hebrew letters, and several were born in al-Andalus or North Africa. What they share is the language of their major works. Al-Ghazali and Ibn Khaldun criticized the *falasifa*, but a course on the tradition covers both. The web version shows each one as a key term in Arabic script, such as عقل (*'aql*, intellect) for al-Kindi and وجود (*wujud*, existence) for Mulla Sadra, and shows a fact about each one. The terminal's tiles shorten Ibn Khaldun and Mulla Sadra, and its panel and the web show them in full. Boards with 12 tiers add al-Razi between al-Kindi and al-Farabi: most of his philosophy is lost, and he stands outside the line from al-Kindi to Ibn Rushd that the course follows.
+*Falsafa* is Arabic for philosophy, and the tiles climb through philosophy written in Arabic in the Islamic world, from al-Kindi in 9th-century Baghdad to Mulla Sadra in Safavid Iran, the line-up of a standard course, in order of birth. Not all of them were Arabs: al-Razi, Ibn Sina, al-Ghazali, Suhrawardi and Mulla Sadra were Persian, Maimonides was Jewish and wrote his Arabic in Hebrew letters, and several were born in al-Andalus or North Africa. What they share is the language of their major works. Al-Ghazali and Ibn Khaldun criticized the *falasifa*, but a course on the tradition covers both. The web version draws each one as a pixel-art portrait. No authentic portrait of any of them survives, so each is a conventional scholar in the dress of his time, and a prop carries who he is, such as al-Farabi's oud, Ibn Tufayl's gazelle and Mulla Sadra's spiral for substantial motion. It also shows a fact about each one. The terminal uses the emoji shown here, and its tiles shorten Ibn Khaldun and Mulla Sadra, and its panel and the web show them in full. Boards with 12 tiers add al-Razi between al-Kindi and al-Farabi: most of his philosophy is lost, and he stands outside the line from al-Kindi to Ibn Rushd that the course follows.
 
 | Rank | Tile | Born | Points |
 |---:|---|---:|---:|
-| 1 | 🔦 al-Kindi (عقل, intellect) | c. 800 | Starting tile |
-| 2 | 🎵 al-Farabi (مدينة, city) | c. 870 | 2 |
-| 3 | 💊 Ibn Sina (واجب, necessary) | c. 970 | 4 |
-| 4 | 🔥 al-Ghazali (تهافت, incoherence) | 1058 | 8 |
-| 5 | 🦌 Ibn Tufayl (حي, alive) | c. 1116 | 16 |
-| 6 | 📜 Ibn Rushd (شرح, commentary) | 1126 | 32 |
-| 7 | 🧭 Maimonides (دلالة, guide) | 1138 | 64 |
-| 8 | 🌅 Suhrawardi (إشراق, illumination) | c. 1154 | 128 |
-| 9 | 🕋 Ibn Arabi (خيال, imagination) | 1165 | 256 |
-| 10 | 👑 Ibn Khaldun (عصبية, group feeling) | 1332 | 512 |
-| 11 | 🌀 Mulla Sadra (وجود, existence) | c. 1571 | 1024 |
+| 1 | 🔦 al-Kindi | c. 800 | Starting tile |
+| 2 | 🎵 al-Farabi | c. 870 | 2 |
+| 3 | 💊 Ibn Sina | c. 970 | 4 |
+| 4 | 🔥 al-Ghazali | 1058 | 8 |
+| 5 | 🦌 Ibn Tufayl | c. 1116 | 16 |
+| 6 | 📜 Ibn Rushd | 1126 | 32 |
+| 7 | 🧭 Maimonides | 1138 | 64 |
+| 8 | 🌅 Suhrawardi | c. 1154 | 128 |
+| 9 | 🕋 Ibn Arabi | 1165 | 256 |
+| 10 | 👑 Ibn Khaldun | 1332 | 512 |
+| 11 | 🌀 Mulla Sadra | c. 1571 | 1024 |
 
 #### Futures
 
