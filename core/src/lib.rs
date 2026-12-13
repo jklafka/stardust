@@ -616,8 +616,8 @@ pub const THEMES: [Theme; 25] = [
     // and Heidegger were both born in 1889, Wittgenstein first, in April.
     // Three names are too long for the terminal's tiles, so the tiles shorten
     // them where the word divides, and the panel and the web show them whole.
-    // The web version draws these tiers as text labels, a key term in each
-    // thinker's own language. See web/src/labels/.
+    // The web version draws these tiers as pixel-art portraits. See
+    // web/src/sprites/philosophers.rs.
     // Mill is the extra tier, so only 12-tier boards show him: the course
     // follows two lines, idealism to existentialism and Frege to
     // Wittgenstein, and he belongs to neither.

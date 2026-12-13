@@ -326,21 +326,21 @@ The tiles follow grammatical features of the world's languages, from the most co
 New tiles are the first tile 90% of the time and the second 10% of the time (Atom or Cell in Scale).
 #### Thinkers
 
-The tiles climb through philosophers of the 19th and 20th centuries, from Hegel to Sartre, the line-up of a standard survey course, in order of birth. Wittgenstein and Heidegger were both born in 1889, but Wittgenstein came first, in April. The web version shows each one as a key term in the language they wrote in, such as *Geist* for Hegel and *Dasein* for Heidegger, and shows a fact about each one. The terminal's tiles shorten three long names, such as Schopen. for Schopenhauer, and its panel and the web show them in full. Boards with 12 tiers add Mill between Schopenhauer and Kierkegaard: he belongs to neither of the course's lines of descent, from idealism to existentialism and from Frege to Wittgenstein.
+The tiles climb through philosophers of the 19th and 20th centuries, from Hegel to Sartre, the line-up of a standard survey course, in order of birth. Wittgenstein and Heidegger were both born in 1889, but Wittgenstein came first, in April. The web version draws each one as a pixel-art portrait, built from features their portraits and photographs document, such as Marx's beard and Sartre's glasses and pipe, with a prop that echoes the tier's emoji, such as Hegel's owl. It also shows a fact about each one. The terminal uses the emoji shown here, and its tiles shorten three long names, such as Schopen. for Schopenhauer, and its panel and the web show them in full. Boards with 12 tiers add Mill between Schopenhauer and Kierkegaard: he belongs to neither of the course's lines of descent, from idealism to existentialism and from Frege to Wittgenstein.
 
 | Rank | Tile | Born | Points |
 |---:|---|---:|---:|
-| 1 | 🦉 Hegel (Geist) | 1770 | Starting tile |
-| 2 | 🐩 Schopenhauer (Wille) | 1788 | 2 |
-| 3 | 🎭 Kierkegaard (Angest) | 1813 | 4 |
-| 4 | 🏭 Marx (Praxis) | 1818 | 8 |
-| 5 | 🔨 Nietzsche (Macht) | 1844 | 16 |
-| 6 | ⭐ Frege (Sinn) | 1848 | 32 |
-| 7 | 🔍 Husserl (Epoché) | 1859 | 64 |
-| 8 | 💈 Russell (Denote) | 1872 | 128 |
-| 9 | 🪜 Wittgenstein (Spiel) | 1889 | 256 |
-| 10 | 🌲 Heidegger (Dasein) | 1889 | 512 |
-| 11 | 🚪 Sartre (Néant) | 1905 | 1024 |
+| 1 | 🦉 Hegel | 1770 | Starting tile |
+| 2 | 🐩 Schopenhauer | 1788 | 2 |
+| 3 | 🎭 Kierkegaard | 1813 | 4 |
+| 4 | 🏭 Marx | 1818 | 8 |
+| 5 | 🔨 Nietzsche | 1844 | 16 |
+| 6 | ⭐ Frege | 1848 | 32 |
+| 7 | 🔍 Husserl | 1859 | 64 |
+| 8 | 💈 Russell | 1872 | 128 |
+| 9 | 🪜 Wittgenstein | 1889 | 256 |
+| 10 | 🌲 Heidegger | 1889 | 512 |
+| 11 | 🚪 Sartre | 1905 | 1024 |
 
 #### Greeks
 
