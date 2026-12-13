@@ -271,21 +271,21 @@ The tiles follow how we store data, from the punched cards that counted the 1890
 
 #### Indo-Euro
 
-The tiles climb the Indo-European family tree, one language for each branch, from the most recently written down to the earliest attested, with reconstructed Proto-Indo-European, which no one ever wrote down, as the prize. Each language is dated by its earliest written evidence, its own text or its words in another language's: Indo-Aryan counts from its gods' names in a Mitanni treaty of about 1350 BCE, since the Rigveda was handed down orally, Greek from Linear B, and Hittite from names in Old Assyrian tablets of about 1900 BCE. The web version shows each tile as that date and shows a fact about each one. The terminal uses the emoji shown here. Slavonic is Old Church Slavonic, and Irish counts from Primitive Irish in Ogham. Boards with 12 tiers add Lithuanian (📖, first written about 1515) below Albanian.
+The tiles climb the Indo-European family tree, one language for each branch, from the most recently written down to the earliest attested, with reconstructed Proto-Indo-European, which no one ever wrote down, as the prize. Each language is dated by its earliest written evidence, its own text or its words in another language's: Indo-Aryan counts from its gods' names in a Mitanni treaty of about 1350 BCE, since the Rigveda was handed down orally, Greek from Linear B, and Hittite from names in Old Assyrian tablets of about 1900 BCE. The web version draws each tile as the object that holds that evidence, such as the purple-and-silver Gothic Bible, an Ogham stone, a Linear B tablet and a Kanesh tablet in its sealed clay envelope, with the asterisk of a reconstructed form for PIE, and shows a fact about each one. The terminal uses the emoji shown here. Slavonic is Old Church Slavonic, and Irish counts from Primitive Irish in Ogham. Boards with 12 tiers add Lithuanian (📖, first written about 1515) below Albanian.
 
-| Rank | Tile | Points |
-|---:|---|---:|
-| 1 | 🦅 Albanian 1462 | Starting tile |
-| 2 | 🔤 Slavonic 800s | 2 |
-| 3 | 🐫 Tocharian 500s | 4 |
-| 4 | 🍇 Armenian 400s | 8 |
-| 5 | 🪨 Irish Ogham | 16 |
-| 6 | 🪶 Gothic 300s | 32 |
-| 7 | 🐺 Latin 560BC | 64 |
-| 8 | 🐎 Indo-Aryan 1350BC | 128 |
-| 9 | 🏺 Greek 1400BC | 256 |
-| 10 | 🧱 Hittite 1900BC | 512 |
-| 11 | 🐑 PIE *PIE | 1024 |
+| Rank | Tile | Written | Points |
+|---:|---|---:|---:|
+| 1 | 🦅 Albanian | 1462 | Starting tile |
+| 2 | 🔤 Slavonic | 800s | 2 |
+| 3 | 🐫 Tocharian | 500s | 4 |
+| 4 | 🍇 Armenian | 400s | 8 |
+| 5 | 🪨 Irish | 300s | 16 |
+| 6 | 🪶 Gothic | 300s | 32 |
+| 7 | 🐺 Latin | 560 BC | 64 |
+| 8 | 🐎 Indo-Aryan | 1350 BC | 128 |
+| 9 | 🏺 Greek | 1400 BC | 256 |
+| 10 | 🧱 Hittite | 1900 BC | 512 |
+| 11 | 🐑 PIE | never | 1024 |
 
 #### Theories
 

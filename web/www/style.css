@@ -253,7 +253,8 @@
 
 /* The indo-european theme swaps the tile colors, from pale paper for the
    youngest texts through clay and terracotta for the oldest, with amber for
-   PIE. Each tier shows its date label in its ink, which is readable on it. */
+   PIE. Each background sets off the tier's sprite, and the ink is readable
+   on it. */
 :root[data-theme="indo-european"] {
   --tile-1: #ffffd7; --ink-1: #000;
   --tile-2: #ffd7d7; --ink-2: #000;
@@ -529,11 +530,7 @@
 }
 
 /* Fonts for themes drawn with text labels. The selectors leave out :root so
-   theme pictures for other themes, on the wheel, can use them too.
-   Indo-European's labels are dates, set in an old-style book serif. */
-[data-theme="indo-european"] {
-  --label-font: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif;
-}
+   theme pictures for other themes, on the wheel, can use them too. */
 
 /* Theories mixes letters with macrons, arrows and a pointing hand, so it uses
    book serifs, which cover them or fall back to a symbol font for the hand. */
@@ -784,12 +781,6 @@ button:focus-visible {
   max-width: 94%;
   overflow: hidden;
   font-size: calc(9cqw * var(--shrink) * min(1, 4 / var(--chars, 4)));
-}
-
-/* Indo-European's labels are dates of up to six characters, so they're set
-   smaller to fit the tile. */
-[data-theme="indo-european"] .tile .label {
-  font-size: calc(5.6cqw * var(--shrink));
 }
 
 /* Whole multiples of 24px keep every sprite pixel the same size. Browsers without

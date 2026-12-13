@@ -492,9 +492,10 @@ pub const THEMES: [Theme; 25] = [
     // another language's text: Indo-Aryan by the gods' names in a Mitanni
     // treaty, since the Rigveda was handed down orally, Greek by Linear B, and
     // Hittite by names in Old Assyrian tablets from Kanesh. Irish counts from
-    // Primitive Irish in Ogham. The web version draws these tiers as date
-    // labels. See web/src/labels/. Lithuanian, whose first text is the
-    // youngest, is the extra tier, so only 12-tier boards show it.
+    // Primitive Irish in Ogham. The web version draws these tiers as sprites
+    // of the objects that hold that evidence. See web/src/sprites/.
+    // Lithuanian, whose first text is the youngest, is the extra tier, so only
+    // 12-tier boards show it.
     Theme {
         id: "indo-european",
         name: "Indo-Euro",
