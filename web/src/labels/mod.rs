@@ -186,9 +186,25 @@ const CHINESE: [&str; 12] = [
     "心",   // Wang Yangming: the heart-mind, where principle lies
 ];
 
+/// Indian philosophers, each by a key term of theirs in Devanagari.
+const INDIAN: [&str; 12] = [
+    "आत्मन्",  // Yajnavalkya: the self, which he taught is beyond "not this, not this"
+    "पुरुष",   // Kapila: spirit, the conscious witness of matter in Samkhya
+    "अहिंसा", // Mahavira: non-harming, the Jain cardinal rule
+    "भूत",    // Ajita: the elements, all that a person is made of
+    "दुःख",   // Buddha: suffering, the first of the four truths
+    "परमाणु", // Kanada: the atom
+    "प्रमाण", // Gautama: a means of valid knowledge
+    "योग",   // Patanjali: yoga, the stilling of the mind
+    "शून्य",   // Nagarjuna: empty, as all things are
+    "चित्त",  // Vasubandhu: mind, which is all the world is
+    "ब्रह्म",  // Shankara: brahman, the one reality
+    "भक्ति",  // Ramanuja: devotion, a path to liberation
+];
+
 /// Every theme drawn with labels, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[&str]); 11] = [
+const THEMED: [(&str, &[&str]); 12] = [
     ("phonemes", &PHONEMES),
     ("databases", &DATABASES),
     ("indo-european", &INDO_EUROPEAN),
@@ -200,6 +216,7 @@ const THEMED: [(&str, &[&str]); 11] = [
     ("cryptography", &CRYPTOGRAPHY),
     ("empires", &EMPIRES),
     ("chinese", &CHINESE),
+    ("indian", &INDIAN),
 ];
 
 /// A theme's labels, or None if the theme is drawn some other way.
@@ -243,6 +260,7 @@ mod tests {
         assert_eq!(for_theme("cryptography").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("empires").map(<[_]>::len), Some(12));
         assert_eq!(for_theme("chinese").map(<[_]>::len), Some(12));
+        assert_eq!(for_theme("indian").map(<[_]>::len), Some(12));
         assert!(for_theme("scale").is_none());
         assert!(for_theme("nope").is_none());
     }

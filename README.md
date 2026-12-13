@@ -73,7 +73,7 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789, Ciphers, Empires, Sci-Fi and Sages. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789, Ciphers, Empires, Sci-Fi, Sages and Indian. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
@@ -85,7 +85,7 @@ At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that 
 - **Fiction:** Fantasy (100) → Sci-Fi (250)
 - **Technology:** Computing (100) → Databases (250)
 - **Language:** Phonemes (100) → Indo-Euro (250) → Theories (500), Phonemes → Syntax (250, 4×4 only), and Messages (100)
-- **Philosophy:** Greeks (100) → Sages (250), and Thinkers (500)
+- **Philosophy:** Greeks (100) → Sages (250), Greeks → Indian (250), and Thinkers (500)
 
 A theme can be unlocked once the one before it is, at any time, even mid-game. A theme you've unlocked stays unlocked even if the tree changes what comes before it. The Notes theme has been retired, and players who had unlocked it get its 100 stardust back. Stardust adds up across games and boards. On the web, the theme button shows your stardust and opens the tree. In the terminal, the panel shows it, and `u` opens the tree. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
@@ -448,6 +448,24 @@ The tiles climb through the Chinese philosophers of a standard Chinese philosoph
 | 9 | 🌑 Wang Bi (無) | AD 226 | 256 |
 | 10 | 📖 Zhu Xi (理) | 1130 | 512 |
 | 11 | 🎍 Wang Yangming (心) | 1472 | 1024 |
+
+#### Indian
+
+The tiles climb through the Indian philosophers of a standard survey course, from Yajnavalkya to Ramanuja, across the schools: Vedanta, Samkhya, Jain, Carvaka, Buddhist, Vaisheshika, Nyaya and Yoga. Most of their dates are uncertain by centuries, so the order follows the usual estimates. Kapila, Samkhya's founder, is known only from legend and is put before the Buddha, as tradition has it. Ajita, a materialist, comes before the Buddha because the Pali canon counts him among the elder teachers of the Buddha's day. Kanada's sutra is usually put about 100 BC, and Gautama's and Patanjali's in the first centuries AD, before Nagarjuna. The web version shows each one as a key term in Sanskrit, in Devanagari, such as शून्य (emptiness) for Nagarjuna and ब्रह्म (brahman) for Shankara, and shows a fact about each one. The terminal's tiles shorten Yajnavalkya to Yajnaval., and its panel and the web show the name in full. Boards with 12 tiers add Patanjali between Gautama and Nagarjuna: his Yoga shares the metaphysics of Samkhya, which Kapila stands for.
+
+| Rank | Tile | Dated | Points |
+|---:|---|---:|---:|
+| 1 | 🐄 Yajnavalkya (आत्मन्) | c. 700 BC | Starting tile |
+| 2 | 🔢 Kapila (पुरुष) | legend | 2 |
+| 3 | 🐜 Mahavira (अहिंसा) | 6th c. BC | 4 |
+| 4 | 🧶 Ajita (भूत) | 5th c. BC | 8 |
+| 5 | 🪷 Buddha (दुःख) | 5th c. BC | 16 |
+| 6 | 🌾 Kanada (परमाणु) | c. 100 BC | 32 |
+| 7 | 🔍 Gautama (प्रमाण) | c. 100–200 | 64 |
+| 8 | 🐍 Nagarjuna (शून्य) | c. 150–250 | 128 |
+| 9 | 💭 Vasubandhu (चित्त) | 4th c. | 256 |
+| 10 | 🧭 Shankara (ब्रह्म) | 8th c. | 512 |
+| 11 | 🙏 Ramanuja (भक्ति) | 11th–12th c. | 1024 |
 
 ### Good to know
 
