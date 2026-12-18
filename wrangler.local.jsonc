@@ -1,0 +1,10 @@
+{
+  "name": "stardust-local",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "stardust-local",
+      "database_id": "stardust-local"
+    }
+  ]
+}
