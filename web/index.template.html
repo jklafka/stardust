@@ -136,6 +136,17 @@
         <button id="signout" type="button">Sign out</button>
         <button id="delete-account" type="button">Delete account</button>
       </div>
+      <details class="statistics">
+        <summary>Player statistics</summary>
+        <p id="totals"></p>
+        <div class="statistics-table">
+          <table>
+            <thead><tr><th>Board</th><th>Games</th><th>Moves</th><th>Wins</th><th>Top</th><th>Best</th></tr></thead>
+            <tbody id="statistics"></tbody>
+          </table>
+        </div>
+        <p>Games count from the first move. Top shows the highest tile rank. For Tetris, each locked piece counts as a move and Top shows the highest level. Earlier best scores carry over.</p>
+      </details>
       <form method="dialog"><button class="theme-close">Close</button></form>
     </dialog>
   </main>

@@ -844,6 +844,8 @@ function chooseMode(index) {
   if (index === game.stardust_mode() || game.stardust_can_switch_mode() !== 1) return;
   settle(); // Finish any slide first, so nothing animates across the switch.
   if (game.stardust_set_mode(index, loadBest(index)) !== 1) return;
+  lastLocks = 0;
+  levelWon = false;
   pendingEffects = null;
   syncTheme();
   saveGame();
@@ -877,7 +879,11 @@ function move(direction) {
   }
   const bestBefore = game.stardust_best();
   const dustBefore = game.stardust_dust();
+  const wonBefore = game.stardust_won();
   if (!game.stardust_try_move(direction)) return;
+  const rank = Math.max(...boardCells().map(([r, c]) => game.stardust_cell(r, c)));
+  cloud.recordMoves(modes[game.stardust_mode()].id, 1, game.stardust_moves() === 1,
+    !wonBefore && game.stardust_won() === 1, rank);
   saveGame();
   if (game.stardust_best() !== bestBefore) saveBest(game.stardust_best());
   if (game.stardust_dust() !== dustBefore) {
@@ -908,7 +914,12 @@ function move(direction) {
   }
 }
 
+let lastLocks = 0;
+let levelWon = false;
+
 function newGame() {
+  lastLocks = 0;
+  levelWon = false;
   pendingEffects = null;
   game.stardust_new_game();
   saveGame();
@@ -947,6 +958,14 @@ function renderPauseButton() {
 
 // Catches the page up with a Tetris game that moved on its own.
 function tetrisChanged() {
+  const locks = game.stardust_tetris_locks();
+  if (locks > lastLocks) {
+    const won = game.stardust_won() === 1;
+    cloud.recordMoves(TETRIS_ID, locks - lastLocks, lastLocks === 0,
+      won && !levelWon, game.stardust_tetris_level());
+    levelWon = won;
+  }
+  lastLocks = locks;
   if (game.stardust_best() > loadBest(game.stardust_mode())) saveBest(game.stardust_best());
   const level = game.stardust_tetris_level();
   if (level !== lastLevel) {
@@ -1118,6 +1137,30 @@ function openColors() {
 
 const accountDialog = byId("account-dialog");
 
+function showStatistics() {
+  const rows = byId("statistics");
+  rows.replaceChildren();
+  let games = 0;
+  let moves = 0;
+  let wins = 0;
+  modes.forEach((mode, index) => {
+    const stats = cloud.totals(mode.id);
+    games += stats.games;
+    moves += stats.moves;
+    wins += stats.wins;
+    const row = rows.insertRow();
+    const name = document.createElement("th");
+    name.scope = "row";
+    name.textContent = mode.name;
+    row.append(name);
+    for (const value of [stats.games, stats.moves, stats.wins, stats.highest || "–", loadBest(index)]) {
+      row.insertCell().textContent = value.toLocaleString();
+    }
+  });
+  const count = (n, label) => n.toLocaleString() + " " + label + (n === 1 ? "" : "s");
+  byId("totals").textContent = [count(games, "game"), count(moves, "move"), count(wins, "win")].join(" · ");
+}
+
 function setupAccount() {
   const status = byId("account-status");
   const signin = byId("signin");
@@ -1153,7 +1196,7 @@ function setupAccount() {
         account.enabled ? "Playing as a guest. " : "Sign-in is unavailable here. ") + local;
       if (account.signedIn) {
         user = account.user;
-        const keys = [GAME_KEY, THEME_KEY, COLORS_KEY, UNLOCKS_KEY, ...modes.map((_, i) => bestKey(i))];
+        const keys = [cloud.statsKey, GAME_KEY, THEME_KEY, COLORS_KEY, UNLOCKS_KEY, ...modes.map((_, i) => bestKey(i))];
         await cloud.choices(account.user, keys, status);
       } else if (action !== "session") {
         cloud.disconnect(action === "delete" ? user : null);
@@ -1167,6 +1210,7 @@ function setupAccount() {
 
   function open() {
     if (isTetris()) tetris.setPaused(true);
+    showStatistics();
     accountDialog.showModal();
   }
   byId("account-button").onclick = () => {

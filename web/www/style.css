@@ -1735,3 +1735,29 @@ kbd {
 #account-dialog button {
   margin: 4px;
 }
+
+.statistics {
+  margin-block: 1rem;
+  padding-block: 0.8rem;
+  border-block: 1px solid var(--empty);
+  font-size: 0.875rem;
+}
+
+.statistics summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.statistics-table {
+  overflow-x: auto;
+}
+
+.statistics table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.statistics th:first-child {
+  text-align: left;
+}

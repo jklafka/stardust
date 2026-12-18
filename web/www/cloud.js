@@ -159,6 +159,7 @@ export async function choices(user, names, status) {
       for (const name of names.filter(n => n.startsWith("stardust-best"))) {
         data[name] = String(Math.max(Number(device[name]) || 0, Number(remote.data?.[name]) || 0));
       }
+      data[statsKey] = JSON.stringify(mergeStats(device[statsKey], remote.data?.[statsKey]));
       const save = { user, data, revision: remote.revision };
       save.revision = await upload(save);
       localStorage.setItem(key(user), JSON.stringify(save));
@@ -177,4 +178,69 @@ export async function choices(user, names, status) {
 
 export function canLeave() {
   return (!volatile && !profile?.dirty) || confirm("Some changes have not synced. Sign out anyway?");
+}
+
+// Each installation has its own counters. Combining maxima per installation
+// includes offline moves without counting the shared history twice.
+export const statsKey = "stardust-stats";
+const fields = ["games", "moves", "wins", "highest"];
+
+export function mergeStats(...values) {
+  const combined = Object.create(null);
+  for (const value of values) {
+    let records;
+    try {
+      records = JSON.parse(value);
+    } catch {
+      continue;
+    }
+    for (const [id, record] of Object.entries(records || {})) {
+      if (!/^[0-9a-f]{32}:[a-z0-9-]+$/.test(id)) continue;
+      if (!fields.every(k => Number.isSafeInteger(record?.[k]) && record[k] >= 0)) continue;
+      const row = combined[id] ??= {};
+      for (const k of fields) row[k] = Math.max(row[k] || 0, record[k]);
+    }
+  }
+  return combined;
+}
+
+let device;
+let statistics;
+
+export function recordMoves(mode, moves, first, won, highest) {
+  try {
+    const idKey = "stardust-counter-" + (profile?.user || "guest");
+    device ??= localStorage.getItem(idKey);
+    if (!device) {
+      device = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+        byte => byte.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem(idKey, device);
+    }
+    statistics ??= mergeStats(getItem(statsKey));
+    const row = statistics[device + ":" + mode] ??= { games: 0, moves: 0, wins: 0, highest: 0 };
+    row.games += Number(first);
+    row.moves += moves;
+    row.wins += Number(won);
+    row.highest = Math.max(row.highest, highest);
+    setItem(statsKey, JSON.stringify(statistics));
+  } catch {
+    // A blocked or full store must never interrupt a move.
+  }
+}
+
+export function totals(mode) {
+  const result = { games: 0, moves: 0, wins: 0, highest: 0 };
+  try {
+    statistics ??= mergeStats(getItem(statsKey));
+    for (const [id, row] of Object.entries(statistics)) {
+      if (!id.endsWith(":" + mode)) continue;
+      result.games += row.games;
+      result.moves += row.moves;
+      result.wins += row.wins;
+      result.highest = Math.max(result.highest, row.highest);
+    }
+  } catch {
+    // No saved counters.
+  }
+  return result;
 }
