@@ -11,6 +11,7 @@ pub mod dynasties;
 pub mod empires;
 pub mod fantasy;
 pub mod fantasy_works;
+pub mod fossils;
 pub mod fusion;
 pub mod greek;
 pub mod indian;
