@@ -113,7 +113,7 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 
 ## Dependencies
 
-`libc` is the only dependency, used by the terminal version. Ask the maintainer before adding a crate or a JavaScript package.
+The terminal uses `libc`. Pages Functions use `oauth4webapi` for Google sign-in. Run `npm ci --ignore-scripts` and `node --test tests/backend.mjs` for backend changes. Ask the maintainer before adding a crate or a JavaScript package.
 
 ## Checking changes in a terminal
 
