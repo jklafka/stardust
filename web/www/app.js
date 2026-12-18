@@ -9,6 +9,7 @@ const THEME_KEY = "stardust-theme";
 const UNLOCKS_KEY = "stardust-unlocks";
 const UNLOCKS_VERSION = 1;
 const COLORS_KEY = "stardust-colors"; // Also read by the script in index.html's head.
+const SOUND_KEY = "stardust-sound"; // "off" when muted. Sound is on by default.
 // Page color schemes. style.css defines each one, and web/src/colors.rs checks
 // their contrast. Auto follows the device: Stardust Night or Catppuccin Latte.
 const COLOR_SCHEMES = [
@@ -45,6 +46,7 @@ const themeTree = byId("theme-tree");
 const colorsButton = byId("colors-button");
 const boardButton = byId("board-button");
 const colorsDialog = byId("colors-dialog");
+const unlockDialog = byId("unlock-dialog");
 const lightDevice = matchMedia("(prefers-color-scheme: light)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -58,6 +60,8 @@ let settleTimer = null;
 let pendingEffects = null;
 let overlayKind = null;
 let currentColors = "auto";
+let soundOn = true;
+let audio = null; // The AudioContext, made on the first sound.
 let swipeEnded = false; // The last touch was a swipe, so the click that follows it isn't a tap.
 let highestTier = 0; // The highest rank on the board, 0 before the game starts.
 let chosenTier = null; // A tier index the player picked to read about, or null to follow the highest.
@@ -361,11 +365,13 @@ function ladder(theme = currentTheme) {
 // Themes with 11 tiers fit only boards with 11, such as 4×4.
 const themeFits = (theme, mode = game.stardust_mode()) => game.stardust_theme_fits(theme, mode) === 1;
 
+// The names of the boards a theme can be played on.
+const fittingBoards = (theme) => modes.filter((_, mode) => themeFits(theme, mode)).map((mode) => mode.name);
+
 // Where a theme can be played, such as "4×4 only", or "" if it fits this board.
 function fitNote(theme) {
   if (themeFits(theme)) return "";
-  const names = modes.filter((_, mode) => themeFits(theme, mode)).map((mode) => mode.name);
-  return `${names.join(", ")} only`;
+  return `${fittingBoards(theme).join(", ")} only`;
 }
 
 // Follows the game's theme, which falls back to the default when the board
@@ -581,8 +587,9 @@ function renderBoardControl() {
 }
 
 // Shows which theme is current, the stardust to spend, and whether the theme
-// can be changed now. The button always opens the theme tree, because themes
-// can be unlocked at any time, and the note says when they can be chosen.
+// can be changed now. The button always opens the theme tree, so players can
+// look at it mid-game, and the note says when themes can be chosen and
+// unlocked.
 function renderThemeControl() {
   const allowed = game.stardust_can_switch_theme() === 1;
   const theme = themes[currentTheme];
@@ -656,12 +663,16 @@ function buildThemeTree() {
 
 const nodeButtons = () => [...themeTree.querySelectorAll(".tree-node")];
 
-// A node's state: unlocked, affordable (can be unlocked now) or locked.
+// A node's state: unlocked, affordable (can be unlocked now), waiting
+// (affordable, but the game allows unlocking only when it ends) or locked.
 function nodeState(index) {
   if (game.stardust_node_unlocked(index)) return "unlocked";
   const affordable = game.stardust_node_available(index) && game.stardust_dust() >= tree[index].cost;
-  return affordable ? "affordable" : "locked";
+  if (!affordable) return "locked";
+  return game.stardust_can_unlock() === 1 ? "affordable" : "waiting";
 }
+
+const WAITING_NOTE = "Unlock it when this game ends.";
 
 // Why a locked node can't be unlocked yet, or null if it can.
 function lockedReason(index) {
@@ -687,6 +698,7 @@ function describeNode(index) {
       : `${about} Unlocked. Themes can be changed before the first move or when the game ends.`;
   }
   if (state === "affordable") return `${about} Press to unlock it for ${node.cost} stardust.`;
+  if (state === "waiting") return `${about} Costs ${node.cost} stardust, which you have. ${WAITING_NOTE}`;
   return `${about} Locked: costs ${node.cost} stardust. ${lockedReason(index)}`;
 }
 
@@ -711,8 +723,9 @@ function renderTree() {
     button.querySelector(".tree-node-fit").textContent = fit;
     if (current) button.setAttribute("aria-current", "true");
     else button.removeAttribute("aria-current");
+    const mark = { locked: "🔒", affordable: "✨", waiting: "⏳" }[state];
     button.querySelector(".tree-node-status").textContent =
-      state === "unlocked" ? (current ? "✓ In use" : "✓ Unlocked") : `${state === "locked" ? "🔒" : "✨"} ${node.cost}`;
+      state === "unlocked" ? (current ? "✓ In use" : "✓ Unlocked") : `${mark} ${node.cost}`;
     button.setAttribute("aria-label", describeNode(index));
   });
   drawTreeLines();
@@ -788,12 +801,14 @@ function pressNode(index) {
       say(`${name} is unlocked. Themes can be changed before the first move or when the game ends.`);
     }
   } else if (state === "affordable" && game.stardust_unlock(index) === 1) {
+    playChime(); // First, while the press still counts as a user gesture.
     saveUnlocks();
     renderTree();
     renderThemeControl();
-    const usable = game.stardust_can_switch_theme() === 1 && themeFits(node.theme);
-    const next = usable ? " Press it again to use it." : "";
-    say(`Unlocked ${name} for ${node.cost} stardust.${next}`);
+    say(`Unlocked ${name} for ${node.cost} stardust.`);
+    celebrateUnlock(index);
+  } else if (state === "waiting") {
+    say(`${name} costs ${node.cost} stardust, which you have. ${WAITING_NOTE} Themes unlock before the first move, after a win, or when the game is over.`);
   } else {
     say(`${name} is locked. ${lockedReason(index)}`);
   }
@@ -821,6 +836,144 @@ function onTreeKeyDown(event) {
     }
   });
   if (best !== null) nodeButtons()[best].focus();
+}
+
+// Celebrates a node just unlocked: a dialog over the tree with the theme's
+// picture, its branch and tiers, and an offer to switch to it. Motion stays
+// calm: the dialog, a halo and a few sparkles only fade and drift.
+function celebrateUnlock(index) {
+  const node = tree[index];
+  const theme = themes[node.theme];
+  const tiers = ladder(node.theme);
+  const fits = themeFits(node.theme);
+  const picture = byId("unlock-picture");
+  picture.dataset.theme = theme.id;
+  picture.replaceChildren(themePicture(theme));
+  byId("unlock-name").textContent = theme.name;
+  byId("unlock-branch").textContent = `${node.branch} branch`;
+  byId("unlock-tiers").textContent = `${tiers[0].fullName} to ${tiers[tiers.length - 1].fullName}`;
+  const fitText = byId("unlock-fit");
+  fitText.textContent = fits ? "" : `It doesn't fit this board. Play it on ${fittingBoards(node.theme).join(" or ")}.`;
+  fitText.hidden = fits;
+  const yes = byId("unlock-yes");
+  yes.textContent = `Switch to ${theme.name}`;
+  yes.hidden = !fits;
+  byId("unlock-no").textContent = fits ? "Not now" : "OK";
+  unlockDialog.dataset.node = index;
+  scatterSparkles();
+  unlockDialog.showModal();
+  (fits ? yes : byId("unlock-no")).focus();
+}
+
+// A handful of sparkles that drift slowly up and fade, once. None when the
+// player prefers less motion.
+function scatterSparkles() {
+  const field = byId("unlock-sparkles");
+  if (reducedMotion.matches) {
+    field.replaceChildren();
+    return;
+  }
+  const count = 12;
+  field.replaceChildren(
+    ...Array.from({ length: count }, (_, i) => {
+      const sparkle = createPart("unlock-sparkle", i % 3 === 0 ? "✦" : "·");
+      // Spread across the width, a little random, rising from the lower half.
+      sparkle.style.left = `${((i + 0.2 + Math.random() * 0.6) / count) * 100}%`;
+      sparkle.style.top = `${45 + Math.random() * 45}%`;
+      sparkle.style.animationDelay = `${Math.round(Math.random() * 900)}ms`;
+      sparkle.style.animationDuration = `${2200 + Math.round(Math.random() * 1200)}ms`;
+      return sparkle;
+    }),
+  );
+}
+
+// Closes the celebration. Yes switches to the theme and closes the tree too,
+// and No returns to the tree. Escape and the backdrop mean No.
+function finishUnlock(switchTo) {
+  const index = Number(unlockDialog.dataset.node);
+  unlockDialog.close();
+  if (switchTo && themeFits(tree[index].theme)) {
+    chooseTheme(tree[index].theme);
+    themeDialog.close();
+  }
+}
+
+function loadSound() {
+  try {
+    return localStorage.getItem(SOUND_KEY) !== "off";
+  } catch {
+    return true; // Blocked storage just means the default: sound on.
+  }
+}
+
+function saveSound() {
+  try {
+    if (soundOn) localStorage.removeItem(SOUND_KEY);
+    else localStorage.setItem(SOUND_KEY, "off");
+  } catch {
+    // A forgotten choice should never interrupt the game.
+  }
+}
+
+// Sound switches sit in the Colors dialog and on the unlock celebration.
+function renderSoundButtons() {
+  for (const button of document.querySelectorAll(".sound-button")) {
+    button.setAttribute("aria-pressed", String(soundOn));
+    button.title = soundOn ? "Sound on" : "Sound off";
+    button.classList.toggle("muted", !soundOn);
+    const state = button.querySelector(".sound-state");
+    if (state) state.textContent = soundOn ? "On" : "Off";
+  }
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  saveSound();
+  renderSoundButtons();
+  if (!soundOn) audio?.suspend().catch(() => {});
+}
+
+// Plays notes synthesized with the Web Audio API, unless sound is off. Each
+// note is { freq, at, length, gain, type }: Hz, seconds from now, seconds to
+// fade out, peak gain and oscillator type. Notes rise softly and decay
+// slowly. Call it from a click or key press the first time, because browsers
+// only start audio from a user gesture. Any failure is silent.
+function playNotes(notes) {
+  if (!soundOn) return;
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    audio ??= new AudioContext();
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+    const start = audio.currentTime + 0.03;
+    for (const { freq, at, length, gain, type = "sine" } of notes) {
+      const begin = start + at;
+      const oscillator = audio.createOscillator();
+      oscillator.type = type;
+      oscillator.frequency.value = freq;
+      const envelope = audio.createGain();
+      envelope.gain.setValueAtTime(0.0001, begin);
+      envelope.gain.exponentialRampToValueAtTime(gain, begin + 0.04);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, begin + length);
+      oscillator.connect(envelope).connect(audio.destination);
+      oscillator.start(begin);
+      oscillator.stop(begin + length + 0.05);
+    }
+  } catch {
+    // Sound is a nicety. It should never interrupt the game.
+  }
+}
+
+// A soft bell-like arpeggio up a major chord, C E G C, each note with a quiet
+// octave above it. Together they peak around 0.15.
+function playChime() {
+  const chord = [523.25, 659.25, 783.99, 1046.5];
+  playNotes(
+    chord.flatMap((freq, i) => [
+      { freq, at: i * 0.12, length: 2.2 + i * 0.3, gain: 0.05 },
+      { freq: freq * 2, at: i * 0.12, length: 1.2, gain: 0.012 },
+    ]),
+  );
 }
 
 // Changes the theme if the game allows it. Redraws everything at once.
@@ -959,7 +1112,7 @@ function tetrisChanged() {
 
 function onKeyDown(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  if (themeDialog.open || colorsDialog.open) return; // Dialogs have their own keys, and the game waits behind them.
+  if (dialogOpen()) return; // Dialogs have their own keys, and the game waits behind them.
   if (isTetris()) {
     if (event.key === "p" || event.key === "P" || event.key === "Escape") {
       togglePause();
@@ -997,7 +1150,7 @@ function watchSwipes() {
   let start = null;
   app.addEventListener("pointerdown", (event) => {
     swipeEnded = false;
-    if (overlayKind || themeDialog.open || colorsDialog.open || isTetris()) return;
+    if (overlayKind || dialogOpen() || isTetris()) return;
     const onTier = event.target.closest(".tier");
     if (event.pointerType === "mouse") {
       if (event.button !== 0 || !board.contains(event.target)) return;
@@ -1027,6 +1180,8 @@ function watchSwipes() {
     start = null;
   });
 }
+
+const dialogOpen = () => themeDialog.open || colorsDialog.open || unlockDialog.open;
 
 // A click on the backdrop lands on the dialog itself, outside its content box.
 function closeOnBackdrop(dialog) {
@@ -1126,7 +1281,20 @@ function buildPage() {
   // Hand the keyboard back to the button that opened the tree.
   themeDialog.addEventListener("close", () => themeButton.focus());
 
+  byId("unlock-yes").addEventListener("click", () => finishUnlock(true));
+  byId("unlock-no").addEventListener("click", () => finishUnlock(false));
+  // Escape and the backdrop mean "Not now", which returns to the tree.
+  closeOnBackdrop(unlockDialog);
+  unlockDialog.addEventListener("close", () => {
+    byId("unlock-sparkles").replaceChildren();
+    if (themeDialog.open) nodeButtons()[Number(unlockDialog.dataset.node)]?.focus();
+  });
+
   boardButton.addEventListener("click", () => chooseMode(nextMode()));
+
+  soundOn = loadSound();
+  renderSoundButtons();
+  for (const button of document.querySelectorAll(".sound-button")) button.addEventListener("click", toggleSound);
 
   buildColorsList();
   colorsButton.addEventListener("click", openColors);
@@ -1188,7 +1356,7 @@ async function start() {
     canvas: byId("well"),
     themes: () => themes,
     onChange: tetrisChanged,
-    isBlocked: () => Boolean(overlayKind) || themeDialog.open || colorsDialog.open,
+    isBlocked: () => Boolean(overlayKind) || dialogOpen(),
     onSwipe: () => {
       swipeEnded = true;
     },

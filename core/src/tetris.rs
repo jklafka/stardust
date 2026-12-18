@@ -7,6 +7,7 @@
 //! Time is passed in through `Tetris::tick`, so the rules never read a clock
 //! and tests can play a game exactly.
 
+use crate::tree::Unlocks;
 use crate::{MAX_RANK, Rng, THEMES, Theme};
 use std::collections::VecDeque;
 
@@ -319,6 +320,18 @@ impl Tetris {
     /// Boards may change when themes may. Changing one starts a new game.
     pub fn can_switch_mode(&self) -> bool {
         self.can_switch_theme()
+    }
+
+    /// Themes in the theme tree may be unlocked when themes may be switched,
+    /// as in the merge game.
+    pub fn can_unlock(&self) -> bool {
+        self.can_switch_theme()
+    }
+
+    /// Unlocks a node of the theme tree, spending its cost, if the game allows
+    /// unlocking now and the node can be unlocked. Returns whether it was.
+    pub fn unlock(&self, unlocks: &mut Unlocks, node: usize) -> bool {
+        self.can_unlock() && unlocks.unlock(node)
     }
 
     pub fn level(&self) -> u32 {
@@ -788,6 +801,40 @@ mod tests {
         game.act(Action::Left);
         assert!(game.started());
         assert!(!game.can_switch_theme());
+    }
+
+    #[test]
+    fn themes_unlock_only_when_they_can_be_switched() {
+        let fusion = crate::tree::node_index("fusion").unwrap();
+        let rich = || {
+            let mut unlocks = Unlocks::new();
+            unlocks.earn(1000);
+            unlocks
+        };
+        let mut game = Tetris::new(1, 0);
+        assert!(game.can_unlock()); // before the game starts
+        assert!(game.unlock(&mut rich(), fusion));
+        game.start();
+        assert!(!game.can_unlock()); // mid-game
+        let mut unlocks = rich();
+        assert!(!game.unlock(&mut unlocks, fusion));
+        assert_eq!(unlocks.dust(), 1000);
+        assert!(game.set_paused(true));
+        assert!(!game.can_unlock(), "pausing doesn't end the game");
+
+        let mut over = game_with(Piece::O, &[]);
+        over.well[1] = [1, 1, 1, 1, 1, 1, 1, 1, 1, 0];
+        over.spawn(Piece::T);
+        assert!(over.over());
+        assert!(over.unlock(&mut rich(), fusion));
+
+        let mut won = game_with(Piece::I, &["###....###"]);
+        won.lines = (WIN_LEVEL - 1) * LINES_PER_LEVEL - 1;
+        won.act(Action::HardDrop);
+        assert!(won.showing_win());
+        assert!(won.unlock(&mut rich(), fusion));
+        won.continue_playing();
+        assert!(!won.unlock(&mut rich(), fusion));
     }
 
     #[test]

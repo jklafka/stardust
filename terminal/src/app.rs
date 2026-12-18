@@ -218,6 +218,9 @@ pub struct App {
     pub unlocks: Unlocks,
     /// The node chosen in the theme tree overlay, or None while it's closed.
     tree: Option<usize>,
+    /// The node just unlocked in the tree, so its hint can celebrate it until
+    /// the cursor moves on.
+    just_unlocked: Option<usize>,
     pub tetris: Tetris,
     /// Tetris is the current mode, rather than the merge game.
     pub playing_tetris: bool,
@@ -240,6 +243,7 @@ impl App {
             game,
             unlocks,
             tree: None,
+            just_unlocked: None,
             tetris,
             playing_tetris,
             last_tick: Instant::now(),
@@ -330,6 +334,24 @@ impl App {
             self.tetris.can_switch_theme()
         } else {
             self.game.can_switch_theme()
+        }
+    }
+
+    /// Whether the current game allows unlocking themes now. See `Game::unlock`.
+    fn can_unlock(&self) -> bool {
+        if self.playing_tetris {
+            self.tetris.can_unlock()
+        } else {
+            self.game.can_unlock()
+        }
+    }
+
+    /// Unlocks a node if the current game allows it now. Returns whether it was.
+    fn unlock(&mut self, node: usize) -> bool {
+        if self.playing_tetris {
+            self.tetris.unlock(&mut self.unlocks, node)
+        } else {
+            self.game.unlock(&mut self.unlocks, node)
         }
     }
 
@@ -714,10 +736,14 @@ impl App {
         for (node, &(column, _)) in places.iter().enumerate().skip(first).take(visible) {
             let unlocked = self.unlocks.is_unlocked(node);
             let pointer = if node == cursor { ">" } else { " " };
+            // + can be unlocked now, and ~ once this game ends.
+            let affordable = self.unlocks.can_unlock(node);
             let mark = if unlocked {
                 "✓"
-            } else if self.unlocks.can_unlock(node) {
+            } else if affordable && self.can_unlock() {
                 "+"
+            } else if affordable {
+                "~"
             } else {
                 " "
             };
@@ -736,7 +762,7 @@ impl App {
             );
             let tone = if node == cursor {
                 Tone::Strong
-            } else if unlocked {
+            } else if unlocked || (affordable && self.can_unlock()) {
                 Tone::Normal
             } else {
                 Tone::Muted
@@ -755,9 +781,17 @@ impl App {
         let cost = TREE[node].cost;
         let dust = self.unlocks.dust();
         if self.unlocks.is_unlocked(node) {
+            let fits = tree::theme_of(node).is_some_and(|t| self.theme_fits(t));
+            if self.just_unlocked == Some(node) {
+                return if fits {
+                    format!("Unlocked {name}! Enter: use it")
+                } else {
+                    format!("Unlocked {name}! Not for this board")
+                };
+            }
             if tree::node_for_theme(self.theme_index()) == Some(node) {
                 format!("{name} is in use")
-            } else if !tree::theme_of(node).is_some_and(|t| self.theme_fits(t)) {
+            } else if !fits {
                 format!("{name} doesn't fit this board")
             } else if self.can_switch() {
                 format!("Enter: use {name}")
@@ -768,6 +802,8 @@ impl App {
             tree::requirements(node).find(|&p| !self.unlocks.is_unlocked(p))
         {
             format!("Unlock {} first", theme_name(missing))
+        } else if dust >= cost && !self.can_unlock() {
+            "Unlock it when this game ends".into()
         } else if dust >= cost {
             format!("Enter: unlock {name} for {cost} {POINTS_GLYPH}")
         } else {
@@ -775,15 +811,17 @@ impl App {
         }
     }
 
-    /// Unlocks the node, or chooses its theme if it's unlocked and themes can
-    /// change now.
+    /// Unlocks the node if the game allows it now, or chooses its theme if
+    /// it's unlocked and themes can change now.
     fn act_on_node(&mut self, node: usize) {
         if !self.unlocks.is_unlocked(node) {
-            if self.unlocks.unlock(node) {
+            if self.unlock(node) {
+                self.just_unlocked = Some(node);
                 unlocks::save(&self.unlocks);
             }
             return;
         }
+        self.just_unlocked = None;
         let Some(theme) = tree::theme_of(node) else {
             return;
         };
@@ -795,6 +833,10 @@ impl App {
     /// Handles input while the theme tree is open. Returns false when the
     /// game should exit.
     fn handle_tree(&mut self, cursor: usize, event: Event) -> bool {
+        // The message about a node just unlocked lasts until anything else.
+        if event != Event::Select {
+            self.just_unlocked = None;
+        }
         match event {
             Event::Quit => return false,
             Event::Tree => self.tree = None,
@@ -1099,6 +1141,13 @@ mod tests {
         };
         assert_eq!(app.unlocks.dust(), 0);
         assert_eq!(app.tree_hint(fusion), "Enter: use Fusion");
+        app.just_unlocked = Some(fusion);
+        assert_eq!(app.tree_hint(fusion), "Unlocked Fusion! Enter: use it");
+        // Moving on ends the message.
+        app.handle(Event::Move(Direction::Up));
+        app.handle(Event::Move(Direction::Down));
+        assert_eq!(app.just_unlocked, None);
+        assert_eq!(app.tree_hint(fusion), "Enter: use Fusion");
         // Left and right don't move tiles behind the overlay.
         let board = app.game.board;
         app.handle(Event::Move(Direction::Left));
@@ -1110,6 +1159,54 @@ mod tests {
         assert_eq!(app.game.theme, fusion_theme);
         assert!(app.game.cycle_theme(&app.unlocks));
         assert_eq!(app.game.theme, 0);
+    }
+
+    #[test]
+    fn the_tree_unlocks_only_when_themes_can_switch() {
+        let mut rich = Unlocks::new();
+        rich.earn(u32::MAX / 2);
+        let mut app = app(rich);
+        let botany = tree::node_index("botany").unwrap();
+        assert!(app.tree_hint(botany).starts_with("Enter: unlock Botany"));
+        app.game.board = stardust_core::Board::from_rows([[1, 1, 0, 0], [0; 4], [0; 4], [0; 4]]);
+        app.handle(Event::Move(Direction::Left));
+        assert!(!app.can_unlock());
+        assert_eq!(app.tree_hint(botany), "Unlock it when this game ends");
+        // Enter does nothing, so nothing is spent or saved.
+        let dust = app.unlocks.dust();
+        app.act_on_node(botany);
+        assert!(!app.unlocks.is_unlocked(botany));
+        assert_eq!(app.unlocks.dust(), dust);
+        app.tree = Some(botany);
+        let line = app
+            .tree_lines(40)
+            .into_iter()
+            .find(|(t, _)| t.contains("Botany"));
+        assert!(line.unwrap().0.starts_with("> ~ "));
+    }
+
+    #[test]
+    fn every_tree_hint_fits_every_board() {
+        let narrowest = LAYOUTS
+            .iter()
+            .flatten()
+            .map(|layout| layout.board_w())
+            .min()
+            .unwrap();
+        let mut app = app(Unlocks::new());
+        for node in 0..TREE.len() {
+            let mut hints = vec![app.tree_hint(node)];
+            app.just_unlocked = Some(node);
+            app.unlocks.restore(node);
+            hints.push(app.tree_hint(node));
+            app.game.set_mode(&MODES[1], 0);
+            hints.push(app.tree_hint(node));
+            app.game.set_mode(&MODES[0], 0);
+            app.just_unlocked = None;
+            for hint in hints {
+                assert!(text_width(&hint) + 6 <= narrowest - 2, "{hint}");
+            }
+        }
     }
 
     #[test]
