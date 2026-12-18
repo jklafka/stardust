@@ -18,7 +18,9 @@
     // Applies the saved page colors before anything is drawn, so the page
     // never flashes the default ones first. app.js checks and manages them.
     try {
-      const colors = localStorage.getItem("stardust-colors");
+      const user = localStorage.getItem("stardust-active");
+      const colors = user ? JSON.parse(localStorage.getItem("stardust-player-" + user)).data["stardust-colors"]
+        : localStorage.getItem("stardust-colors");
       if (colors && colors !== "auto") document.documentElement.dataset.colors = colors;
     } catch {
       // Blocked storage just means the default colors.
@@ -125,6 +127,11 @@
       <form id="signin" action="/api/auth/login" method="post" hidden>
         <button>Sign in with Google</button>
       </form>
+      <div id="save-choices" hidden>
+        <button id="use-device" type="button"></button>
+        <button id="use-cloud" type="button"></button>
+      </div>
+      <button id="guest" type="button" hidden>Return to guest game</button>
       <div id="signed-in" hidden>
         <button id="signout" type="button">Sign out</button>
         <button id="delete-account" type="button">Delete account</button>

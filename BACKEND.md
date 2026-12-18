@@ -68,3 +68,18 @@ building Functions. The static game still builds with just Rust.
 Only the Google subject is retained. Random session tokens expire in 30 days.
 D1 stores their SHA-256 hashes. Login, logout and deletion use same-origin POST.
 Deleting an account cascades through all linked records. Device saves remain local.
+
+## Cloud saves
+
+After sign-in, players can import their guest game or choose a cloud save.
+Guests retain the original localStorage keys. A linked device keeps its own
+account snapshot and pending changes locally. Sign-out returns to guest play.
+The cloud snapshot contains only game storage keys, including best scores,
+unlocks and preferences. A single revision keeps these values together.
+Tetris saves its board selection and best score, as it does for guests.
+
+GET /api/save reads the current account snapshot. PUT requires the same
+origin, account and current revision. A conflict returns 409 and pauses
+uploads until the player chooses a save. Changes upload after 30 seconds,
+when opening Account or when leaving the page. Background uploads are
+best effort. A failed upload stays queued for retry on the device.

@@ -1,3 +1,4 @@
+import { read, digest, currentUser } from "../../_session.js";
 import { begin, finish } from "../../_google.js";
 
 const lifetime = 30 * 86400;
@@ -9,20 +10,10 @@ function cookie(name, value, seconds) {
   return `${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${seconds}`;
 }
 
-function read(request, name) {
-  const cookies = (request.headers.get("Cookie") || "").split(/;\s*/);
-  return cookies.find(c => c.startsWith(name + "="))?.slice(name.length + 1);
-}
-
 function redirect(location, ...cookies) {
   const result = new Headers({ ...headers, Location: location });
   for (const value of cookies) result.append("Set-Cookie", value);
   return new Response(null, { status: 303, headers: result });
-}
-
-async function digest(value) {
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return btoa(String.fromCharCode(...new Uint8Array(hash)));
 }
 
 async function createSession(db, subject, previous) {
@@ -49,8 +40,8 @@ export async function onRequest({ env, request, params: { action } }) {
   const enabled = Boolean(env.DB && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET &&
     ["https://stardust.jklafka.cloud", "http://localhost:8788"].includes(url.origin));
   const fail = status => new Response(null, { status, headers });
-  const result = (signedIn, clear = false) => {
-    const response = Response.json({ enabled, signedIn }, { headers });
+  const result = (signedIn, clear = false, user = null) => {
+    const response = Response.json({ enabled, signedIn, user }, { headers });
     if (clear) response.headers.append("Set-Cookie", cookie(session, "", 0));
     return response;
   };
@@ -74,10 +65,8 @@ export async function onRequest({ env, request, params: { action } }) {
     }
     if (!token) return action === "delete" ? fail(401) : result(false);
     if (action === "session") {
-      const row = await env.DB.prepare(
-        "SELECT 1 FROM sessions WHERE token_hash=? AND expires_at > unixepoch()"
-      ).bind(hash).first();
-      return result(Boolean(row), !row);
+      const user = await currentUser(request, env.DB);
+      return result(Boolean(user), !user, user);
     }
     if (action === "logout") {
       await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(hash).run();
