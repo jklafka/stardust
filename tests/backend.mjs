@@ -151,3 +151,39 @@ test("Google login, repeat sign-in, revocation, expiry and account deletion", as
   assert.equal(await session(third), false);
   assert.equal(db.prepare("SELECT count(*) n FROM users").get().n, 0);
 });
+
+import { onRequest as save } from "../functions/api/save.js";
+import { digest } from "../functions/_session.js";
+
+test("cloud saves require the current user and revision", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  migrate(db);
+  const env = { DB: binding(db) };
+  db.exec("INSERT INTO users(id) VALUES ('one'),('two')");
+  for (const user of ["one", "two"]) {
+    db.prepare("INSERT INTO sessions VALUES (?,?,unixepoch()+60)").run(await digest(user), user);
+  }
+  const origin = "https://stardust.jklafka.cloud";
+  const call = (user, value, source = origin) => {
+    const body = JSON.stringify(value);
+    const headers = { Cookie: "__Host-stardust=" + user, Origin: source };
+    if (body) headers["Content-Length"] = String(Buffer.byteLength(body));
+    return save({ env, request: new Request(origin + "/api/save", {
+      method: body ? "PUT" : "GET", headers, body,
+    }) });
+  };
+  const data = { "stardust-game": '{"v":3,"mode":"tetris"}', "stardust-best": "64" };
+  const first = { user: "one", revision: 0, data };
+  assert.equal((await call("unknown")).status, 401);
+  assert.equal((await call("one", first, "https://example.org")).status, 403);
+  assert.equal((await call("two", first)).status, 400);
+  assert.equal((await call("one", { ...first, data: {} })).status, 400);
+  assert.equal((await call("one", first)).status, 200);
+  assert.equal((await call("one", first)).status, 409);
+  assert.equal((await (await call("two")).json()).data, null);
+  const next = await (await call("one")).json();
+  assert.deepEqual(next, { ...first, revision: 1 });
+  assert.equal((await call("one", next)).status, 200);
+  assert.equal((await call("one", next)).status, 409);
+});
