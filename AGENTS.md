@@ -20,6 +20,7 @@ python3 -m http.server -d web/www 8000    # Serve it at http://localhost:8000
 | File | Responsibility |
 |---|---|
 | `core/src/lib.rs` | Rules, tiers, themes, scoring, spawning. No terminal or web code. |
+| `core/src/facts/` | Each theme's tier facts, one file per theme. |
 | `core/src/tetris.rs` | Tetris's rules, driven by `tick(ms)` so they never read a clock. |
 | `core/src/tree.rs` | The theme tree (`TREE`): costs, requirements, unlocking, earning stardust, and the unlocks' text format. |
 | `terminal/src/input.rs` | Turns raw bytes into events and drags into swipes. |
@@ -60,7 +61,7 @@ Keep game rules in `core` so both versions share them and they can be tested wit
 **Themes**
 - Themes change only names, glyphs, colors, facts and the win message, never the rules.
 - A theme has 12 tiers, or 11. On boards with an 11-tier mode, a 12-tier theme skips its `extra_tier`, so the 4x4 board keeps the tiers it had before. The extra tier is never the top one, so the win message suits every board. An 11-tier theme has no extra tier (`None`) and fits only 11-tier boards (`Theme::fits`): it can't be chosen on other boards, and changing to one, or loading a saved theme with a board it doesn't fit, falls back to the first theme, which must fit every board. Tetris climbs all 12 tiers, so it takes only 12-tier themes (`tetris::theme_fits`). Tile colors on the web (`--tile-N` in `style.css`) follow the theme's tier, not the rank.
-- Each theme has one short, true fact per tier (`Theme::facts`, at most `MAX_FACT_CHARS`), which the web version shows under the tier list. Don't repeat the tier's name in its fact, because the page shows the name in front of it. Check facts against a reliable source.
+- Each theme has one fact per tier (`Theme::facts`), which the web version shows under the tier list. A fact is a full paragraph in a literary tone, at most `MAX_FACT_CHARS`, and still true: check every claim against a reliable source. Facts live in `core/src/facts/<theme id>.rs`, with `-` in the id written as `_`, one entry per tier in tier order. Don't open a fact with the tier's name, because the page shows the name in front of it.
 - Switching is allowed only before the first move, while the win message shows, or when the game is over (`Game::can_switch_theme`). Boards follow the same rule (`Game::can_switch_mode`), and changing board starts a new game.
 - Every glyph must meet the `char_width` rule.
 - A tier's `name` (at most `MAX_NAME_LEN` bytes) fits the terminal's tiles. A name too long for them is shortened with a full stop where the word divides, using `abbreviated_tier`, and `full_name` keeps the whole name (at most `MAX_FULL_NAME_CHARS`). The web page and the terminal's wide panel show the full name, and web tiles fall back to the short name when the full one is wider than the tile. Other tiers use `tier`, which sets both to the same name.
