@@ -187,3 +187,17 @@ test("cloud saves require the current user and revision", async t => {
   assert.equal((await call("one", next)).status, 200);
   assert.equal((await call("one", next)).status, 409);
 });
+
+import { mergeStats } from "../web/www/cloud.js";
+
+test("account statistics merge repeated and divergent device histories once", () => {
+  const a = "a".repeat(32) + ":4x4";
+  const b = "b".repeat(32) + ":4x4";
+  const row = { games: 2, wins: 1, moves: 400, highest: 11 };
+  const older = JSON.stringify({ [a]: row });
+  const newer = JSON.stringify({ [a]: { ...row, moves: 500 }, [b]: row });
+  const merged = mergeStats(older, newer, older, "bad", '{"invalid":null}');
+  assert.deepEqual(Object.keys(merged), [a, b]);
+  assert.deepEqual(merged[a], { ...row, moves: 500 });
+  assert.deepEqual(merged[b], row);
+});
