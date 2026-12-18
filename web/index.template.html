@@ -86,8 +86,10 @@
       <aside class="tiers">
         <h2>Lowest to highest</h2>
         <ol id="tier-list"></ol>
-        <p id="tier-fact" class="tier-fact" aria-live="polite" hidden></p>
       </aside>
+
+      <!-- Last, so a fact of any length never moves what's above it. -->
+      <p id="tier-fact" class="tier-fact" aria-live="polite" hidden></p>
     </div>
 
     <!-- The theme tree. app.js places a button for each theme and draws the
