@@ -550,6 +550,8 @@ The tiles follow landmark works of science fiction in the order they were first 
 
 ## Development
 
+See [Backend development](BACKEND.md) for the optional Pages Functions server, D1 migrations and tests.
+
 ```sh
 cargo fmt                                  # Format
 cargo test                                 # Run the unit tests

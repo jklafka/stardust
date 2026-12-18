@@ -1,0 +1,54 @@
+# Web backend
+
+The game still runs from static files alone. Only requests under `/api/*`
+can invoke Pages Functions. The page makes no API calls yet.
+
+## Local development
+
+Run these commands from the repository root with Node 24 or newer.
+The tests use SQLite in memory and need no Cloudflare account.
+
+```sh
+node --test tests/backend.mjs
+./web/build.sh
+npx wrangler@4.164.0 d1 migrations apply DB --local --config wrangler.local.jsonc
+npx wrangler@4.164.0 pages dev web/www --d1 DB=stardust-local --port 8788 --compatibility-date 2026-01-01
+```
+
+Confirm the migration when prompted. Both commands use the same local
+database under `.wrangler/state`. The config file is only for local migrations.
+Reapply migrations after pulling new SQL files.
+
+Visit http://localhost:8788/ to play. In another shell run
+`curl -i http://localhost:8788/api/health`. Expect HTTP 200 and
+`{"ok":true}`. An absent DB binding, missing users table or failed query
+returns HTTP 503 and `{"ok":false}`. This checks database readiness only.
+No login credentials are needed.
+
+## Cloudflare Pages
+
+The existing Pages project keeps its dashboard build settings. Deploying
+the code alone leaves the health endpoint unavailable until D1 is set up.
+The game continues to work independently.
+
+1. Create separate D1 databases named `stardust-db-preview` and `stardust-db`.
+2. In the Stardust Pages project, bind `DB` to the preview database for
+   Preview and the production database for Production. Never expose
+   production data to preview branches.
+3. For each environment, copy `wrangler.local.jsonc` to
+   `.wrangler/preview.jsonc` or `.wrangler/production.jsonc` respectively.
+   Replace the database name and ID with the corresponding D1 values.
+   Set `migrations_dir` inside the database entry to `../migrations`
+   relative to that config. Keep these files local.
+4. Review pending migrations and verify the target before applying.
+   Start with preview and redeploy the preview after binding changes.
+
+```sh
+npx wrangler@4.164.0 d1 migrations list DB --remote --config .wrangler/preview.jsonc
+npx wrangler@4.164.0 d1 migrations apply DB --remote --config .wrangler/preview.jsonc
+```
+
+Verify `/api/health` on the preview URL. Repeat with the production config
+when ready to release, then check the production endpoint after deployment.
+CI and Pages builds do not apply remote migrations. Add new numbered SQL
+files for schema changes and keep previously applied files intact.
