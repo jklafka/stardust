@@ -1554,6 +1554,18 @@ impl Game {
         self.can_switch_theme()
     }
 
+    /// Themes in the theme tree may be unlocked when themes may be switched,
+    /// so stardust is spent between games, when a new theme can be played.
+    pub fn can_unlock(&self) -> bool {
+        self.can_switch_theme()
+    }
+
+    /// Unlocks a node of the theme tree, spending its cost, if the game allows
+    /// unlocking now and the node can be unlocked. Returns whether it was.
+    pub fn unlock(&self, unlocks: &mut Unlocks, node: usize) -> bool {
+        self.can_unlock() && unlocks.unlock(node)
+    }
+
     /// Whether a theme, by its index, may be chosen now that the board is
     /// this one: it fits the board and it's unlocked in the theme tree. This
     /// is the one place that decides which themes a player can choose.
@@ -2124,6 +2136,50 @@ mod tests {
         game.reset();
         assert_eq!(game.moves, 0);
         assert!(game.can_switch_theme());
+    }
+
+    #[test]
+    fn themes_unlock_only_when_they_can_be_switched() {
+        let fusion = tree::node_index("fusion").unwrap();
+        let rich = || {
+            let mut unlocks = Unlocks::new();
+            unlocks.earn(1000);
+            unlocks
+        };
+        let mut game = Game::new(1, 0);
+        // Before the first move.
+        assert!(game.can_unlock());
+        let mut unlocks = rich();
+        assert!(game.unlock(&mut unlocks, fusion));
+        assert!(unlocks.is_unlocked(fusion));
+        assert!(!game.unlock(&mut unlocks, fusion), "already unlocked");
+
+        // Mid-game, nothing is spent.
+        game.board = row([1, 1, 0, 0]);
+        game.try_move(Left);
+        assert!(!game.can_unlock());
+        let mut unlocks = rich();
+        assert!(!game.unlock(&mut unlocks, fusion));
+        assert!(!unlocks.is_unlocked(fusion));
+        assert_eq!(unlocks.dust(), 1000);
+
+        // Game over.
+        game.board = Board::from_rows(FULL);
+        assert!(game.can_unlock());
+        assert!(game.unlock(&mut rich(), fusion));
+
+        // While the win message shows, but not once play continues.
+        game.board = row([T - 1, T - 1, 0, 0]);
+        game.try_move(Left);
+        assert!(game.showing_win());
+        assert!(game.unlock(&mut rich(), fusion));
+        game.continued = true;
+        assert!(!game.can_unlock());
+        assert!(!game.unlock(&mut rich(), fusion));
+
+        // The rule is always the theme switching rule.
+        game.reset();
+        assert_eq!(game.can_unlock(), game.can_switch_theme());
     }
 
     /// A player who has unlocked every node in the theme tree.
