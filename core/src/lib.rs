@@ -1,5 +1,6 @@
 //! The rules of the game, independent of the terminal.
 
+mod facts;
 pub mod tetris;
 pub mod tree;
 
@@ -114,7 +115,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 90;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 25] = [
+pub const THEMES: [Theme; 26] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -364,6 +365,55 @@ pub const THEMES: [Theme; 25] = [
             "Only one species is left, its fan leaves much like those in Jurassic fossils.",
             "Pollen first appears about 135 million years ago. Now about 9 in 10 plant species flower.",
         ],
+    },
+    // Animals in the order people first domesticated them, by the earliest
+    // well-supported evidence, archaeological or genetic:
+    // - Dog: a sick puppy cared for and buried with people at Bonn-Oberkassel,
+    //   about 14,200 years ago (Janssens et al. 2018). Genetics suggests the
+    //   bond is older, perhaps much older.
+    // - Sheep, about 11,000 to 10,500 years ago; taurine cattle, about 11,000
+    //   to 10,000; pigs, about 10,500 to 10,000 (Zeder 2008, PNAS). These
+    //   three overlap, so they're ordered by the start of each range. Goats,
+    //   as old as sheep and much like them, are left out.
+    // - Cat: buried with a person at Shillourokambos, Cyprus, about 9,500
+    //   years ago (Vigne et al. 2004), though it may have been tamed rather
+    //   than domestic.
+    // - Donkey, about 7,000 years ago in East Africa (Todd et al. 2022), and
+    //   llama and alpaca, about 6,000 to 7,000 in the Andes (Kadwell et al.
+    //   2001). These two overlap too.
+    // - Silkworm: silk cloth in China is over 5,000 years old, the weakest
+    //   date here, and well before the horse either way.
+    // - Horse: the lineage of today's horses, from the lower Volga-Don, about
+    //   4,200 years ago (Librado et al. 2021).
+    // - Chicken: the oldest sure bones, at Ban Non Wat, Thailand, 1650 to 1250
+    //   BCE (Peters et al. 2022).
+    // - Dromedary: southeast Arabia, late second millennium BCE (Almathen et
+    //   al. 2016).
+    // - Goldfish: bred from crucian carp in China, kept at the Song court
+    //   about 1,000 years ago (Chen et al. 2020).
+    // The donkey is the extra tier, so only 12-tier boards show it: the horse
+    // already stands for the equids. The web version draws these tiers as
+    // sprites too. See web/src/sprites/.
+    Theme {
+        id: "domestication",
+        name: "Tamed",
+        win_message: "You bred a Goldfish!",
+        extra_tier: Some(5),
+        tiers: &[
+            tier("Dog", '🐕', 60, 231),
+            tier("Sheep", '🐑', 107, 16),
+            tier("Cattle", '🐄', 186, 16),
+            tier("Pig", '🐖', 65, 231),
+            tier("Cat", '🐈', 146, 16),
+            tier("Donkey", '🫏', 223, 16),
+            tier("Llama", '🦙', 67, 16),
+            tier("Silkworm", '🐛', 182, 16),
+            tier("Horse", '🐎', 193, 16),
+            tier("Chicken", '🐓', 117, 16),
+            tier("Dromedary", '🐪', 131, 231),
+            tier("Goldfish", '🐠', 24, 231),
+        ],
+        facts: facts::domestication::FACTS,
     },
     // Chinese dynasties in order, skipping the periods of division between
     // them. Xia, which archaeology hasn't confirmed, is the extra tier, so only
@@ -1750,24 +1800,25 @@ mod tests {
         assert_eq!(THEMES[4].id, "computing");
         assert_eq!(THEMES[5].id, "messages");
         assert_eq!(THEMES[6].id, "botany");
-        assert_eq!(THEMES[7].id, "dynasties");
-        assert_eq!(THEMES[8].id, "phonemes");
-        assert_eq!(THEMES[9].id, "databases");
-        assert_eq!(THEMES[10].id, "indo-european");
-        assert_eq!(THEMES[11].id, "theories");
-        assert_eq!(THEMES[12].id, "syntax");
-        assert_eq!(THEMES[13].id, "philosophers");
-        assert_eq!(THEMES[14].id, "greek");
-        assert_eq!(THEMES[15].id, "revolution");
-        assert_eq!(THEMES[16].id, "cryptography");
-        assert_eq!(THEMES[17].id, "empires");
-        assert_eq!(THEMES[18].id, "scifi");
-        assert_eq!(THEMES[19].id, "chinese");
-        assert_eq!(THEMES[20].id, "indian");
-        assert_eq!(THEMES[21].id, "logic");
-        assert_eq!(THEMES[22].id, "fantasy-works");
-        assert_eq!(THEMES[23].id, "arabic");
-        assert_eq!(THEMES[24].id, "scifi-works");
+        assert_eq!(THEMES[7].id, "domestication");
+        assert_eq!(THEMES[8].id, "dynasties");
+        assert_eq!(THEMES[9].id, "phonemes");
+        assert_eq!(THEMES[10].id, "databases");
+        assert_eq!(THEMES[11].id, "indo-european");
+        assert_eq!(THEMES[12].id, "theories");
+        assert_eq!(THEMES[13].id, "syntax");
+        assert_eq!(THEMES[14].id, "philosophers");
+        assert_eq!(THEMES[15].id, "greek");
+        assert_eq!(THEMES[16].id, "revolution");
+        assert_eq!(THEMES[17].id, "cryptography");
+        assert_eq!(THEMES[18].id, "empires");
+        assert_eq!(THEMES[19].id, "scifi");
+        assert_eq!(THEMES[20].id, "chinese");
+        assert_eq!(THEMES[21].id, "indian");
+        assert_eq!(THEMES[22].id, "logic");
+        assert_eq!(THEMES[23].id, "fantasy-works");
+        assert_eq!(THEMES[24].id, "arabic");
+        assert_eq!(THEMES[25].id, "scifi-works");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1823,7 +1874,7 @@ mod tests {
             }
             assert!(theme.fits(&MODES[0]), "{}", theme.id);
         }
-        assert_eq!(THEMES[12].tiers.len(), 11); // Syntax
+        assert_eq!(THEMES[13].tiers.len(), 11); // Syntax
         let ids: std::collections::HashSet<_> = THEMES.iter().map(|t| t.id).collect();
         assert_eq!(ids.len(), THEMES.len());
         assert_eq!(THEMES[0].win_message, "You made a Universe!");
@@ -1833,24 +1884,25 @@ mod tests {
         assert_eq!(THEMES[4].win_message, "You built the Internet!");
         assert_eq!(THEMES[5].win_message, "You built a Smartphone!");
         assert_eq!(THEMES[6].win_message, "You grew a Flower!");
-        assert_eq!(THEMES[7].win_message, "You reached the Qing!");
-        assert_eq!(THEMES[8].win_message, "You reached the glottis!");
-        assert_eq!(THEMES[9].win_message, "You built Spanner!");
-        assert_eq!(THEMES[10].win_message, "You reconstructed PIE!");
-        assert_eq!(THEMES[11].win_message, "You reached Optimality!");
-        assert_eq!(THEMES[12].win_message, "You found OSV!");
-        assert_eq!(THEMES[13].win_message, "You reached Sartre!");
-        assert_eq!(THEMES[14].win_message, "You reached Epicurus!");
-        assert_eq!(THEMES[15].win_message, "You reached 18 Brumaire!");
-        assert_eq!(THEMES[16].win_message, "You went post-quantum!");
-        assert_eq!(THEMES[17].win_message, "You built the British Empire!");
-        assert_eq!(THEMES[18].win_message, "You made Captain!");
-        assert_eq!(THEMES[19].win_message, "You reached Wang Yangming!");
-        assert_eq!(THEMES[20].win_message, "You reached Ramanuja!");
-        assert_eq!(THEMES[21].win_message, "You built a Turing machine!");
-        assert_eq!(THEMES[22].win_message, "You reached Hogwarts!");
-        assert_eq!(THEMES[23].win_message, "You reached Mulla Sadra!");
-        assert_eq!(THEMES[24].win_message, "You made first contact!");
+        assert_eq!(THEMES[7].win_message, "You bred a Goldfish!");
+        assert_eq!(THEMES[8].win_message, "You reached the Qing!");
+        assert_eq!(THEMES[9].win_message, "You reached the glottis!");
+        assert_eq!(THEMES[10].win_message, "You built Spanner!");
+        assert_eq!(THEMES[11].win_message, "You reconstructed PIE!");
+        assert_eq!(THEMES[12].win_message, "You reached Optimality!");
+        assert_eq!(THEMES[13].win_message, "You found OSV!");
+        assert_eq!(THEMES[14].win_message, "You reached Sartre!");
+        assert_eq!(THEMES[15].win_message, "You reached Epicurus!");
+        assert_eq!(THEMES[16].win_message, "You reached 18 Brumaire!");
+        assert_eq!(THEMES[17].win_message, "You went post-quantum!");
+        assert_eq!(THEMES[18].win_message, "You built the British Empire!");
+        assert_eq!(THEMES[19].win_message, "You made Captain!");
+        assert_eq!(THEMES[20].win_message, "You reached Wang Yangming!");
+        assert_eq!(THEMES[21].win_message, "You reached Ramanuja!");
+        assert_eq!(THEMES[22].win_message, "You built a Turing machine!");
+        assert_eq!(THEMES[23].win_message, "You reached Hogwarts!");
+        assert_eq!(THEMES[24].win_message, "You reached Mulla Sadra!");
+        assert_eq!(THEMES[25].win_message, "You made first contact!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1858,24 +1910,25 @@ mod tests {
         assert_eq!(theme_index("computing"), Some(4));
         assert_eq!(theme_index("messages"), Some(5));
         assert_eq!(theme_index("botany"), Some(6));
-        assert_eq!(theme_index("dynasties"), Some(7));
-        assert_eq!(theme_index("phonemes"), Some(8));
-        assert_eq!(theme_index("databases"), Some(9));
-        assert_eq!(theme_index("indo-european"), Some(10));
-        assert_eq!(theme_index("theories"), Some(11));
-        assert_eq!(theme_index("syntax"), Some(12));
-        assert_eq!(theme_index("philosophers"), Some(13));
-        assert_eq!(theme_index("greek"), Some(14));
-        assert_eq!(theme_index("revolution"), Some(15));
-        assert_eq!(theme_index("cryptography"), Some(16));
-        assert_eq!(theme_index("empires"), Some(17));
-        assert_eq!(theme_index("scifi"), Some(18));
-        assert_eq!(theme_index("chinese"), Some(19));
-        assert_eq!(theme_index("indian"), Some(20));
-        assert_eq!(theme_index("logic"), Some(21));
-        assert_eq!(theme_index("fantasy-works"), Some(22));
-        assert_eq!(theme_index("arabic"), Some(23));
-        assert_eq!(theme_index("scifi-works"), Some(24));
+        assert_eq!(theme_index("domestication"), Some(7));
+        assert_eq!(theme_index("dynasties"), Some(8));
+        assert_eq!(theme_index("phonemes"), Some(9));
+        assert_eq!(theme_index("databases"), Some(10));
+        assert_eq!(theme_index("indo-european"), Some(11));
+        assert_eq!(theme_index("theories"), Some(12));
+        assert_eq!(theme_index("syntax"), Some(13));
+        assert_eq!(theme_index("philosophers"), Some(14));
+        assert_eq!(theme_index("greek"), Some(15));
+        assert_eq!(theme_index("revolution"), Some(16));
+        assert_eq!(theme_index("cryptography"), Some(17));
+        assert_eq!(theme_index("empires"), Some(18));
+        assert_eq!(theme_index("scifi"), Some(19));
+        assert_eq!(theme_index("chinese"), Some(20));
+        assert_eq!(theme_index("indian"), Some(21));
+        assert_eq!(theme_index("logic"), Some(22));
+        assert_eq!(theme_index("fantasy-works"), Some(23));
+        assert_eq!(theme_index("arabic"), Some(24));
+        assert_eq!(theme_index("scifi-works"), Some(25));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1917,6 +1970,7 @@ mod tests {
             "Transistor|Logic gate|Adder|ALU|CPU|Opcode|Assembly|Compiler|OS|App|Internet",
             "Cave art|Cuneiform|Alphabet|Paper|Printing|Telegraph|Telephone|Radio|Television|Satellite|Smartphone",
             "Algae|Liverwort|Clubmoss|Fern|Horsetail|Seed fern|Moss|Conifer|Cycad|Ginkgo|Flower",
+            "Dog|Sheep|Cattle|Pig|Cat|Llama|Silkworm|Horse|Chicken|Dromedary|Goldfish",
             "Shang|Zhou|Qin|Han|Jin|Sui|Tang|Song|Yuan|Ming|Qing",
             "Bilabial|Lip-teeth|Dental|Alveolar|Post-ridge|Retroflex|Palatal|Velar|Uvular|Pharyngeal|Glottal",
             "Punch card|IDS|IMS|System R|Oracle|Postgres|MySQL|SQLite|Bigtable|MongoDB|Spanner",

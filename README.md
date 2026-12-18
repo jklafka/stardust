@@ -73,14 +73,14 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789, Ciphers, Empires, Sci-Fi, Sages, Indian, Logic, Tales, Falsafa and Futures. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Tamed, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789, Ciphers, Empires, Sci-Fi, Sages, Indian, Logic, Tales, Falsafa and Futures. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
 At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that makes a tile of rank 6 earns 1, and each rank above that earns twice as much, so rank 11 earns 32. A decent 4×4 game earns about 100. Spend stardust in the theme tree to unlock themes, which branch out from Scale:
 
 - **Science:** Scale → Fusion (100) → Minerals (250) → Ciphers (500)
-- **Life:** Botany (100)
+- **Life:** Botany (100) → Tamed (1000)
 - **History:** Dynasties (100) → Empires (250) → 1789 (500)
 - **Fiction:** Fantasy (100) → Sci-Fi (250) → Futures (500), and Fantasy → Tales (250)
 - **Technology:** Computing (100) → Databases (250)
@@ -214,6 +214,24 @@ The tiles follow plant groups in the order they first appear in the fossil recor
 | 9 | 🌴 Cycad | 256 |
 | 10 | 🍂 Ginkgo | 512 |
 | 11 | 🌸 Flower | 1024 |
+
+#### Tamed
+
+The tiles follow animals in the order people first domesticated them, by the earliest well-supported evidence, from the dog, cared for and buried with people some 14,000 years ago, to the goldfish, a treasure of China's Song court about 1,000 years ago. Some dates overlap: sheep, cattle and pigs were all tamed in the Near East between about 11,000 and 10,000 years ago, and the donkey and the llama about 7,000 to 6,000 years ago. Goats are left out, being as old as sheep and much like them. Boards with 12 tiers add the donkey between the cat and the llama: the horse already stands for its kin. The web version draws each tile as a pixel-art sprite and shows a fact about each one, and the terminal uses the emoji shown here.
+
+| Rank | Tile | First domesticated | Points |
+|---:|---|---:|---:|
+| 1 | 🐕 Dog | over 14,000 years ago | Starting tile |
+| 2 | 🐑 Sheep | about 11,000 years ago | 2 |
+| 3 | 🐄 Cattle | about 10,500 years ago | 4 |
+| 4 | 🐖 Pig | about 10,500 years ago | 8 |
+| 5 | 🐈 Cat | about 9,500 years ago | 16 |
+| 6 | 🦙 Llama | about 6,500 years ago | 32 |
+| 7 | 🐛 Silkworm | over 5,000 years ago | 64 |
+| 8 | 🐎 Horse | about 4,200 years ago | 128 |
+| 9 | 🐓 Chicken | about 3,500 years ago | 256 |
+| 10 | 🐪 Dromedary | about 3,000 years ago | 512 |
+| 11 | 🐠 Goldfish | about 1,000 years ago | 1024 |
 
 #### Dynasties
 
