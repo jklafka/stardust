@@ -73,14 +73,14 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789, Ciphers, Empires, Sci-Fi, Sages, Indian, Logic, Tales, Falsafa and Futures. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Hominins, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789, Ciphers, Empires, Sci-Fi, Sages, Indian, Logic, Tales, Falsafa and Futures. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
 At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that makes a tile of rank 6 earns 1, and each rank above that earns twice as much, so rank 11 earns 32. A decent 4×4 game earns about 100. Spend stardust in the theme tree to unlock themes, which branch out from Scale:
 
 - **Science:** Scale → Fusion (100) → Minerals (250) → Ciphers (500)
-- **Life:** Botany (100)
+- **Life:** Botany (100) → Hominins (500)
 - **History:** Dynasties (100) → Empires (250) → 1789 (500)
 - **Fiction:** Fantasy (100) → Sci-Fi (250) → Futures (500), and Fantasy → Tales (250)
 - **Technology:** Computing (100) → Databases (250)
@@ -214,6 +214,24 @@ The tiles follow plant groups in the order they first appear in the fossil recor
 | 9 | 🌴 Cycad | 256 |
 | 10 | 🍂 Ginkgo | 512 |
 | 11 | 🌸 Flower | 1024 |
+
+#### Hominins
+
+The tiles follow our lineage and its relatives in the order they first appear in the fossil record, from Toumaï, the 7-million-year-old skull of *Sahelanthropus*, to *Homo sapiens*, about 300,000 years ago. Each tier is dated by the oldest fossils widely assigned to it, using the Smithsonian's Human Origins Program dates where it gives them. Denisovans and *Homo floresiensis* are left out, because their own fossils are younger than the oldest *Homo sapiens*, which has to stay on top. The web version draws each tile as a pixel-art sprite: the two oldest, known mostly from fragments, as their best-known fossils (Toumaï's skull and *Orrorin*'s thigh bone), and the rest as figures with something they're known for, from Lucy's stride and Nutcracker Man's grass stem to a hand axe and campfire, a Neanderthal's spear and a hand stencil. It also shows a fact about each one. The terminal uses the emoji shown here, and its tiles shorten long names, such as Australop. for Australopith, and its panel and the web show them in full. Boards with 12 tiers add *Kenyanthropus* (🪨, about 3.5 million years ago) between Australopith and Paranthropus: its only skull is too distorted to settle whether it's a genus of its own.
+
+| Rank | Tile | Points |
+|---:|---|---:|
+| 1 | 💀 Toumaï | Starting tile |
+| 2 | 🦴 Orrorin | 2 |
+| 3 | 🌳 Ardipithecus | 4 |
+| 4 | 👣 Australopith | 8 |
+| 5 | 🥜 Paranthropus | 16 |
+| 6 | 🔨 H. habilis | 32 |
+| 7 | 🔥 H. erectus | 64 |
+| 8 | 🧭 H. antecessor | 128 |
+| 9 | 🦣 Neanderthal | 256 |
+| 10 | ⭐ H. naledi | 512 |
+| 11 | 🧍 H. sapiens | 1024 |
 
 #### Dynasties
 
