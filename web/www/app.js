@@ -959,7 +959,7 @@ function tetrisChanged() {
 
 function onKeyDown(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  if (themeDialog.open || colorsDialog.open) return; // Dialogs have their own keys, and the game waits behind them.
+  if (themeDialog.open || colorsDialog.open || accountDialog.open) return; // Dialogs have their own keys, and the game waits behind them.
   if (isTetris()) {
     if (event.key === "p" || event.key === "P" || event.key === "Escape") {
       togglePause();
@@ -997,7 +997,7 @@ function watchSwipes() {
   let start = null;
   app.addEventListener("pointerdown", (event) => {
     swipeEnded = false;
-    if (overlayKind || themeDialog.open || colorsDialog.open || isTetris()) return;
+    if (overlayKind || themeDialog.open || colorsDialog.open || accountDialog.open || isTetris()) return;
     const onTier = event.target.closest(".tier");
     if (event.pointerType === "mouse") {
       if (event.button !== 0 || !board.contains(event.target)) return;
@@ -1114,6 +1114,70 @@ function openColors() {
   checked.focus();
 }
 
+const accountDialog = byId("account-dialog");
+
+function setupAccount() {
+  const status = byId("account-status");
+  const signin = byId("signin");
+  const controls = byId("signed-in");
+  const local = "Games and scores stay in this browser.";
+  let pending = false;
+
+  async function update(action = "session") {
+    if (pending) return;
+    pending = true;
+    controls.hidden = signin.hidden = true;
+    status.textContent = "Checking account…";
+    try {
+      const response = await fetch("/api/auth/" + action, {
+        method: action === "session" ? "GET" : "POST",
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw new Error();
+      const account = await response.json();
+      controls.hidden = !account.signedIn;
+      signin.hidden = account.signedIn || !account.enabled;
+      status.textContent = (account.signedIn ? "Signed in with Google. " :
+        account.enabled ? "Playing as a guest. " : "Sign-in is unavailable here. ") + local;
+    } catch {
+      status.textContent = "Couldn’t reach your account. Reopen this menu to try again.";
+    } finally {
+      pending = false;
+    }
+  }
+
+  function open() {
+    if (isTetris()) tetris.setPaused(true);
+    accountDialog.showModal();
+  }
+  byId("account-button").onclick = () => {
+    open();
+    update();
+  };
+  closeOnBackdrop(accountDialog);
+  signin.onsubmit = () => {
+    // The falling-block mode saves the chosen board but not an active round.
+    if (isTetris() && game.stardust_tetris_started() && !game.stardust_over()) {
+      return confirm("Going to Google ends this round. Continue?");
+    }
+    return true;
+  };
+  byId("signout").onclick = () => update("logout");
+  byId("delete-account").onclick = () => {
+    if (confirm("Permanently delete your Stardust account and sign out on all devices? Local games will stay on this device.")) {
+      update("delete");
+    }
+  };
+  const result = new URLSearchParams(location.search).get("login");
+  if (result) {
+    history.replaceState(null, "", location.pathname);
+    open();
+    if (result === "success") update();
+    else status.textContent = "Google sign-in didn’t finish. Close and reopen Account to try again.";
+  }
+}
+
 function buildPage() {
   board.tabIndex = -1;
 
@@ -1188,12 +1252,13 @@ async function start() {
     canvas: byId("well"),
     themes: () => themes,
     onChange: tetrisChanged,
-    isBlocked: () => Boolean(overlayKind) || themeDialog.open || colorsDialog.open,
+    isBlocked: () => Boolean(overlayKind) || themeDialog.open || colorsDialog.open || accountDialog.open,
     onSwipe: () => {
       swipeEnded = true;
     },
   });
   buildPage();
+  setupAccount();
   renderCells();
   settle();
 }

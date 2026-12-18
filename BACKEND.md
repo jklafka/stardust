@@ -1,7 +1,7 @@
 # Web backend
 
 The game still runs from static files alone. Only requests under `/api/*`
-can invoke Pages Functions. The page makes no API calls yet.
+can invoke Pages Functions. Opening Account checks the current session. Guest gameplay needs no API calls.
 
 ## Local development
 
@@ -9,6 +9,7 @@ Run these commands from the repository root with Node 24 or newer.
 The tests use SQLite in memory and need no Cloudflare account.
 
 ```sh
+npm ci --ignore-scripts
 node --test tests/backend.mjs
 ./web/build.sh
 npx wrangler@4.164.0 d1 migrations apply DB --local --config wrangler.local.jsonc
@@ -52,3 +53,18 @@ Verify `/api/health` on the preview URL. Repeat with the production config
 when ready to release, then check the production endpoint after deployment.
 CI and Pages builds do not apply remote migrations. Add new numbered SQL
 files for schema changes and keep previously applied files intact.
+
+## Google sign-in
+
+Register the exact callback path `/api/auth/callback` at
+`https://stardust.jklafka.cloud` and `http://localhost:8788`.
+Set `GOOGLE_CLIENT_ID` as a Production variable and `GOOGLE_CLIENT_SECRET`
+as a Production secret. Leave Preview unconfigured. For local testing use
+a development client in the ignored `.dev.vars` file. Never put credentials
+under web/www. Keep the host allowlist in the auth handler in sync with
+the callback URLs. Pages installs the locked backend dependency before
+building Functions. The static game still builds with just Rust.
+
+Only the Google subject is retained. Random session tokens expire in 30 days.
+D1 stores their SHA-256 hashes. Login, logout and deletion use same-origin POST.
+Deleting an account cascades through all linked records. Device saves remain local.

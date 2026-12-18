@@ -605,6 +605,6 @@ The repo is a Cargo workspace, with the game rules shared by both versions:
 | `web/www/404.html` | The page shown for unknown addresses |
 | `web/build.sh` | Compiles the game and generates `web/www/stardust.wasm` and `web/www/index.html` |
 
-`libc` is the only dependency, used by the terminal version. The web version has no build tools beyond Rust, and no JavaScript dependencies.
+The terminal uses `libc`. The browser game has no JavaScript dependencies. The optional Pages backend uses `oauth4webapi` for Google sign-in.
 
 Contributors and coding agents should also read [AGENTS.md](AGENTS.md), which covers the rules to preserve, how to test in a real terminal, and the Git workflow.
