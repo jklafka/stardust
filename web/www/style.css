@@ -650,13 +650,18 @@ h1 {
   text-align: center;
 }
 
-.stat span {
+.stat > span {
   color: var(--muted);
   font-size: 0.7rem;
   text-transform: uppercase;
 }
 
-.stat output {
+.stat i {
+  font-size: 0.8em;
+  font-style: normal;
+}
+
+.stat strong {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -941,8 +946,7 @@ button:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.theme-button:disabled,
-.board-button:disabled {
+.board-button[aria-disabled="true"] {
   border-color: transparent;
   color: var(--muted);
   cursor: default;
@@ -1497,11 +1501,27 @@ button:focus-visible {
   box-shadow: 0 0 0 4px var(--panel);
 }
 
-.theme-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.8rem;
+/* A message that only fades in, near the bottom of the screen. */
+.toast {
+  position: fixed;
+  inset: auto 0 max(24px, env(safe-area-inset-bottom)) 0;
+  z-index: 4;
+  width: fit-content;
+  max-width: min(420px, 100vw - 32px);
+  margin: 0 auto;
+  padding: 12px 16px;
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.9rem;
   text-align: center;
+  pointer-events: none; /* It can cover a dialog's Close button, which still works. */
+  animation: fade-in 200ms ease-out;
+}
+
+.toast:not(.open) {
+  display: none;
 }
 
 .help p {
@@ -1630,11 +1650,11 @@ kbd {
 }
 
 /* Each fact is a paragraph, so it gets a comfortable line length and line
-   height. It comes last on the page, so a longer or shorter one never moves
-   the board or the tiers. */
+   height. It comes last under the tiers, so a longer or shorter one never
+   moves the board or the tiers. */
 .tier-fact {
   max-width: 68ch;
-  margin: 0;
+  margin: 14px 0 0;
   color: var(--muted);
   font-size: 0.92rem;
   line-height: 1.6;
@@ -1694,17 +1714,19 @@ kbd {
   display: none;
 }
 
-/* Wide screens: the tile list sits beside the board. */
+/* Wide screens: the tile list and its fact sit beside the board. The empty last
+   row takes up a long fact's height, so the rows beside it never stretch. */
 @media (min-width: 800px) {
   .app {
-    grid-template-columns: minmax(0, 560px) 190px;
+    grid-template-columns: minmax(0, 560px) clamp(230px, 30vw, 300px);
+    grid-template-rows: auto auto auto 1fr;
     grid-template-areas:
       "top top"
       "board tiers"
       "theme tiers"
-      "fact tiers";
+      ". tiers";
     justify-content: center;
-    width: min(100%, 800px);
+    width: min(100%, 920px);
     column-gap: 28px;
   }
 
@@ -1712,7 +1734,6 @@ kbd {
   .board { grid-area: board; }
   .theme { grid-area: theme; }
   .tiers { grid-area: tiers; }
-  .tier-fact { grid-area: fact; }
 
   .tiers ol {
     grid-template-columns: 1fr;
@@ -1809,7 +1830,7 @@ kbd {
   .title,
   .help-tip,
   .below,
-  .app > .account {
+  .top .account {
     display: none;
   }
 
@@ -1859,16 +1880,16 @@ kbd {
   }
 
   /* The controls, as they look inside the settings. */
+  .sheet .account {
+    margin-left: 0;
+  }
+
   #new-game {
     width: 100%;
   }
 
   .sheet .theme {
     justify-items: stretch;
-  }
-
-  .sheet .theme-note {
-    text-align: left;
   }
 
   .sheet .theme-row {
@@ -1927,7 +1948,7 @@ kbd {
   }
 
   .sheet .tier-fact {
-    grid-area: auto; /* Phones on their side also match the wide layout's areas. */
+    margin: 0;
     padding: 6px 6px 14px;
   }
 }
@@ -1973,6 +1994,7 @@ kbd {
 
   .tile.spawn,
   .overlay,
+  .toast,
   .theme-dialog[open],
   .theme-dialog[open]::backdrop {
     animation: none;
@@ -1998,12 +2020,18 @@ kbd {
 }
 
 .account {
-  grid-column: 1 / -1;
   display: flex;
+  margin-left: auto; /* On the right when the top bar wraps. */
   align-items: center;
-  justify-content: center;
-  gap: 1rem;
+  gap: 12px;
   font-size: 0.875rem;
+}
+
+.top .account button {
+  border: 1px solid var(--muted);
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
 }
 
 .account a {

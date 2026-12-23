@@ -51,7 +51,7 @@ Keep game rules in `core` so they can be tested without a browser. Tests live in
 **Themes**
 - Themes change only names, glyphs, colors, facts and the win message, never the rules.
 - A theme has 12 tiers, or 11. On boards with an 11-tier mode, a 12-tier theme skips its `extra_tier`, so the 4x4 board keeps the tiers it had before. The extra tier is never the top one, so the win message suits every board. An 11-tier theme has no extra tier (`None`) and fits only 11-tier boards (`Theme::fits`): it can't be chosen on other boards, and changing to one, or loading a saved theme with a board it doesn't fit, falls back to the first theme, which must fit every board. Tile colors (`--tile-N` in `style.css`) follow the theme's tier, not the rank.
-- Each theme has one fact per tier (`facts::for_theme`), which the page shows below the board, or under its tier in the info dialog on phones. A fact is a full paragraph in a literary tone, at most `MAX_FACT_CHARS`, and still true: check every claim against a reliable source. Facts live in `core/src/facts/<theme id>.rs`, with `-` in the id written as `_`, one entry per tier in tier order, and `core/src/facts/mod.rs` lists each file. Don't open a fact with the tier's name, because the page shows the name in front of it.
+- Each theme has one fact per tier (`facts::for_theme`), which the page shows under the tier list, or under its tier in the info dialog on phones. A fact is a full paragraph in a literary tone, at most `MAX_FACT_CHARS`, and still true: check every claim against a reliable source. Facts live in `core/src/facts/<theme id>.rs`, with `-` in the id written as `_`, one entry per tier in tier order, and `core/src/facts/mod.rs` lists each file. Don't open a fact with the tier's name, because the page shows the name in front of it.
 - Switching is allowed only before the first move, while the win message shows, or when the game is over (`Game::can_switch_theme`). Boards follow the same rule (`Game::can_switch_mode`), and changing board starts a new game.
 - Unlocking a theme in the theme tree follows the same rule (`Game::can_unlock`), so players unlock through `Game::unlock`, never `Unlocks::unlock` directly. The tree can still be opened mid-game, and an affordable theme there says it can be unlocked when the game ends.
 - Every tier needs a glyph, unique within its theme: the emoji shown until its sprite or label loads, or when it has none. Use a single code point that shows as an emoji on its own, with no variation selector.
@@ -60,7 +60,7 @@ Keep game rules in `core` so they can be tested without a browser. Tests live in
 
 **Theme tree**
 - Only the root (Scale, the default) is unlocked at first, for new and existing players. A saved theme that's locked falls back to it.
-- Merges earn stardust (`dust_for_move`), which adds up across games and boards. Unlocking spends it, needs every required node unlocked, and is allowed only when switching themes is (`Game::can_unlock`).
+- Merges earn stardust (`tile_dust`), which adds up across games and boards. Unlocking spends it, needs every required node unlocked, and is allowed only when switching themes is (`Game::can_unlock`).
 - `Game::theme_available` is the one place that decides whether a theme can be chosen: unlocked and fitting the board.
 - Unlocks are kept by theme id, so a node stays unlocked when what it requires changes.
 - Retiring a node means one line in `RETIRED` in `core/src/tree.rs`, with the id and cost it had: players who unlocked it get the cost back when their unlocks load, because the page stops subtracting it from what they earned. That can only happen once.
@@ -68,8 +68,10 @@ Keep game rules in `core` so they can be tested without a browser. Tests live in
 - Themes drawn with sprites are listed in `web/src/sprites/mod.rs`, and each has its own file there. Sprites stay 16x24 with at most 15 colors plus transparency, like SNES sprites, and in tier order. Tests check all of this.
 - Themes drawn with text labels are listed in `web/src/labels/mod.rs`, one label per tier in tier order, each short (at most `MAX_CHARS`) and unique within its theme. A theme uses sprites or labels, never both. Each theme with labels sets its font stack in `--label-font` in `style.css`.
 
-**Best score**
-- Each mode keeps its own best score. In `localStorage`, the first mode's (4x4) key is `stardust-best` and others add `-<mode id>`, each a plain integer. Keep that format so existing scores still load.
+**Score**
+- The score is the stardust earned in the current game, so the two never differ: a merge adds the same amount (`MoveResult::gained`) to both. The balance beside the theme is what's left to spend from every game.
+- The board alone tells its score (`score_of`), so restoring a game works it out and ignores the saved `score`, which older saves hold in points. That relies on spawned tiles being below rank 6.
+- Each mode keeps its own best score, in `localStorage` key `stardust-best-dust-<mode id>`, a plain integer. Scores were points until December 2026, under `stardust-best` for 4x4 and `stardust-best-<mode id>` for the others. Never write those keys, and keep reading them: `loadBest` converts them with `dust_from_points`, which is close but not exact, and uses the higher of the two.
 - Save failures must never interrupt the game.
 
 **Input and animation**
@@ -88,6 +90,7 @@ Keep game rules in `core` so they can be tested without a browser. Tests live in
 - A page left open across a deploy gets the new release's theme files, because Pages ignores `?v=`. Each file therefore names its tiers, and one that doesn't match the tiers the page knows, or is malformed, counts as a failed download.
 - Phones (the `phone` query in `app.js`, repeated in `style.css`) show only the scores, the board and two icons, on a page that never scrolls. The board is centered on the screen with equal space on both sides, so the scores and icons fit beside it, clear of the safe areas. Tablets and desktops keep the full layout.
 - On phones, `placeControls` moves the page's own controls into the settings dialog and the tier list into the info dialog, to the slots marked `data-holds` in the template, and back when the screen changes. Add a control to the page once, then give it a slot. A dot on the settings icon means the account button says something other than "Account".
+- Pressing the board button, or an unlocked or affordable theme in the tree, mid-game shows a toast saying when themes and boards can change (`showToast` in `app.js`). The page never prints that otherwise. The board button is `aria-disabled` rather than `disabled`, so it can still be pressed.
 - How to play is in the popover of the "?" beside the title, never printed under the board. Phones show it in the settings dialog instead. `renderHelp` in `app.js` picks the paragraph for the device, and points the board's `aria-describedby` at it.
 - Page color schemes (Colors, `data-colors` on `<html>`) color only the page around the board, never the tiles, so they can change at any time. Each scheme sets every token in its `style.css` block and must pass the contrast test in `web/src/colors.rs`. When adding one, add it to that test's `SCHEMES` and to `COLOR_SCHEMES` in `app.js`. Auto (no attribute) follows the device, and its light block must stay a copy of Catppuccin Latte's.
 - The choice is saved in `localStorage` key `stardust-colors`, and a small inline script in the template's head applies it before the page draws. Keep that script tiny and safe when storage fails.

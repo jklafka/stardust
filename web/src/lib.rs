@@ -9,8 +9,8 @@ mod colors;
 
 use std::sync::Mutex;
 
-use stardust_core::tree::{self, TREE, Unlocks, dust_for_move};
-use stardust_core::{Cell, Direction, Game, MAX_RANK, MAX_SIZE, MODES, Slide, THEMES};
+use stardust_core::tree::{self, TREE, Unlocks};
+use stardust_core::{Cell, Direction, Game, MAX_RANK, MAX_SIZE, MODES, Slide, THEMES, score_of};
 
 struct Session {
     game: Game,
@@ -31,23 +31,17 @@ impl Session {
 
     /// Replaces the running game with a saved one. Returns false and changes
     /// nothing if the saved state is impossible. The random generator keeps
-    /// its fresh seed. The best score is raised to at least the saved score.
-    fn restore(
-        &mut self,
-        saved: &Staging,
-        score: u32,
-        won: bool,
-        continued: bool,
-        moves: u32,
-    ) -> bool {
+    /// its fresh seed. The score comes from the board, and the best score is
+    /// raised to at least that.
+    fn restore(&mut self, saved: &Staging, won: bool, continued: bool, moves: u32) -> bool {
         let mode = self.game.mode();
         let cells = mode.size * mode.size;
         let all_set = saved.size == mode.size && saved.filled == (1 << cells) - 1;
         let empty = saved.cells.iter().all(|&rank| rank == 0);
         let blocked = saved.blocked.iter().filter(|&&b| b).count();
         let too_high = saved.cells.iter().any(|&rank| rank > mode.top_rank);
-        // Scoring, winning and continuing all take at least one move.
-        let no_moves_yet = moves == 0 && (score > 0 || won);
+        // Winning takes at least one move.
+        let no_moves_yet = moves == 0 && won;
         if saved.bad
             || !all_set
             || empty
@@ -68,8 +62,8 @@ impl Session {
             }
         }
         self.game.board = board;
-        self.game.score = score;
-        self.game.best = self.game.best.max(score);
+        self.game.score = score_of(&self.game.board);
+        self.game.best = self.game.best.max(self.game.score);
         self.game.won = won;
         self.game.continued = continued;
         self.game.moves = moves;
@@ -87,7 +81,7 @@ impl Session {
         let Some((result, spawned)) = self.game.try_move(direction) else {
             return false;
         };
-        self.unlocks.earn(dust_for_move(&result));
+        self.unlocks.earn(result.gained);
         self.slides = result.slides;
         self.spawned = spawned;
         true
@@ -240,12 +234,12 @@ pub extern "C" fn stardust_restore_block(index: u32) -> u32 {
 /// and the running game is untouched. `won` and `continued` are 0 or 1, and
 /// `moves` is how many moves the game has had.
 #[unsafe(no_mangle)]
-pub extern "C" fn stardust_restore_commit(score: u32, won: u32, continued: u32, moves: u32) -> u32 {
+pub extern "C" fn stardust_restore_commit(won: u32, continued: u32, moves: u32) -> u32 {
     let staged = std::mem::replace(&mut *STAGING.lock().unwrap(), Staging::new(0));
     if won > 1 || continued > 1 {
         return 0;
     }
-    with_session(|session| session.restore(&staged, score, won == 1, continued == 1, moves) as u32)
+    with_session(|session| session.restore(&staged, won == 1, continued == 1, moves) as u32)
 }
 
 /// Cells along each side of the current board.
@@ -295,6 +289,12 @@ pub extern "C" fn stardust_raise_best(best: u32) {
     with_session(|session| {
         session.game.best = best.max(session.game.best);
     })
+}
+
+/// About how much stardust a best score from when scores were points is worth.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_dust_from_points(points: u32) -> u32 {
+    stardust_core::dust_from_points(points)
 }
 
 /// Whether the top tile has been reached, even if the message was dismissed.
@@ -502,7 +502,7 @@ pub extern "C" fn stardust_set_theme(index: u32) -> u32 {
     })
 }
 
-/// Stardust the player has to spend. Moves earn it; see `dust_for_move`.
+/// Stardust the player has to spend. Moves earn it; see `tile_dust`.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_dust() -> u32 {
     with_session(|session| session.unlocks.dust())
@@ -831,12 +831,12 @@ mod tests {
     #[test]
     fn restore_applies_valid_state() {
         let mut session = Session::new(1, 10);
-        assert!(session.restore(&staged(valid_cells()), 40, true, true, 9));
+        assert!(session.restore(&staged(valid_cells()), true, true, 9));
         assert_eq!(session.game.board[0][0], 3);
         assert_eq!(session.game.board[1][1], 11);
         assert_eq!(session.game.board[3][3], 1);
-        assert_eq!(session.game.score, 40);
-        assert_eq!(session.game.best, 40);
+        // The rank 11 tile took 192 stardust to make.
+        assert_eq!((session.game.score, session.game.best), (192, 192));
         assert!(session.game.won && session.game.continued);
         assert!(!session.game.showing_win());
     }
@@ -844,17 +844,17 @@ mod tests {
     #[test]
     fn restore_keeps_a_higher_best() {
         let mut session = Session::new(1, 500);
-        assert!(session.restore(&staged(valid_cells()), 40, false, false, 9));
+        assert!(session.restore(&staged(valid_cells()), false, false, 9));
         assert_eq!(session.game.best, 500);
     }
 
     #[test]
     fn restored_win_and_finished_game_show_their_messages() {
         let mut session = Session::new(1, 0);
-        assert!(session.restore(&staged(valid_cells()), 8, true, false, 3));
+        assert!(session.restore(&staged(valid_cells()), true, false, 3));
         assert!(session.game.showing_win());
         let full = [1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, 2, 1, 2, 1];
-        assert!(session.restore(&staged(full), 8, false, false, 3));
+        assert!(session.restore(&staged(full), false, false, 3));
         assert!(session.game.over());
         assert!(!session.try_move(Direction::Left));
     }
@@ -893,13 +893,12 @@ mod tests {
             wrong_size,
         ];
         for saved in &rejected {
-            assert!(!session.restore(saved, 5, false, false, 1));
+            assert!(!session.restore(saved, false, false, 1));
         }
-        // Scoring, winning or continuing without a move is impossible.
-        assert!(!session.restore(&staged(valid_cells()), 5, false, false, 0));
-        assert!(!session.restore(&staged(valid_cells()), 0, true, false, 0));
+        // Winning without a move is impossible.
+        assert!(!session.restore(&staged(valid_cells()), true, false, 0));
         // Continuing without having won is impossible.
-        assert!(!session.restore(&staged(valid_cells()), 5, false, true, 1));
+        assert!(!session.restore(&staged(valid_cells()), false, true, 1));
 
         assert_eq!(session.game.board, board);
         assert_eq!(session.game.score, 12);
@@ -916,34 +915,33 @@ mod tests {
         for i in 1..16 {
             stardust_restore_cell(i, 1);
         }
-        assert_eq!(stardust_restore_commit(4, 0, 0, 2), 0);
+        assert_eq!(stardust_restore_commit(0, 0, 2), 0);
 
         stardust_restore_begin();
         for i in 0..16 {
             assert_eq!(stardust_restore_cell(i, (i % 3) + 1), 1);
         }
-        assert_eq!(stardust_restore_commit(4, 2, 0, 2), 0);
-        assert_eq!(stardust_restore_commit(4, 0, 0, 2), 0); // staging was consumed
+        assert_eq!(stardust_restore_commit(2, 0, 2), 0);
+        assert_eq!(stardust_restore_commit(0, 0, 2), 0); // staging was consumed
         stardust_restore_begin();
         for i in 0..16 {
             stardust_restore_cell(i, (i % 3) + 1);
         }
-        assert_eq!(stardust_restore_commit(4, 0, 0, 2), 1);
-        assert_eq!(stardust_score(), 4);
-        assert_eq!(stardust_best(), 4);
+        assert_eq!(stardust_restore_commit(0, 0, 2), 1);
+        assert_eq!((stardust_score(), stardust_best()), (0, 0));
         assert_eq!(stardust_cell(0, 1), 2);
     }
 
     #[test]
     fn restore_sets_moves_and_zero_moves_allows_themes() {
         let mut session = Session::new(1, 0);
-        assert!(session.restore(&staged(valid_cells()), 0, false, false, 0));
+        assert!(session.restore(&staged(valid_cells()), false, false, 0));
         assert_eq!(session.game.moves, 0);
         assert!(session.game.can_switch_theme());
-        assert!(session.restore(&staged(valid_cells()), 0, false, false, 4));
+        assert!(session.restore(&staged(valid_cells()), false, false, 4));
         assert_eq!(session.game.moves, 4);
         assert!(!session.game.can_switch_theme());
-        assert!(session.restore(&staged(valid_cells()), 40, false, false, 1));
+        assert!(session.restore(&staged(valid_cells()), false, false, 1));
         assert!(!session.game.can_switch_theme());
     }
 
@@ -1218,7 +1216,7 @@ mod tests {
                 _ => staging.set(i, 0),
             });
         }
-        assert!(session.restore(&staging, 1024, true, false, 300));
+        assert!(session.restore(&staging, true, false, 300));
         let board = &session.game.board;
         assert_eq!(board.size(), 5);
         assert!(board.is_blocked((1, 1)) && board.is_blocked((3, 3)));
@@ -1234,7 +1232,7 @@ mod tests {
                 one_wall.set(i, (i == 0) as u32);
             }
         }
-        assert!(!session.restore(&one_wall, 0, false, false, 0));
+        assert!(!session.restore(&one_wall, false, false, 0));
         // A blocked cell can't also hold a tile.
         let mut both = Staging::new(5);
         assert!(both.set(6, 1));
