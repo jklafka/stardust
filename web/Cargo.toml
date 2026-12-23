@@ -7,5 +7,10 @@ description = "WebAssembly exports that let a web page play Stardust."
 [lib]
 crate-type = ["cdylib"]
 
+# Writes the theme files the page loads when needed. build.sh runs it.
+[[bin]]
+name = "themes"
+path = "src/themes.rs"
+
 [dependencies]
 stardust-core = { path = "../core" }

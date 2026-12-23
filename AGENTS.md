@@ -19,10 +19,11 @@ python3 -m http.server -d web/www 8000    # Serve it at http://localhost:8000
 | File | Responsibility |
 |---|---|
 | `core/src/lib.rs` | Rules, tiers, themes, scoring, spawning. No web code. |
-| `core/src/facts/` | Each theme's tier facts, one file per theme. |
+| `core/src/facts/` | Each theme's tier facts, one file per theme. `mod.rs` lists them by theme id. Not part of `Theme`, so they stay out of the game's WebAssembly file. |
 | `core/src/tetris.rs` | Tetris's rules, driven by `tick(ms)` so they never read a clock. |
 | `core/src/tree.rs` | The theme tree (`TREE`): costs, requirements, unlocking and earning stardust. |
 | `web/src/lib.rs` | Plain functions exported from WebAssembly to the page. |
+| `web/src/themes.rs` | A small program, run by `web/build.sh`, that writes each theme's facts and sprites or labels to `web/www/themes/<id>.json`, and every theme's top tile to `top-tiles.json` for the theme tree. |
 | `web/src/colors.rs` | Test only: checks every page color scheme in `web/www/style.css` for complete tokens and readable contrast, and every theme's tile colors for readable ink and distinct Tetris pieces. |
 | `web/src/sprites/` | Pixel art for the themes drawn with sprites, one file per theme. `mod.rs` lists which themes have sprites. |
 | `web/src/labels/` | Short text labels, such as IPA symbols, for the themes drawn with labels. `mod.rs` lists which themes have labels. |
@@ -33,11 +34,11 @@ python3 -m http.server -d web/www 8000    # Serve it at http://localhost:8000
 | `web/www/style.css`, `web/index.template.html` | The page itself, including the theme palettes. Edit the template, not the generated `web/www/index.html`. |
 | `web/www/manifest.webmanifest` | Lets players add the game to a home screen, where it opens without browser bars. |
 | `web/www/404.html` | The page served for unknown paths. Standalone, with its own styles. |
-| `web/build.sh` | Compiles the game and generates `web/www/stardust.wasm` and `web/www/index.html`, both gitignored. |
+| `web/build.sh` | Compiles the game and generates `web/www/stardust.wasm`, `web/www/themes/` and `web/www/index.html`, all gitignored. |
 
 Keep game rules in `core` so they can be tested without a browser. Tests live in a `#[cfg(test)]` module in the file they cover.
 
-`web/src/lib.rs` and `web/www/app.js` are two sides of one interface, including the packed integers for moves, so change them together. Nothing type-checks that interface, and `cargo test` doesn't run the page.
+`web/src/lib.rs` and `web/www/app.js` are two sides of one interface, including the packed integers for moves, so change them together. Nothing type-checks that interface, and `cargo test` doesn't run the page. The same goes for the theme files: `web/src/themes.rs` writes them, and `readThemeFile` and `readTopTiles` in `app.js` read them.
 
 ## Rules to preserve
 
@@ -52,12 +53,12 @@ Keep game rules in `core` so they can be tested without a browser. Tests live in
 **Themes**
 - Themes change only names, glyphs, colors, facts and the win message, never the rules.
 - A theme has 12 tiers, or 11. On boards with an 11-tier mode, a 12-tier theme skips its `extra_tier`, so the 4x4 board keeps the tiers it had before. The extra tier is never the top one, so the win message suits every board. An 11-tier theme has no extra tier (`None`) and fits only 11-tier boards (`Theme::fits`): it can't be chosen on other boards, and changing to one, or loading a saved theme with a board it doesn't fit, falls back to the first theme, which must fit every board. Tetris climbs all 12 tiers, so it takes only 12-tier themes (`tetris::theme_fits`). Tile colors (`--tile-N` in `style.css`) follow the theme's tier, not the rank.
-- Each theme has one fact per tier (`Theme::facts`), which the page shows under the tier list. A fact is a full paragraph in a literary tone, at most `MAX_FACT_CHARS`, and still true: check every claim against a reliable source. Facts live in `core/src/facts/<theme id>.rs`, with `-` in the id written as `_`, one entry per tier in tier order. Don't open a fact with the tier's name, because the page shows the name in front of it.
+- Each theme has one fact per tier (`facts::for_theme`), which the page shows under the tier list. A fact is a full paragraph in a literary tone, at most `MAX_FACT_CHARS`, and still true: check every claim against a reliable source. Facts live in `core/src/facts/<theme id>.rs`, with `-` in the id written as `_`, one entry per tier in tier order, and `core/src/facts/mod.rs` lists each file. Don't open a fact with the tier's name, because the page shows the name in front of it.
 - Switching is allowed only before the first move, while the win message shows, or when the game is over (`Game::can_switch_theme`). Boards follow the same rule (`Game::can_switch_mode`), and changing board starts a new game.
 - Unlocking a theme in the theme tree follows the same rule (`Game::can_unlock` and `Tetris::can_unlock`), so players unlock through `Game::unlock` or `Tetris::unlock`, never `Unlocks::unlock` directly. The tree can still be opened mid-game, and an affordable theme there says it can be unlocked when the game ends.
-- Every tier needs a glyph, unique within its theme: the emoji shown when it has no sprite or label. Use a single code point that shows as an emoji on its own, with no variation selector.
+- Every tier needs a glyph, unique within its theme: the emoji shown until its sprite or label loads, or when it has none. Use a single code point that shows as an emoji on its own, with no variation selector.
 - A tier's `name` (at most `MAX_NAME_LEN` bytes) fits the smallest tiles. A name too long for them is shortened with a full stop where the word divides, using `abbreviated_tier`, and `full_name` keeps the whole name (at most `MAX_FULL_NAME_CHARS`). The page shows the full name, and tiles fall back to the short name when the full one is wider than the tile. Other tiers use `tier`, which sets both to the same name.
-- Adding a theme needs a CSS palette in `web/www/style.css` too, and a node in `TREE` in `core/src/tree.rs`: one line with its id, branch, cost and the nodes it requires, after them. Tests check that every theme is in the tree once, and that its tile colors differ and are readable under their ink.
+- Adding a theme takes its entry in `THEMES` in `core/src/lib.rs`, its facts file listed in `core/src/facts/mod.rs`, its sprites file listed in `web/src/sprites/mod.rs` (or its labels), a CSS palette in `web/www/style.css`, and a node in `TREE` in `core/src/tree.rs`: one line with its id, branch, cost and the nodes it requires, after them. The build writes its `web/www/themes/<id>.json`, so nothing else on the page needs to know about it. Tests check that every theme has its facts and is in the tree once, and that its tile colors differ and are readable under their ink.
 
 **Theme tree**
 - Only the root (Scale, the default) is unlocked at first, for new and existing players. A saved theme that's locked falls back to it.
@@ -91,6 +92,9 @@ Keep game rules in `core` so they can be tested without a browser. Tests live in
 - Browsers don't say whether a wheel event came from a mouse, so `isMouseWheel` guesses, to let mice scroll the page over the board. Its comment lists where it can be wrong.
 - `localStorage` can be blocked, so best-score failures must never interrupt the game.
 - Unlocking a theme opens a celebration dialog with a soft chime synthesized with the Web Audio API (no audio files). Sound is on by default, and the switch in the Colors dialog (and on the celebration) saves "off" in `localStorage` key `stardust-sound`. Audio and storage failures must be silent. Its sparkles only fade and drift, and are left out when the player prefers reduced motion.
+- Facts, sprites and labels load only when needed, and must stay out of the WebAssembly file: don't use them from `web/src/lib.rs`. The current theme's file loads at startup alongside the game, others when chosen, and `top-tiles.json` when the tree opens. `fetchThemeFile` in `app.js` is the only place that knows where they come from.
+- Play never waits for a theme file. Until it arrives, or if it fails, tiles show their emoji and the fact is hidden. `refreshPictures` then swaps the pictures in place, wherever `createPicture` drew one, and nothing else may move, resize or animate.
+- A page left open across a deploy gets the new release's theme files, because Pages ignores `?v=`. Each file therefore names its tiers, and one that doesn't match the tiers the page knows, or is malformed, counts as a failed download.
 - Page color schemes (Colors, `data-colors` on `<html>`) color only the page around the board, never the tiles, so they can change at any time. Each scheme sets every token in its `style.css` block and must pass the contrast test in `web/src/colors.rs`. When adding one, add it to that test's `SCHEMES` and to `COLOR_SCHEMES` in `app.js`. Auto (no attribute) follows the device, and its light block must stay a copy of Catppuccin Latte's.
 - The choice is saved in `localStorage` key `stardust-colors`, and a small inline script in the template's head applies it before the page draws. Keep that script tiny and safe when storage fails.
 - Copies of an account's save merge on their own with `mergeSaves` in `web/www/cloud.js`, described in [BACKEND.md](BACKEND.md). Merging must stay commutative, associative and idempotent, never lose an unlock and never create stardust. Never replace a board that has unsynced moves, a slide in motion or a running Tetris round. Pass `played = false` to `saveGame` for saves the player didn't cause, because the most recently played game wins. A new saved key needs a merge rule, and a place in `SAVED` there and in `functions/api/save.js`.
@@ -109,10 +113,10 @@ Unit tests don't run the page, so run web changes in a real browser, at a deskto
 The game is live at https://stardust.jklafka.cloud. It's a Cloudflare Pages project named `stardust` (`stardust-dww.pages.dev`), connected to this repo. Every merge to `main` redeploys automatically, so merging ships to players. Each pull request gets a Cloudflare preview at `<branch>.stardust-dww.pages.dev`.
 
 - Build output directory: `web/www`
-- Caching: the custom domain lets browsers cache `.js` and `.css` for 4 hours, but not HTML or `.wasm`, and `*.pages.dev` doesn't show this. `web/build.sh` stamps a `?v=` release hash into the asset links so a browser can't mix old code with a new game file. Every asset the page loads must keep carrying that version.
+- Caching: the custom domain lets browsers cache `.js` and `.css` for 4 hours, but not HTML or `.wasm`, and `*.pages.dev` doesn't show this. `web/build.sh` stamps a `?v=` release hash into the asset links so a browser can't mix old code with a new game file. Every asset the page loads must keep carrying that version, including the theme files, which also count toward the hash. Cloudflare doesn't cache `.json` by default, so browsers should recheck theme files as they do `.wasm`.
 - Build command: `curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --target wasm32-unknown-unknown && . "$HOME/.cargo/env" && ./web/build.sh`
 - Build settings live in the Cloudflare dashboard, not in this repo.
-- `web/www/404.html` is served for unknown paths, so its links must be root-absolute (such as `/`).
+- `web/www/404.html` is served for unknown paths, with status 404, so its links must be root-absolute (such as `/`).
 
 ## Git workflow
 

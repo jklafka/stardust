@@ -82,7 +82,7 @@ impl Piece {
         self as usize
     }
 
-    /// The index into a theme's `tiers` and `facts` this piece is drawn as.
+    /// The index into a theme's `tiers` and its facts this piece is drawn as.
     pub fn tier(self) -> usize {
         PIECE_TIERS[self.index()]
     }
@@ -142,7 +142,7 @@ pub fn theme_fits(theme: &Theme) -> bool {
     theme.supports_top_rank(MAX_RANK)
 }
 
-/// The level's index into a theme's `tiers` and `facts`. Levels past the top
+/// The level's index into a theme's `tiers` and its facts. Levels past the top
 /// tier stay on it.
 pub fn level_tier(level: u32) -> usize {
     level.clamp(1, WIN_LEVEL) as usize - 1
@@ -1105,7 +1105,6 @@ mod tests {
             win_message: "You made a K!",
             extra_tier: None,
             tiers: &TIERS,
-            facts: &["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
         };
         assert!(!theme_fits(&eleven));
         let mut game = Tetris::new(1, 0);

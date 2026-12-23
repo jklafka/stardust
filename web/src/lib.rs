@@ -6,12 +6,9 @@
 
 #[cfg(test)]
 mod colors;
-mod labels;
-mod sprites;
 
 use std::sync::Mutex;
 
-use sprites::Sprite;
 use stardust_core::tetris::{self, Action, Piece, Tetris};
 use stardust_core::tree::{self, TREE, Unlocks, dust_for_move};
 use stardust_core::{Cell, Direction, Game, MAX_RANK, MAX_SIZE, MODES, Slide, THEMES};
@@ -908,78 +905,6 @@ pub extern "C" fn stardust_tier_full_name_len(theme: u32, tier_index: u32) -> u3
     tier(theme, tier_index).map_or(0, |t| t.full_name.len() as u32)
 }
 
-fn fact(theme: u32, tier_index: u32) -> Option<&'static str> {
-    THEMES
-        .get(theme as usize)?
-        .facts
-        .get(tier_index as usize)
-        .copied()
-}
-
-/// Where a tier's UTF-8 fact is stored in the module's memory. Its length is 0
-/// when the theme has no fact for that tier yet.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tier_fact_ptr(theme: u32, tier_index: u32) -> *const u8 {
-    fact(theme, tier_index).map_or(std::ptr::null(), str::as_ptr)
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tier_fact_len(theme: u32, tier_index: u32) -> u32 {
-    fact(theme, tier_index).map_or(0, |f| f.len() as u32)
-}
-
-fn sprite(theme: u32, tier_index: u32) -> Option<&'static Sprite> {
-    sprites::for_theme(THEMES.get(theme as usize)?.id)?.get(tier_index as usize)
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_sprite_width() -> u32 {
-    sprites::WIDTH as u32
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_sprite_height() -> u32 {
-    sprites::HEIGHT as u32
-}
-
-/// Whether a tier is drawn as a sprite rather than with its glyph.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tier_has_sprite(theme: u32, tier_index: u32) -> u32 {
-    sprite(theme, tier_index).is_some() as u32
-}
-
-/// A sprite pixel. Bits, lowest first: blue, green, red (8 each), then 1 if the
-/// pixel is opaque. Transparent and out-of-range pixels are 0.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tier_sprite_pixel(theme: u32, tier_index: u32, x: u32, y: u32) -> u32 {
-    sprite(theme, tier_index)
-        .and_then(|sprite| sprite.pixel(x as usize, y as usize))
-        .map_or(0, |rgb| rgb | 1 << 24)
-}
-
-fn label(theme: u32, tier_index: u32) -> Option<&'static str> {
-    labels::for_theme(THEMES.get(theme as usize)?.id)?
-        .get(tier_index as usize)
-        .copied()
-}
-
-/// Whether a tier is drawn as a short text label rather than with its glyph.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tier_has_label(theme: u32, tier_index: u32) -> u32 {
-    label(theme, tier_index).is_some() as u32
-}
-
-/// Where a tier's UTF-8 label is stored in the module's memory.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tier_label_ptr(theme: u32, tier_index: u32) -> *const u8 {
-    label(theme, tier_index).map_or(std::ptr::null(), str::as_ptr)
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tier_label_len(theme: u32, tier_index: u32) -> u32 {
-    label(theme, tier_index).map_or(0, |l| l.len() as u32)
-}
-
 // Tetris. These act on the Tetris game whether or not it is the current mode,
 // but the page uses them only while it is. Pieces are numbered from 1 in
 // `Piece::ALL` order (I, O, T, S, Z, J, L), with 0 for none.
@@ -1600,99 +1525,6 @@ mod tests {
         assert_eq!(stardust_tier_index(0, 2), 1);
         assert_eq!(stardust_tier_index(0, 12), 11);
         stardust_init(1, 0);
-    }
-
-    #[test]
-    fn sprite_themes_draw_every_tier() {
-        for theme in 0..=THEMES.len() as u32 {
-            let expected = THEMES
-                .get(theme as usize)
-                .is_some_and(|t| sprites::for_theme(t.id).is_some());
-            let count = stardust_tier_count(theme);
-            for tier in 0..count {
-                assert_eq!(stardust_tier_has_sprite(theme, tier), expected as u32);
-            }
-            assert_eq!(stardust_tier_has_sprite(theme, count), 0);
-            assert_eq!(stardust_tier_has_sprite(theme, MAX_RANK as u32), 0);
-        }
-    }
-
-    #[test]
-    fn sprites_are_in_tier_order() {
-        for theme in &THEMES {
-            let Some(sprites) = sprites::for_theme(theme.id) else {
-                continue;
-            };
-            assert_eq!(theme.tiers.len(), sprites.len(), "{}", theme.id);
-            for (tier, sprite) in theme.tiers.iter().zip(sprites) {
-                assert_eq!(tier.name, sprite.name, "{}", theme.id);
-            }
-        }
-    }
-
-    #[test]
-    fn label_themes_label_every_tier() {
-        for theme in 0..=THEMES.len() as u32 {
-            let labels = THEMES
-                .get(theme as usize)
-                .and_then(|t| labels::for_theme(t.id));
-            let count = stardust_tier_count(theme);
-            for tier in 0..count {
-                let expected = labels.map_or(0, |l| l[tier as usize].len() as u32);
-                assert_eq!(
-                    stardust_tier_has_label(theme, tier),
-                    labels.is_some() as u32
-                );
-                assert_eq!(stardust_tier_label_len(theme, tier), expected);
-                assert_eq!(
-                    stardust_tier_label_ptr(theme, tier).is_null(),
-                    labels.is_none()
-                );
-            }
-            assert_eq!(stardust_tier_has_label(theme, count), 0);
-            assert!(stardust_tier_label_ptr(theme, count).is_null());
-            assert_eq!(stardust_tier_has_label(theme, MAX_RANK as u32), 0);
-            assert!(stardust_tier_label_ptr(theme, MAX_RANK as u32).is_null());
-        }
-    }
-
-    #[test]
-    fn labels_match_their_themes_tiers() {
-        for theme in &THEMES {
-            let Some(labels) = labels::for_theme(theme.id) else {
-                continue;
-            };
-            assert_eq!(theme.tiers.len(), labels.len(), "{}", theme.id);
-        }
-    }
-
-    #[test]
-    fn no_theme_has_both_sprites_and_labels() {
-        for theme in &THEMES {
-            let both =
-                sprites::for_theme(theme.id).is_some() && labels::for_theme(theme.id).is_some();
-            assert!(!both, "{}", theme.id);
-        }
-        assert!(labels::for_theme("phonemes").is_none());
-        assert!(sprites::for_theme("phonemes").is_some());
-        assert!(labels::for_theme("databases").is_none());
-        assert!(sprites::for_theme("databases").is_some());
-        assert!(labels::for_theme("indo-european").is_none());
-        assert!(sprites::for_theme("indo-european").is_some());
-    }
-
-    #[test]
-    fn sprite_pixels_pack_into_their_fields() {
-        // Row 0 of the Bard: transparent, then its red feather from column 10.
-        let fantasy = stardust_core::theme_index("fantasy").unwrap() as u32;
-        assert_eq!(stardust_tier_sprite_pixel(fantasy, 0, 0, 0), 0);
-        assert_eq!(stardust_tier_sprite_pixel(fantasy, 0, 10, 0), 0x01e8_4838);
-        assert_eq!(stardust_tier_sprite_pixel(fantasy, 0, 16, 0), 0);
-        assert_eq!(stardust_tier_sprite_pixel(THEMES.len() as u32, 0, 9, 0), 0);
-        assert_eq!(
-            (stardust_sprite_width(), stardust_sprite_height()),
-            (16, 24)
-        );
     }
 
     /// A bigger board with blocked cells and two spawns, like the modes to come.

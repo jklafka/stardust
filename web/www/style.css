@@ -752,7 +752,8 @@ button:focus-visible {
   width: calc((100% - (var(--size) - 1) * var(--gap)) / var(--size));
   height: calc((100% - (var(--size) - 1) * var(--gap)) / var(--size));
   overflow: hidden;
-  padding-block: 4% 7%;
+  /* The same for every picture, so a name stays put when a sprite replaces an emoji. */
+  padding-block: 1cqw 1.4cqw;
   border-radius: 6px;
   background: var(--tile);
   color: var(--ink);
@@ -845,12 +846,6 @@ button:focus-visible {
   .tile .sprite {
     height: max(24px, round(down, calc(16.5cqw * var(--shrink)), 12px));
   }
-}
-
-/* A sprite or label needs more of the tile than a glyph does. */
-.tile.has-sprite,
-.tile.has-label {
-  padding-block: 1cqw 1.4cqw;
 }
 
 .tile .name {
@@ -1594,12 +1589,13 @@ kbd {
   display: grid;
 }
 
-/* Each tier is a button that shows its fact. */
+/* Each tier is a button that shows its fact. It's always as tall as a sprite
+   needs, so rows don't move when sprites replace the emoji. */
 .tiers .tier {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 0;
+  min-height: 26px;
   padding: 1px 6px 1px 0;
   border-radius: 6px;
   background: none;

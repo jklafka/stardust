@@ -19,6 +19,12 @@ pub fn for_theme(id: &str) -> Option<&'static [&'static str]> {
         .map(|(_, labels)| *labels)
 }
 
+/// The ids of the themes listed above.
+#[cfg(test)]
+pub fn ids() -> impl Iterator<Item = &'static str> {
+    THEMED.iter().map(|(theme, _)| *theme)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

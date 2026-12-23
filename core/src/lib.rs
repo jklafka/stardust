@@ -39,8 +39,8 @@ pub const MAX_FULL_NAME_CHARS: usize = 13;
 /// No theme has more tiers than this, and no board's top rank is higher.
 pub const MAX_RANK: u8 = 12;
 
-/// A set of names, glyphs and facts for the tiles, whose colors are in
-/// `web/www/style.css`. Themes change only how the game looks: rules, scoring
+/// A set of names and glyphs for the tiles, whose colors are in
+/// `web/www/style.css` and whose facts are in `facts`. Themes change only how the game looks: rules, scoring
 /// and tile ranks are the same in every theme.
 pub struct Theme {
     /// Stable identifier, used when saving the choice.
@@ -56,10 +56,6 @@ pub struct Theme {
     /// 11 or 12 tiers, lowest first. Two tiles of one tier merge into the next
     /// tier the board uses. See `Theme::tier_index`.
     pub tiers: &'static [Tier],
-    /// One true paragraph about each tier, in tier order, from the theme's
-    /// file in `facts`. The page shows them so a theme can teach
-    /// something.
-    pub facts: &'static [&'static str],
 }
 
 impl Theme {
@@ -75,7 +71,7 @@ impl Theme {
         self.supports_top_rank(mode.top_rank)
     }
 
-    /// The index into `tiers` and `facts` of a rank from 1 to `top_rank`, on a
+    /// The index into `tiers`, and the theme's facts, of a rank from 1 to `top_rank`, on a
     /// board the theme supports (see `Theme::supports_top_rank`).
     pub fn tier_index(&self, rank: u8, top_rank: u8) -> usize {
         let index = rank as usize - 1;
@@ -88,11 +84,6 @@ impl Theme {
     /// The tier for a rank from 1 to `top_rank`.
     pub fn tier(&self, rank: u8, top_rank: u8) -> &Tier {
         &self.tiers[self.tier_index(rank, top_rank)]
-    }
-
-    /// The fact for a rank from 1 to `top_rank`.
-    pub fn fact(&self, rank: u8, top_rank: u8) -> &'static str {
-        self.facts[self.tier_index(rank, top_rank)]
     }
 }
 
@@ -122,7 +113,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Galaxy", '🌀'),
             tier("Universe", '🌌'),
         ],
-        facts: facts::scale::FACTS,
     },
     // The page draws these tiers as sprites. See web/src/sprites/.
     Theme {
@@ -144,7 +134,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Paladin", '🏰'),
             tier("Wizard", '🧙'),
         ],
-        facts: facts::fantasy::FACTS,
     },
     // The page draws these tiers as sprites too. The middle tiers are
     // the Mohs hardness scale, between the softest and hardest forms of carbon.
@@ -167,7 +156,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Moissanite", '🌠'),
             tier("Diamond", '💎'),
         ],
-        facts: facts::minerals::FACTS,
     },
     // The page draws these tiers as sprites too. See web/src/sprites/.
     Theme {
@@ -189,7 +177,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Gold", '🪙'),
             tier("Uranium", '🟢'),
         ],
-        facts: facts::fusion::FACTS,
     },
     // The page draws these tiers as sprites too. See web/src/sprites/.
     Theme {
@@ -211,7 +198,6 @@ pub const THEMES: [Theme; 28] = [
             tier("App", '📱'),
             tier("Internet", '🌐'),
         ],
-        facts: facts::computing::FACTS,
     },
     // The history of communication, in the order each way first appeared. The
     // page draws these tiers as sprites too. See web/src/sprites/.
@@ -234,7 +220,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Email", '📧'),
             tier("Smartphone", '📱'),
         ],
-        facts: facts::messages::FACTS,
     },
     // The page draws these tiers as sprites too. See web/src/sprites/.
     // Tiers follow the order the groups first appear in the fossil record. Mosses
@@ -259,7 +244,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Ginkgo", '🍂'),
             tier("Flower", '🌸'),
         ],
-        facts: facts::botany::FACTS,
     },
     // Prehistoric animals in the order their genus, species or group first
     // appears in the fossil record (dates from Wikipedia's articles and their
@@ -290,7 +274,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Smilodon", '🐅'),
             tier("Mammoth", '🦣'),
         ],
-        facts: facts::fossils::FACTS,
     },
     // Our lineage and its relatives, in the order they first appear in the
     // fossil record, by the age of the oldest fossils widely assigned to each
@@ -325,7 +308,6 @@ pub const THEMES: [Theme; 28] = [
             tier("H. naledi", '⭐'),
             tier("H. sapiens", '🧍'),
         ],
-        facts: facts::hominins::FACTS,
     },
     // Animals in the order people first domesticated them, by the earliest
     // well-supported evidence, archaeological or genetic:
@@ -374,7 +356,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Dromedary", '🐪'),
             tier("Goldfish", '🐠'),
         ],
-        facts: facts::domestication::FACTS,
     },
     // Chinese dynasties in order, skipping the periods of division between
     // them. Xia, which archaeology hasn't confirmed, is the extra tier, so only
@@ -399,7 +380,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Ming", '🏺'),
             tier("Qing", '🐉'),
         ],
-        facts: facts::dynasties::FACTS,
     },
     // Consonants by place of articulation, from the lips to the throat. Names
     // stay short enough for a small tile, so labiodental is "Lip-teeth" and
@@ -427,7 +407,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Epiglottal", '🚪'),
             tier("Glottal", '🎤'),
         ],
-        facts: facts::phonemes::FACTS,
     },
     // Databases in the order they appeared, from the punched cards of the
     // 1890 US census through the first database systems (GE's IDS in use by
@@ -456,7 +435,6 @@ pub const THEMES: [Theme; 28] = [
             tier("MongoDB", '🍃'),
             tier("Spanner", '🌐'),
         ],
-        facts: facts::databases::FACTS,
     },
     // Indo-European languages, one per branch, from the most recently written
     // down to the earliest attested, with reconstructed Proto-Indo-European on
@@ -487,7 +465,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Hittite", '🧱'),
             tier("PIE", '🐑'),
         ],
-        facts: facts::indo_european::FACTS,
     },
     // Theories of language in the order they were put forward, each dated by
     // its founding work or event, so the order is strictly chronological. The
@@ -516,7 +493,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Labov", '🏬'),
             tier("Optimality", '👉'),
         ],
-        facts: facts::theories::FACTS,
     },
     // Grammatical features of the world's languages, from the most common to
     // the rarest, by the share of languages with each in the World Atlas of
@@ -545,7 +521,6 @@ pub const THEMES: [Theme; 28] = [
             tier("OVS", '🐆'),
             tier("OSV", '💎'),
         ],
-        facts: facts::syntax::FACTS,
     },
     // Philosophers of the 19th and 20th centuries, from Hegel to Sartre, the
     // line-up of a standard survey course, in order of birth. Wittgenstein
@@ -576,7 +551,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Heidegger", '🌲'),
             tier("Sartre", '🚪'),
         ],
-        facts: facts::philosophers::FACTS,
     },
     // Greek philosophers, from Thales to Epicurus, the line-up of a standard
     // ancient philosophy survey, in order of birth. Dates before Socrates are
@@ -606,7 +580,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Aristotle", '🐙'),
             tier("Epicurus", '🏡'),
         ],
-        facts: facts::greek::FACTS,
     },
     // Milestones of the French Revolution in order, from the Estates-General of
     // May 1789 to Bonaparte's coup of 18 Brumaire, November 1799, where most
@@ -633,7 +606,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Directory", '🎩'),
             tier("Brumaire", '🌁'),
         ],
-        facts: facts::revolution::FACTS,
     },
     // Ciphers in the order they appear in the record, from the letter swaps
     // of the Hebrew Bible to the post-quantum standard NIST approved in 2024.
@@ -660,7 +632,6 @@ pub const THEMES: [Theme; 28] = [
             tier("AES", '🔒'),
             tier("ML-KEM", '💠'),
         ],
-        facts: facts::cryptography::FACTS,
     },
     // Empires from around the world, in order of their largest land area as
     // Rein Taagepera estimated it (1978, 1979 and 1997), the figures that
@@ -691,7 +662,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Mongol", '🏹'),
             tier("British", '🌍'),
         ],
-        facts: facts::empires::FACTS,
     },
     // A starship's crew, from the newest cadet to the captain, as generic
     // science-fiction roles rather than any one story's. Each fact is real
@@ -716,7 +686,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Commander", '🏅'),
             tier("Captain", '🌟'),
         ],
-        facts: facts::scifi::FACTS,
     },
     // Chinese philosophers, from Laozi to Wang Yangming, the line-up of a
     // standard Chinese philosophy survey, in order of birth. Laozi's dates are
@@ -745,7 +714,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Zhu Xi", '📖'),
             abbreviated_tier("Wang Yang.", "Wang Yangming", '🎍'),
         ],
-        facts: facts::chinese::FACTS,
     },
     // Indian philosophers, from Yajnavalkya to Ramanuja, the line-up of a
     // standard Indian philosophy survey across the schools: Vedanta, Samkhya,
@@ -776,7 +744,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Shankara", '🧭'),
             tier("Ramanuja", '🙏'),
         ],
-        facts: facts::indian::FACTS,
     },
     // The history of logic told through its systems, results and ideas rather
     // than its logicians, in historical order: from Aristotle's syllogism
@@ -807,7 +774,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Incomplete", '🧩'),
             tier("Computable", '💻'),
         ],
-        facts: facts::logic::FACTS,
     },
     // Landmark works of fantasy, in the order they were published, from the
     // Old English Beowulf to Harry Potter. Each tier is a work, or a series
@@ -838,7 +804,6 @@ pub const THEMES: [Theme; 28] = [
             tier("Earthsea", '🌊'),
             abbreviated_tier("Harry P.", "Harry Potter", '🪄'),
         ],
-        facts: facts::fantasy_works::FACTS,
     },
     // Philosophy written in Arabic in the Islamic world, from al-Kindi in
     // 9th-century Baghdad to Mulla Sadra in Safavid Shiraz, the line-up of a
@@ -870,7 +835,6 @@ pub const THEMES: [Theme; 28] = [
             abbreviated_tier("Ibn Khald.", "Ibn Khaldun", '👑'),
             abbreviated_tier("Mulla Sad.", "Mulla Sadra", '🌀'),
         ],
-        facts: facts::arabic::FACTS,
     },
     // Landmark works of science fiction in the order they were published,
     // from Lucian's voyage to the Moon to Liu Cixin's first contact, across
@@ -899,7 +863,6 @@ pub const THEMES: [Theme; 28] = [
             abbreviated_tier("Neuroman.", "Neuromancer", '💾'),
             tier("Three-Body", '🌞'),
         ],
-        facts: facts::scifi_works::FACTS,
     },
 ];
 
@@ -1469,7 +1432,6 @@ mod tests {
             win_message: "You made an L!",
             extra_tier: Some(0),
             tiers: &TWELVE_TIERS,
-            facts: &["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"],
         },
         Theme {
             id: "eleven",
@@ -1477,7 +1439,6 @@ mod tests {
             win_message: "You made a K!",
             extra_tier: None,
             tiers: TWELVE_TIERS.split_at(11).0,
-            facts: &["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
         },
         Theme {
             id: "other",
@@ -1485,7 +1446,6 @@ mod tests {
             win_message: "You made an L!",
             extra_tier: Some(3),
             tiers: &TWELVE_TIERS,
-            facts: &["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"],
         },
     ];
 
@@ -1546,7 +1506,6 @@ mod tests {
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
-            assert_eq!(theme.facts.len(), count, "{}", theme.id);
             // Only a 12-tier theme has a tier to skip.
             assert_eq!(theme.extra_tier.is_some(), count == 12, "{}", theme.id);
             let names: std::collections::HashSet<_> = theme.tiers.iter().map(|t| t.name).collect();
@@ -1568,11 +1527,6 @@ mod tests {
                     "{}",
                     tier.full_name
                 );
-            }
-            for fact in theme.facts {
-                assert!(!fact.is_empty(), "{} has an empty fact", theme.id);
-                assert!(fact.chars().count() <= MAX_FACT_CHARS, "{fact}");
-                assert_eq!(fact.trim(), *fact, "{fact}");
             }
             assert_eq!(theme.tier(1, count as u8).name, theme.tiers[0].name);
             let top = theme.tiers.last().unwrap().name;
@@ -1735,7 +1689,6 @@ mod tests {
         assert_eq!((scale.tier_index(1, 12), scale.tier_index(2, 12)), (0, 1));
         assert_eq!(scale.tier_index(11, 11), 11);
         assert_eq!(scale.tier(2, 12).name, "Virus");
-        assert_eq!(scale.fact(2, 11), scale.facts[2]);
     }
 
     #[test]
@@ -1743,7 +1696,6 @@ mod tests {
         let eleven = &MIXED[ELEVEN];
         for rank in 1..=11 {
             assert_eq!(eleven.tier_index(rank, 11), rank as usize - 1);
-            assert_eq!(eleven.fact(rank, 11), eleven.facts[rank as usize - 1]);
         }
         assert_eq!(tier_names(eleven, 11).join(""), "ABCDEFGHIJK");
         assert_eq!(eleven.tier(11, 11).name, "K");
