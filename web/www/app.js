@@ -5,6 +5,7 @@ const cloud = await import("./cloud.js" + new URL(import.meta.url).search);
 
 const SLIDE_MS = 200; // Keep in step with --slide-ms in style.css.
 const SWIPE_MIN_PX = 24;
+const HELP_LINGER_MS = 200; // Time for the pointer to cross from "?" to its popover.
 const BEST_KEY = "stardust-best"; // The first mode's. Other modes add their id.
 const GAME_KEY = "stardust-game";
 const THEME_KEY = "stardust-theme";
@@ -52,6 +53,15 @@ const boardButton = byId("board-button");
 const colorsDialog = byId("colors-dialog");
 const unlockDialog = byId("unlock-dialog");
 const lightDevice = matchMedia("(prefers-color-scheme: light)");
+const helpTip = byId("help-tip");
+const helpButton = byId("help-button");
+const coarsePointer = matchMedia("(pointer: coarse)");
+// Phones, upright or on their side. Keep in step with the same query in style.css.
+const phone = matchMedia("(pointer: coarse) and (max-width: 599px), (pointer: coarse) and (max-height: 499px)");
+const settingsButton = byId("settings-button");
+const settingsDialog = byId("settings-dialog");
+const infoDialog = byId("info-dialog");
+const tierFact = byId("tier-fact"); // Held here, because on phones it moves within the tier list.
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 let game;
@@ -537,7 +547,7 @@ function cellKey(packed) {
 // board's size can change between games, so tiles size themselves from --size.
 function renderCells() {
   board.classList.toggle("tetris", isTetris());
-  document.querySelector(".app").classList.toggle("tetris-mode", isTetris());
+  renderHelp();
   if (isTetris()) {
     lastLevel = game.stardust_tetris_level();
     tetris.activate();
@@ -591,7 +601,6 @@ function renderStats() {
     highestTier = highest;
     chosenTier = null;
   }
-  document.querySelector(".app").classList.toggle("played", game.stardust_moves() > 0);
   renderFact();
 }
 
@@ -601,10 +610,11 @@ const tierButtons = () => [...byId("tier-list").querySelectorAll(".tier")];
 function renderFact() {
   const index = chosenTier ?? Math.max(highestTier, 1) - 1;
   const tier = ladder()[index];
-  const fact = byId("tier-fact");
-  fact.hidden = !tier.fact;
-  fact.replaceChildren(createPart("tier-fact-name", tier.fullName), ` ${tier.fact}`);
+  tierFact.hidden = !tier.fact;
+  tierFact.replaceChildren(createPart("tier-fact-name", tier.fullName), ` ${tier.fact}`);
   tierButtons().forEach((button, i) => button.setAttribute("aria-pressed", String(i === chosenTier)));
+  // On phones the fact opens under its tier, so it's in view after a tap.
+  if (phone.matches) tierButtons()[index].after(tierFact);
 }
 
 function renderOverlay() {
@@ -652,7 +662,13 @@ function renderTierList() {
         if (swipeEnded) return;
         chosenTier = index;
         needCurrentTheme(); // If its facts failed to load, try again.
+        const top = button.getBoundingClientRect().top;
         renderFact();
+        // On phones, closing a fact above would move the tier from under the finger.
+        if (infoDialog.open) {
+          button.closest(".sheet-body").scrollTop += button.getBoundingClientRect().top - top;
+          tierFact.scrollIntoView({ block: "nearest" });
+        }
       });
       const number = document.createElement("span");
       number.className = "number";
@@ -707,6 +723,7 @@ function renderThemeControl() {
     byId("theme-button-picture").dataset.theme = theme.id;
     byId("theme-button-picture").replaceChildren(themePicture(theme));
     byId("theme-button-name").textContent = theme.name;
+    byId("info-title").textContent = theme.name;
     tetris.refresh(); // Its blocks take the theme's colors and pictures.
   }
   byId("dust-count").textContent = game.stardust_dust();
@@ -1098,6 +1115,7 @@ function chooseTheme(index) {
   renderStats();
   if (overlayKind) writeOverlay();
   renderThemeControl();
+  settingsDialog.close(); // On phones, show the board in its new theme.
 }
 
 // Starts a new game on another board if the game allows it now. Each board
@@ -1133,6 +1151,7 @@ function settle() {
 }
 
 function move(direction) {
+  closeHelp(); // It covers part of the board.
   // Tiles can only slide from a position the browser has already drawn. At rest they
   // have one. If a slide is running, finish it and make the browser register the result.
   if (settleTimer !== null) {
@@ -1244,6 +1263,10 @@ function tetrisChanged() {
 function onKeyDown(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (dialogOpen()) return; // Dialogs have their own keys, and the game waits behind them.
+  if (event.key === "Escape" && helpOpen()) {
+    closeHelp(); // Only that, so Escape doesn't also pause Tetris.
+    return;
+  }
   if (isTetris()) {
     if (event.key === "p" || event.key === "P" || event.key === "Escape") {
       togglePause();
@@ -1253,7 +1276,10 @@ function onKeyDown(event) {
       continuePlaying();
       return;
     }
-    if (!overlayKind && tetris.keyDown(event)) return;
+    if (!overlayKind && tetris.keyDown(event)) {
+      closeHelp();
+      return;
+    }
   }
   if (event.key in DIRECTIONS) {
     if (isTetris()) return;
@@ -1274,7 +1300,7 @@ function onKeyDown(event) {
 // Touches can swipe from anywhere on the page, so a swipe that starts just off
 // the board still moves the tiles instead of scrolling. A mouse drag must start
 // on the board. Buttons and dialogs keep their own touches, except the tiers
-// in the tier list: they sit where a thumb rests on a big phone, so a swipe
+// in the tier list: they sit where a thumb rests on a tablet, so a swipe
 // can start on one while a tap still shows its fact.
 function watchSwipes() {
   const app = document.querySelector(".app");
@@ -1351,7 +1377,129 @@ function scrollsSideways(target, deltaX) {
   return false;
 }
 
-const dialogOpen = () => themeDialog.open || colorsDialog.open || unlockDialog.open || accountDialog.open;
+// Shows the instructions for this board and device, and describes the board
+// with them. The ids name each paragraph rather than #help, because a
+// description taken from a closed popover would read out all of them.
+function renderHelp() {
+  const current = `${isTetris() ? "tetris-" : ""}${coarsePointer.matches ? "touch" : "key"}-help`;
+  for (const text of byId("help").children) text.hidden = text.id !== current;
+  board.setAttribute("aria-describedby", current);
+  helpButton.setAttribute("aria-describedby", current);
+}
+
+let helpPinned = false; // A click opened the popover, so it stays when the pointer leaves.
+let helpTimer = null;
+
+const helpOpen = () => helpTip.classList.contains("open");
+
+function openHelp() {
+  clearTimeout(helpTimer);
+  helpTip.classList.add("open");
+  helpButton.setAttribute("aria-expanded", "true");
+}
+
+function closeHelp() {
+  clearTimeout(helpTimer);
+  helpPinned = false;
+  helpTip.classList.remove("open");
+  helpButton.setAttribute("aria-expanded", "false");
+}
+
+// The "?" by the title. The popover is inside #help-tip, so the pointer can
+// move into it, and closing waits a moment for the gap between the two.
+function setupHelp() {
+  helpTip.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "touch") openHelp();
+  });
+  helpTip.addEventListener("pointerleave", (event) => {
+    if (event.pointerType === "touch" || helpPinned || helpButton.matches(":focus-visible")) return;
+    clearTimeout(helpTimer);
+    helpTimer = setTimeout(closeHelp, HELP_LINGER_MS);
+  });
+  helpButton.addEventListener("focus", () => {
+    if (helpButton.matches(":focus-visible")) openHelp();
+  });
+  // Selecting text in the popover takes focus too, and shouldn't close it.
+  helpButton.addEventListener("blur", () => {
+    if (!helpTip.matches(":hover")) closeHelp();
+  });
+  helpButton.addEventListener("click", (event) => {
+    // Hovering or focus has usually opened it already. A mouse click then keeps
+    // it open, and a key press (which has no click count) closes it.
+    if (helpPinned || (helpOpen() && event.detail === 0)) {
+      closeHelp();
+    } else {
+      openHelp();
+      helpPinned = true;
+    }
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (helpOpen() && !helpTip.contains(event.target)) closeHelp();
+  });
+  coarsePointer.addEventListener("change", renderHelp);
+}
+
+// Moves the controls that phones hide from the page into the settings and
+// info dialogs, and back when the screen changes, as when a phone unfolds.
+// They're the same elements, so nothing else needs to know where they are.
+const homes = new Map(); // Marks each control's place on the page.
+function placeControls() {
+  settingsDialog.close();
+  infoDialog.close();
+  for (const slot of document.querySelectorAll("[data-holds]")) {
+    const part = byId(slot.dataset.holds);
+    if (!homes.has(part)) {
+      homes.set(part, document.createComment(part.id));
+      part.before(homes.get(part));
+    }
+    if (phone.matches) slot.append(part);
+    else homes.get(part).after(part);
+  }
+  if (!phone.matches) byId("tiers").after(tierFact);
+}
+
+// Opens a phone dialog over a game that waits: Tetris pauses, and its overlay
+// has a Resume button for afterwards.
+function openSheet(dialog) {
+  if (isTetris()) tetris.setPaused(true);
+  settle();
+  dialog.showModal();
+}
+
+function openInfo() {
+  openSheet(infoDialog);
+  showHighestTier();
+}
+
+function showHighestTier() {
+  chosenTier = null;
+  renderFact();
+  tierFact.parentElement.scrollIntoView({ block: "start" });
+}
+
+// The account button is inside the settings on phones, so when it says a save
+// needs attention, the settings icon shows a dot.
+function renderSettingsHint() {
+  const state = byId("account-button").textContent;
+  const waiting = state !== "Account";
+  settingsButton.classList.toggle("hint", waiting);
+  settingsButton.setAttribute("aria-label", waiting ? `Settings: ${state}` : "Settings");
+}
+
+function setupPhone() {
+  placeControls();
+  phone.addEventListener("change", () => {
+    placeControls();
+    renderFact();
+  });
+  settingsButton.addEventListener("click", () => openSheet(settingsDialog));
+  byId("info-button").addEventListener("click", openInfo);
+  closeOnBackdrop(settingsDialog);
+  closeOnBackdrop(infoDialog);
+  new MutationObserver(renderSettingsHint).observe(byId("account-button"), { childList: true, characterData: true, subtree: true });
+}
+
+const dialogOpen = () => settingsDialog.open || infoDialog.open || themeDialog.open || colorsDialog.open || unlockDialog.open || accountDialog.open;
 
 // A click on the backdrop lands on the dialog itself, outside its content box.
 function closeOnBackdrop(dialog) {
@@ -1609,7 +1757,10 @@ function buildPage() {
   closeOnBackdrop(colorsDialog);
   colorsDialog.addEventListener("close", () => colorsButton.focus());
 
-  byId("new-game").addEventListener("click", newGame);
+  byId("new-game").addEventListener("click", () => {
+    settingsDialog.close(); // It's in there on phones.
+    newGame();
+  });
   playAgain.addEventListener("click", newGame);
   keepGoing.addEventListener("click", continuePlaying);
   document.addEventListener("keydown", onKeyDown);
@@ -1624,6 +1775,8 @@ function buildPage() {
     if (document.hidden) pauseAway();
   });
   window.addEventListener("blur", pauseAway);
+  setupHelp();
+  setupPhone();
   watchSwipes();
   watchTrackpad();
 }
@@ -1667,6 +1820,7 @@ function cloudChanged(replace) {
     renderThemeControl();
   }
   if (themeDialog.open) renderTree();
+  if (replace && infoDialog.open) showHighestTier();
   if (accountDialog.open) showStatistics();
 }
 

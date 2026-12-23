@@ -333,7 +333,7 @@ export function createTetris({ game, board, canvas, themes, onChange, isBlocked,
     if (!active || isBlocked()) return;
     if (event.pointerType === "mouse") {
       if (event.button !== 0 || !board.contains(event.target)) return;
-    } else if (event.target.closest("button:not(.tier), dialog, a")) {
+    } else if (event.target.closest("button:not(.tier), dialog, a, .help-tip")) {
       return;
     }
     gesture = {
