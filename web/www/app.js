@@ -1343,9 +1343,13 @@ function openSheet(dialog) {
 }
 
 function openInfo() {
-  chosenTier = null; // Start from the highest tier reached.
-  renderFact();
   openSheet(infoDialog);
+  showHighestTier();
+}
+
+function showHighestTier() {
+  chosenTier = null;
+  renderFact();
   tierFact.parentElement.scrollIntoView({ block: "start" });
 }
 
@@ -1692,6 +1696,7 @@ function cloudChanged(replace) {
     renderThemeControl();
   }
   if (themeDialog.open) renderTree();
+  if (replace && infoDialog.open) showHighestTier();
   if (accountDialog.open) showStatistics();
 }
 
