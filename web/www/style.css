@@ -3,9 +3,8 @@
   --ending-delay: 300ms; /* Lets the last move finish first. */
   --ending-fade: 700ms;
 
-  /* The default theme, Scale. Tile colors follow the terminal version's
-     palette. Each background sets off the tier's sprite, and the ink is
-     readable on it. */
+  /* The default theme, Scale. Each background sets off the
+     tier's sprite, and the ink is readable on it. */
   --tile-1: #d0d0d0; --ink-1: #000;
   --tile-2: #d7ffaf; --ink-2: #000;
   --tile-3: #ffd7ff; --ink-3: #000;
@@ -1188,6 +1187,14 @@ button:focus-visible {
   font-weight: 700;
 }
 
+/* A node that's affordable but has to wait until the game ends has a dashed
+   border in the muted color, and its status starts with an hourglass. */
+.tree-node[data-state="waiting"] {
+  border-style: dashed;
+  border-color: var(--muted);
+  color: var(--text);
+}
+
 .tree-node[data-state="unlocked"] {
   border-color: var(--muted);
   color: var(--text);
@@ -1269,6 +1276,184 @@ button:focus-visible {
 
 .colors-dialog {
   width: min(340px, 100vw - 24px);
+}
+
+/* Sound switches: a row in the Colors dialog, and a corner button on the
+   unlock celebration. A speaker with waves while sound is on, and with a
+   cross while it's off. */
+.sound-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid var(--muted);
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sound-setting {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.sound-state {
+  min-width: 2.2em;
+  color: var(--muted);
+  font-weight: 400;
+  text-align: left;
+}
+
+.sound-corner {
+  position: absolute;
+  z-index: 1; /* Above the title, which spans the dialog. */
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+}
+
+.sound-icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sound-speaker {
+  fill: currentColor;
+}
+
+.sound-button .sound-cross,
+.sound-button.muted .sound-waves {
+  display: none;
+}
+
+.sound-button.muted .sound-cross {
+  display: inline;
+}
+
+.sound-button.muted {
+  color: var(--muted);
+}
+
+/* The celebration when a theme is unlocked. It fades in more slowly than the
+   other dialogs, and a halo fades in behind the theme's picture while a few
+   sparkles drift up and fade. Nothing scales, bounces or flashes. */
+.unlock-dialog {
+  width: min(360px, 100vw - 24px);
+  padding: 20px 16px 16px;
+  border-color: var(--accent);
+}
+
+.unlock-dialog[open],
+.unlock-dialog[open]::backdrop {
+  animation: fade-in 550ms ease-out;
+}
+
+/* The content sits above the sparkles. */
+.unlock-dialog > :not(.unlock-sparkles, .sound-corner) {
+  position: relative;
+}
+
+.unlock-sparkles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.unlock-sparkle {
+  position: absolute;
+  color: var(--accent);
+  font-size: 1.1rem;
+  line-height: 1;
+  opacity: 0;
+  animation: sparkle-drift 3s ease-out both;
+}
+
+@keyframes sparkle-drift {
+  from { opacity: 0; transform: translateY(0); }
+  30% { opacity: 0.85; }
+  to { opacity: 0; transform: translateY(-80px); }
+}
+
+.unlock-halo {
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 160px;
+  margin: -8px auto -10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 40%, transparent) 0, color-mix(in srgb, var(--accent) 12%, transparent) 45%, transparent 70%);
+  animation: fade-in 1400ms ease-out both;
+}
+
+/* The theme's top tile, large. Sprites keep whole pixels: 96px is 4 × 24. */
+.unlock-picture {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border-radius: 16px;
+  background: var(--empty);
+}
+
+.unlock-picture .sprite {
+  height: 96px;
+}
+
+.unlock-picture .glyph {
+  font-size: 3.6rem;
+  line-height: 1;
+}
+
+.unlock-picture .label {
+  color: var(--text);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.unlock-name {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.unlock-details {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.unlock-fit {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.unlock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.unlock-actions .theme-close {
+  margin-top: 0;
+}
+
+.unlock-actions [hidden] {
+  display: none;
 }
 
 .colors-list {
@@ -1729,6 +1914,16 @@ kbd {
 
   .tree-node {
     transition: none;
+  }
+
+  /* No drifting sparkles. The dialog and its halo still fade in. */
+  .unlock-sparkle {
+    display: none;
+  }
+
+  .unlock-dialog[open],
+  .unlock-dialog[open]::backdrop {
+    animation: fade-in 550ms ease-out;
   }
 
   .board.game-over #tiles,

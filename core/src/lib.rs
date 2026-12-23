@@ -1,4 +1,4 @@
-//! The rules of the game, independent of the terminal.
+//! The rules of the game, independent of the page that shows it.
 
 pub mod facts;
 pub mod tetris;
@@ -7,52 +7,41 @@ pub mod tree;
 use tree::Unlocks;
 
 pub struct Tier {
-    /// Short enough for the terminal's tiles: at most `MAX_NAME_LEN` bytes.
+    /// Short enough for the smallest tiles: at most `MAX_NAME_LEN` bytes.
     pub name: &'static str,
-    /// The whole name, for places with more room: the web page and the
-    /// terminal's panel. The same as `name` unless the name is abbreviated,
-    /// such as "Schopen." for "Schopenhauer". At most `MAX_FULL_NAME_CHARS`.
+    /// The whole name, shown wherever it fits. The same as `name` unless the
+    /// name is abbreviated, such as "Schopen." for "Schopenhauer". At most
+    /// `MAX_FULL_NAME_CHARS`.
     pub full_name: &'static str,
     pub glyph: char,
-    /// xterm-256 background.
-    pub bg: u8,
-    /// xterm-256 foreground.
-    pub fg: u8,
 }
 
-const fn tier(name: &'static str, glyph: char, bg: u8, fg: u8) -> Tier {
-    abbreviated_tier(name, name, glyph, bg, fg)
+const fn tier(name: &'static str, glyph: char) -> Tier {
+    abbreviated_tier(name, name, glyph)
 }
 
-/// A tier whose name is too long for the terminal's tiles, so they show `name`
-/// and roomier places show `full_name`.
-const fn abbreviated_tier(
-    name: &'static str,
-    full_name: &'static str,
-    glyph: char,
-    bg: u8,
-    fg: u8,
-) -> Tier {
+/// A tier whose name is too long for small tiles, so they show `name` and
+/// roomier places show `full_name`.
+const fn abbreviated_tier(name: &'static str, full_name: &'static str, glyph: char) -> Tier {
     Tier {
         name,
         full_name,
         glyph,
-        bg,
-        fg,
     }
 }
 
-/// The longest tier name, in bytes, so it fits the terminal's 4x4 tiles.
+/// The longest tier name, in bytes, so it fits the smallest tiles.
 pub const MAX_NAME_LEN: usize = 10;
 
-/// The longest full tier name, in characters, so it fits the terminal's panel.
+/// The longest full tier name, in characters, so it fits the tier list.
 pub const MAX_FULL_NAME_CHARS: usize = 13;
 
 /// No theme has more tiers than this, and no board's top rank is higher.
 pub const MAX_RANK: u8 = 12;
 
-/// A set of names, glyphs and colors for the tiles. Themes change only how the
-/// game looks: rules, scoring and tile ranks are the same in every theme.
+/// A set of names, glyphs and facts for the tiles, whose colors are in
+/// `web/www/style.css`. Themes change only how the game looks: rules, scoring
+/// and tile ranks are the same in every theme.
 pub struct Theme {
     /// Stable identifier, used when saving the choice.
     pub id: &'static str,
@@ -68,7 +57,7 @@ pub struct Theme {
     /// tier the board uses. See `Theme::tier_index`.
     pub tiers: &'static [Tier],
     /// One true paragraph about each tier, in tier order, from the theme's
-    /// file in `facts`. The web version shows them so a theme can teach
+    /// file in `facts`. The page shows them so a theme can teach
     /// something.
     pub facts: &'static [&'static str],
 }
@@ -105,11 +94,6 @@ impl Theme {
     pub fn fact(&self, rank: u8, top_rank: u8) -> &'static str {
         self.facts[self.tier_index(rank, top_rank)]
     }
-
-    /// The tiers a board with this top rank uses, lowest first.
-    pub fn tiers_for(&self, top_rank: u8) -> impl Iterator<Item = &Tier> {
-        (1..=top_rank).map(move |rank| self.tier(rank, top_rank))
-    }
 }
 
 /// The longest fact, in characters. Each fact is a full paragraph in a literary
@@ -118,51 +102,51 @@ pub const MAX_FACT_CHARS: usize = 700;
 
 /// Every theme. The first is the default.
 pub const THEMES: [Theme; 27] = [
-    // The web version draws these tiers as sprites. See web/src/sprites/.
+    // The page draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
         name: "Scale",
         win_message: "You made a Universe!",
         extra_tier: Some(1),
         tiers: &[
-            tier("Atom", '🔬', 252, 16),
-            tier("Virus", '🧬', 193, 16),
-            tier("Cell", '🦠', 225, 16),
-            tier("Flea", '🦗', 223, 16),
-            tier("Mouse", '🐁', 151, 16),
-            tier("Human", '🧍', 117, 16),
-            tier("Whale", '🐋', 30, 231),
-            tier("Mountain", '🗻', 209, 16),
-            tier("Planet", '🌍', 17, 231),
-            tier("Star", '⭐', 54, 231),
-            tier("Galaxy", '🌀', 61, 231),
-            tier("Universe", '🌌', 220, 16),
+            tier("Atom", '🔬'),
+            tier("Virus", '🧬'),
+            tier("Cell", '🦠'),
+            tier("Flea", '🦗'),
+            tier("Mouse", '🐁'),
+            tier("Human", '🧍'),
+            tier("Whale", '🐋'),
+            tier("Mountain", '🗻'),
+            tier("Planet", '🌍'),
+            tier("Star", '⭐'),
+            tier("Galaxy", '🌀'),
+            tier("Universe", '🌌'),
         ],
         facts: facts::scale::FACTS,
     },
-    // The web version draws these tiers as sprites. See web/src/sprites/.
+    // The page draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "fantasy",
         name: "Fantasy",
         win_message: "You trained a Wizard!",
         extra_tier: Some(9),
         tiers: &[
-            tier("Bard", '🎻', 187, 16),
-            tier("Rogue", '🥷', 109, 16),
-            tier("Fighter", '🤺', 60, 231),
-            tier("Ranger", '🏹', 180, 16),
-            tier("Monk", '🥋', 30, 231),
-            tier("Barbarian", '🪓', 24, 231),
-            tier("Druid", '🌿', 222, 16),
-            tier("Cleric", '📿', 132, 231),
-            tier("Warlock", '💀', 139, 16),
-            tier("Sorcerer", '🔮', 189, 16),
-            tier("Paladin", '🏰', 88, 231),
-            tier("Wizard", '🧙', 229, 16),
+            tier("Bard", '🎻'),
+            tier("Rogue", '🥷'),
+            tier("Fighter", '🤺'),
+            tier("Ranger", '🏹'),
+            tier("Monk", '🥋'),
+            tier("Barbarian", '🪓'),
+            tier("Druid", '🌿'),
+            tier("Cleric", '📿'),
+            tier("Warlock", '💀'),
+            tier("Sorcerer", '🔮'),
+            tier("Paladin", '🏰'),
+            tier("Wizard", '🧙'),
         ],
         facts: facts::fantasy::FACTS,
     },
-    // The web version draws these tiers as sprites too. The middle tiers are
+    // The page draws these tiers as sprites too. The middle tiers are
     // the Mohs hardness scale, between the softest and hardest forms of carbon.
     Theme {
         id: "minerals",
@@ -170,89 +154,89 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You made a Diamond!",
         extra_tier: Some(10),
         tiers: &[
-            tier("Graphite", '🪨', 247, 16),
-            tier("Talc", '🧼', 194, 16),
-            tier("Gypsum", '🪟', 255, 16),
-            tier("Calcite", '🟧', 94, 231),
-            tier("Fluorite", '🟪', 151, 16),
-            tier("Apatite", '🦷', 30, 231),
-            tier("Feldspar", '🧱', 217, 16),
-            tier("Quartz", '🔮', 153, 16),
-            tier("Topaz", '🟡', 130, 231),
-            tier("Corundum", '🔴', 24, 231),
-            tier("Moissanite", '🌠', 53, 231),
-            tier("Diamond", '💎', 231, 16),
+            tier("Graphite", '🪨'),
+            tier("Talc", '🧼'),
+            tier("Gypsum", '🪟'),
+            tier("Calcite", '🟧'),
+            tier("Fluorite", '🟪'),
+            tier("Apatite", '🦷'),
+            tier("Feldspar", '🧱'),
+            tier("Quartz", '🔮'),
+            tier("Topaz", '🟡'),
+            tier("Corundum", '🔴'),
+            tier("Moissanite", '🌠'),
+            tier("Diamond", '💎'),
         ],
         facts: facts::minerals::FACTS,
     },
-    // The web version draws these tiers as sprites too. See web/src/sprites/.
+    // The page draws these tiers as sprites too. See web/src/sprites/.
     Theme {
         id: "fusion",
         name: "Fusion",
         win_message: "You forged Uranium!",
         extra_tier: Some(8),
         tiers: &[
-            tier("Quark", '✨', 54, 231),
-            tier("Proton", '🔴', 217, 16),
-            tier("Hydrogen", '💧', 153, 16),
-            tier("Helium", '🎈', 229, 16),
-            tier("Carbon", '💎', 240, 231),
-            tier("Oxygen", '💨', 39, 16),
-            tier("Neon", '🏮', 202, 16),
-            tier("Silicon", '💻', 60, 231),
-            tier("Nickel", '🧲', 183, 16),
-            tier("Iron", '🔩', 130, 231),
-            tier("Gold", '🪙', 220, 16),
-            tier("Uranium", '🟢', 22, 231),
+            tier("Quark", '✨'),
+            tier("Proton", '🔴'),
+            tier("Hydrogen", '💧'),
+            tier("Helium", '🎈'),
+            tier("Carbon", '💎'),
+            tier("Oxygen", '💨'),
+            tier("Neon", '🏮'),
+            tier("Silicon", '💻'),
+            tier("Nickel", '🧲'),
+            tier("Iron", '🔩'),
+            tier("Gold", '🪙'),
+            tier("Uranium", '🟢'),
         ],
         facts: facts::fusion::FACTS,
     },
-    // The web version draws these tiers as sprites too. See web/src/sprites/.
+    // The page draws these tiers as sprites too. See web/src/sprites/.
     Theme {
         id: "computing",
         name: "Computing",
         win_message: "You built the Internet!",
         extra_tier: Some(2),
         tiers: &[
-            tier("Transistor", '🔌', 28, 231),
-            tier("Logic gate", '🚪', 71, 16),
-            tier("Flip-flop", '🩴', 65, 231),
-            tier("Adder", '🧮', 37, 16),
-            tier("ALU", '🔣', 30, 231),
-            tier("CPU", '🧠', 24, 231),
-            tier("Opcode", '🔢', 17, 231),
-            tier("Assembly", '📝', 60, 231),
-            tier("Compiler", '🏭', 130, 231),
-            tier("OS", '💻', 33, 16),
-            tier("App", '📱', 177, 16),
-            tier("Internet", '🌐', 214, 16),
+            tier("Transistor", '🔌'),
+            tier("Logic gate", '🚪'),
+            tier("Flip-flop", '🩴'),
+            tier("Adder", '🧮'),
+            tier("ALU", '🔣'),
+            tier("CPU", '🧠'),
+            tier("Opcode", '🔢'),
+            tier("Assembly", '📝'),
+            tier("Compiler", '🏭'),
+            tier("OS", '💻'),
+            tier("App", '📱'),
+            tier("Internet", '🌐'),
         ],
         facts: facts::computing::FACTS,
     },
     // The history of communication, in the order each way first appeared. The
-    // web version draws these tiers as sprites too. See web/src/sprites/.
+    // page draws these tiers as sprites too. See web/src/sprites/.
     Theme {
         id: "messages",
         name: "Messages",
         win_message: "You built a Smartphone!",
         extra_tier: Some(10),
         tiers: &[
-            tier("Cave art", '🦬', 94, 231),
-            tier("Cuneiform", '🧱', 109, 16),
-            tier("Alphabet", '🔤', 179, 16),
-            tier("Paper", '📜', 131, 231),
-            tier("Printing", '📰', 189, 16),
-            tier("Telegraph", '📨', 29, 231),
-            tier("Telephone", '📞', 223, 16),
-            tier("Radio", '📻', 152, 16),
-            tier("Television", '📺', 61, 231),
-            tier("Satellite", '📡', 217, 16),
-            tier("Email", '📧', 24, 231),
-            tier("Smartphone", '📱', 220, 16),
+            tier("Cave art", '🦬'),
+            tier("Cuneiform", '🧱'),
+            tier("Alphabet", '🔤'),
+            tier("Paper", '📜'),
+            tier("Printing", '📰'),
+            tier("Telegraph", '📨'),
+            tier("Telephone", '📞'),
+            tier("Radio", '📻'),
+            tier("Television", '📺'),
+            tier("Satellite", '📡'),
+            tier("Email", '📧'),
+            tier("Smartphone", '📱'),
         ],
         facts: facts::messages::FACTS,
     },
-    // The web version draws these tiers as sprites too. See web/src/sprites/.
+    // The page draws these tiers as sprites too. See web/src/sprites/.
     // Tiers follow the order the groups first appear in the fossil record. Mosses
     // come late because their oldest certain fossils are only about 330 million
     // years old, though their lineage is much older.
@@ -262,18 +246,18 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You grew a Flower!",
         extra_tier: Some(6),
         tiers: &[
-            tier("Algae", '🌊', 31, 231),
-            tier("Liverwort", '🍀', 180, 16),
-            tier("Clubmoss", '🪴', 229, 16),
-            tier("Fern", '🌿', 189, 16),
-            tier("Horsetail", '🎋', 223, 16),
-            tier("Seed fern", '🌰', 66, 231),
-            tier("Scale tree", '🪵', 194, 16),
-            tier("Moss", '🌱', 145, 16),
-            tier("Conifer", '🌲', 153, 16),
-            tier("Cycad", '🌴', 222, 16),
-            tier("Ginkgo", '🍂', 60, 231),
-            tier("Flower", '🌸', 24, 231),
+            tier("Algae", '🌊'),
+            tier("Liverwort", '🍀'),
+            tier("Clubmoss", '🪴'),
+            tier("Fern", '🌿'),
+            tier("Horsetail", '🎋'),
+            tier("Seed fern", '🌰'),
+            tier("Scale tree", '🪵'),
+            tier("Moss", '🌱'),
+            tier("Conifer", '🌲'),
+            tier("Cycad", '🌴'),
+            tier("Ginkgo", '🍂'),
+            tier("Flower", '🌸'),
         ],
         facts: facts::botany::FACTS,
     },
@@ -286,25 +270,25 @@ pub const THEMES: [Theme; 27] = [
     // 151 Ma, Tyrannosaurus about 69 Ma, Smilodon about 2.5 Ma, and the woolly
     // mammoth about 400,000 years ago. The mammoth genus is older, about 5 Ma,
     // so the top tier is the woolly mammoth. The sea scorpion is the extra tier.
-    // The web version draws these tiers as sprites too. See web/src/sprites/.
+    // The page draws these tiers as sprites too. See web/src/sprites/.
     Theme {
         id: "fossils",
         name: "Fossils",
         win_message: "You raised a Mammoth!",
         extra_tier: Some(2),
         tiers: &[
-            tier("Trilobite", '🪲', 66, 231),
-            abbreviated_tier("Anomalo.", "Anomalocaris", '🦑', 31, 231),
-            abbreviated_tier("Sea scorp.", "Sea scorpion", '🦂', 24, 231),
-            tier("Placoderm", '🦈', 60, 231),
-            tier("Tiktaalik", '🐟', 108, 16),
-            tier("Dimetrodon", '🦎', 187, 16),
-            abbreviated_tier("Ichthyo.", "Ichthyosaur", '🐬', 74, 16),
-            tier("Stegosaur", '🦕', 230, 16),
-            abbreviated_tier("Archaeop.", "Archaeopteryx", '🪶', 223, 16),
-            abbreviated_tier("Tyranno.", "Tyrannosaurus", '🦖', 146, 16),
-            tier("Smilodon", '🐅', 151, 16),
-            tier("Mammoth", '🦣', 195, 16),
+            tier("Trilobite", '🪲'),
+            abbreviated_tier("Anomalo.", "Anomalocaris", '🦑'),
+            abbreviated_tier("Sea scorp.", "Sea scorpion", '🦂'),
+            tier("Placoderm", '🦈'),
+            tier("Tiktaalik", '🐟'),
+            tier("Dimetrodon", '🦎'),
+            abbreviated_tier("Ichthyo.", "Ichthyosaur", '🐬'),
+            tier("Stegosaur", '🦕'),
+            abbreviated_tier("Archaeop.", "Archaeopteryx", '🪶'),
+            abbreviated_tier("Tyranno.", "Tyrannosaurus", '🦖'),
+            tier("Smilodon", '🐅'),
+            tier("Mammoth", '🦣'),
         ],
         facts: facts::fossils::FACTS,
     },
@@ -320,32 +304,32 @@ pub const THEMES: [Theme; 27] = [
     // leaves out Denisovans and Homo floresiensis: their own fossils are younger
     // than the oldest Homo sapiens, so they'd have to come after the top tier.
     // Kenyanthropus, whose only skull is too distorted to settle whether it's
-    // its own genus, is the extra tier. The web version draws these tiers as
-    // sprites. See web/src/sprites/.
+    // its own genus, is the extra tier. The page draws these tiers as sprites.
+    // See web/src/sprites/.
     Theme {
         id: "hominins",
         name: "Hominins",
         win_message: "You became human!",
         extra_tier: Some(4),
         tiers: &[
-            tier("Toumaï", '💀', 180, 16),
-            tier("Orrorin", '🦴', 143, 16),
-            abbreviated_tier("Ardipith.", "Ardipithecus", '🌳', 65, 231),
-            abbreviated_tier("Australop.", "Australopith", '👣', 179, 16),
-            abbreviated_tier("Kenyanth.", "Kenyanthropus", '🪨', 187, 16),
-            abbreviated_tier("Paranth.", "Paranthropus", '🥜', 95, 231),
-            tier("H. habilis", '🔨', 144, 16),
-            tier("H. erectus", '🔥', 23, 231),
-            abbreviated_tier("H. antec.", "H. antecessor", '🧭', 66, 231),
-            abbreviated_tier("Neandert.", "Neanderthal", '🦣', 152, 16),
-            tier("H. naledi", '⭐', 60, 231),
-            tier("H. sapiens", '🧍', 220, 16),
+            tier("Toumaï", '💀'),
+            tier("Orrorin", '🦴'),
+            abbreviated_tier("Ardipith.", "Ardipithecus", '🌳'),
+            abbreviated_tier("Australop.", "Australopith", '👣'),
+            abbreviated_tier("Kenyanth.", "Kenyanthropus", '🪨'),
+            abbreviated_tier("Paranth.", "Paranthropus", '🥜'),
+            tier("H. habilis", '🔨'),
+            tier("H. erectus", '🔥'),
+            abbreviated_tier("H. antec.", "H. antecessor", '🧭'),
+            abbreviated_tier("Neandert.", "Neanderthal", '🦣'),
+            tier("H. naledi", '⭐'),
+            tier("H. sapiens", '🧍'),
         ],
         facts: facts::hominins::FACTS,
     },
     // Chinese dynasties in order, skipping the periods of division between
     // them. Xia, which archaeology hasn't confirmed, is the extra tier, so only
-    // 12-tier boards show it. The web version draws these tiers as sprites too.
+    // 12-tier boards show it. The page draws these tiers as sprites too.
     // See web/src/sprites/.
     Theme {
         id: "dynasties",
@@ -353,25 +337,25 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You reached the Qing!",
         extra_tier: Some(0),
         tiers: &[
-            tier("Xia", '🌊', 222, 16),
-            tier("Shang", '🐢', 60, 231),
-            tier("Zhou", '🔔', 223, 16),
-            tier("Qin", '🧱', 109, 16),
-            tier("Han", '🐫', 31, 231),
-            tier("Jin", '📜', 95, 231),
-            tier("Sui", '🛶', 152, 16),
-            tier("Tang", '🐎', 23, 231),
-            tier("Song", '🧭', 65, 231),
-            tier("Yuan", '🏹', 143, 16),
-            tier("Ming", '🏺', 174, 16),
-            tier("Qing", '🐉', 220, 16),
+            tier("Xia", '🌊'),
+            tier("Shang", '🐢'),
+            tier("Zhou", '🔔'),
+            tier("Qin", '🧱'),
+            tier("Han", '🐫'),
+            tier("Jin", '📜'),
+            tier("Sui", '🛶'),
+            tier("Tang", '🐎'),
+            tier("Song", '🧭'),
+            tier("Yuan", '🏹'),
+            tier("Ming", '🏺'),
+            tier("Qing", '🐉'),
         ],
         facts: facts::dynasties::FACTS,
     },
     // Consonants by place of articulation, from the lips to the throat. Names
-    // stay short enough for a terminal tile, so labiodental is "Lip-teeth" and
-    // postalveolar is "Post-ridge", the ridge being the alveolar ridge. The web
-    // version draws these tiers as sprites. See web/src/sprites/.
+    // stay short enough for a small tile, so labiodental is "Lip-teeth" and
+    // postalveolar is "Post-ridge", the ridge being the alveolar ridge. The
+    // page draws these tiers as sprites. See web/src/sprites/.
     // Epiglottal is the extra tier, so only 12-tier boards show it: it's the
     // rarest place here, and some phoneticians (Esling) count it as part of
     // the pharyngeal place, telling the two apart by manner instead.
@@ -381,25 +365,25 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You reached the glottis!",
         extra_tier: Some(10),
         tiers: &[
-            tier("Bilabial", '👄', 217, 16),
-            tier("Lip-teeth", '🫦', 210, 16),
-            tier("Dental", '🦷', 223, 16),
-            tier("Alveolar", '👅', 222, 16),
-            tier("Post-ridge", '🤫', 193, 16),
-            tier("Retroflex", '🌀', 151, 16),
-            tier("Palatal", '🦴', 116, 16),
-            tier("Velar", '👃', 110, 16),
-            tier("Uvular", '🍇', 67, 16),
-            tier("Pharyngeal", '🧣', 61, 231),
-            tier("Epiglottal", '🚪', 96, 231),
-            tier("Glottal", '🎤', 53, 231),
+            tier("Bilabial", '👄'),
+            tier("Lip-teeth", '🫦'),
+            tier("Dental", '🦷'),
+            tier("Alveolar", '👅'),
+            tier("Post-ridge", '🤫'),
+            tier("Retroflex", '🌀'),
+            tier("Palatal", '🦴'),
+            tier("Velar", '👃'),
+            tier("Uvular", '🍇'),
+            tier("Pharyngeal", '🧣'),
+            tier("Epiglottal", '🚪'),
+            tier("Glottal", '🎤'),
         ],
         facts: facts::phonemes::FACTS,
     },
     // Databases in the order they appeared, from the punched cards of the
     // 1890 US census through the first database systems (GE's IDS in use by
     // 1964, then IBM's IMS in 1968) and SQL's start in System R, to Google's
-    // Spanner. The web version draws each tier as a pixel-art sprite of its
+    // Spanner. The page draws each tier as a pixel-art sprite of its
     // era's hardware or a plain symbol of it, never a product's logo. See
     // web/src/sprites/. dBase (dBASE II, 1980) is the extra tier, so only
     // 12-tier boards show it: it's the one desktop product on a ladder of
@@ -410,18 +394,18 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You built Spanner!",
         extra_tier: Some(5),
         tiers: &[
-            tier("Punch card", '🎫', 223, 16),
-            tier("IDS", '🔗', 180, 16),
-            tier("IMS", '🚀', 67, 16),
-            tier("System R", '🔬', 25, 231),
-            tier("Oracle", '🔮', 160, 231),
-            tier("dBase", '💾', 109, 16),
-            tier("Postgres", '🐘', 24, 231),
-            tier("MySQL", '🐬', 173, 16),
-            tier("SQLite", '📱', 117, 16),
-            tier("Bigtable", '🌍', 71, 16),
-            tier("MongoDB", '🍃', 22, 231),
-            tier("Spanner", '🌐', 220, 16),
+            tier("Punch card", '🎫'),
+            tier("IDS", '🔗'),
+            tier("IMS", '🚀'),
+            tier("System R", '🔬'),
+            tier("Oracle", '🔮'),
+            tier("dBase", '💾'),
+            tier("Postgres", '🐘'),
+            tier("MySQL", '🐬'),
+            tier("SQLite", '📱'),
+            tier("Bigtable", '🌍'),
+            tier("MongoDB", '🍃'),
+            tier("Spanner", '🌐'),
         ],
         facts: facts::databases::FACTS,
     },
@@ -431,7 +415,7 @@ pub const THEMES: [Theme; 27] = [
     // another language's text: Indo-Aryan by the gods' names in a Mitanni
     // treaty, since the Rigveda was handed down orally, Greek by Linear B, and
     // Hittite by names in Old Assyrian tablets from Kanesh. Irish counts from
-    // Primitive Irish in Ogham. The web version draws these tiers as sprites
+    // Primitive Irish in Ogham. The page draws these tiers as sprites
     // of the objects that hold that evidence. See web/src/sprites/.
     // Lithuanian, whose first text is the youngest, is the extra tier, so only
     // 12-tier boards show it.
@@ -441,25 +425,25 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You reconstructed PIE!",
         extra_tier: Some(0),
         tiers: &[
-            tier("Lithuanian", '📖', 230, 16),
-            tier("Albanian", '🦅', 224, 16),
-            tier("Slavonic", '🔤', 223, 16),
-            tier("Tocharian", '🐫', 222, 16),
-            tier("Armenian", '🍇', 186, 16),
-            tier("Irish", '🪨', 151, 16),
-            tier("Gothic", '🪶', 152, 16),
-            tier("Latin", '🐺', 174, 16),
-            tier("Indo-Aryan", '🐎', 137, 16),
-            tier("Greek", '🏺', 166, 16),
-            tier("Hittite", '🧱', 94, 231),
-            tier("PIE", '🐑', 214, 16),
+            tier("Lithuanian", '📖'),
+            tier("Albanian", '🦅'),
+            tier("Slavonic", '🔤'),
+            tier("Tocharian", '🐫'),
+            tier("Armenian", '🍇'),
+            tier("Irish", '🪨'),
+            tier("Gothic", '🪶'),
+            tier("Latin", '🐺'),
+            tier("Indo-Aryan", '🐎'),
+            tier("Greek", '🏺'),
+            tier("Hittite", '🧱'),
+            tier("PIE", '🐑'),
         ],
         facts: facts::indo_european::FACTS,
     },
     // Theories of language in the order they were put forward, each dated by
     // its founding work or event, so the order is strictly chronological. The
     // relativity tier is Sapir's, dated by his 1929 essay: Whorf's essays came
-    // after Bloomfield's Language (1933). The web version draws each tier as a
+    // after Bloomfield's Language (1933). The page draws each tier as a
     // pixel-art sprite of one object that stands for it. See web/src/sprites/.
     // Alexandrian philology is the extra tier, so only 12-tier boards show it:
     // it's textual criticism of Homer more than a theory of language, and
@@ -470,18 +454,18 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You reached Optimality!",
         extra_tier: Some(1),
         tiers: &[
-            tier("Panini", '🪷', 222, 16),
-            tier("Alexandria", '📜', 223, 16),
-            tier("Comparison", '🌳', 151, 16),
-            tier("Grimm", '🐺', 181, 16),
-            tier("Neogrammar", '📏', 180, 16),
-            tier("Saussure", '📄', 188, 16),
-            tier("Prague", '🏰', 174, 16),
-            tier("Sapir", '👓', 110, 16),
-            tier("Bloomfield", '🔬', 23, 231),
-            tier("Generative", '🧠', 61, 231),
-            tier("Labov", '🏬', 96, 231),
-            tier("Optimality", '👉', 220, 16),
+            tier("Panini", '🪷'),
+            tier("Alexandria", '📜'),
+            tier("Comparison", '🌳'),
+            tier("Grimm", '🐺'),
+            tier("Neogrammar", '📏'),
+            tier("Saussure", '📄'),
+            tier("Prague", '🏰'),
+            tier("Sapir", '👓'),
+            tier("Bloomfield", '🔬'),
+            tier("Generative", '🧠'),
+            tier("Labov", '🏬'),
+            tier("Optimality", '👉'),
         ],
         facts: facts::theories::FACTS,
     },
@@ -492,7 +476,7 @@ pub const THEMES: [Theme; 27] = [
     // sample different languages, so tiers compare shares, not counts. The
     // climb ends on the three rarest word orders, and OSV, the dominant order
     // in only 4 of 1,376 languages, is the top. With 11 tiers, it fits only
-    // the 4x4 board. The web version draws these tiers as sprites, small
+    // the 4x4 board. The page draws these tiers as sprites, small
     // diagrams of word blocks. See web/src/sprites/syntax.rs.
     Theme {
         id: "syntax",
@@ -500,26 +484,26 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You found OSV!",
         extra_tier: None,
         tiers: &[
-            tier("SubjAffix", '🧩', 230, 16),
-            tier("QParticle", '💬', 229, 16),
-            tier("Evidential", '👀', 222, 16),
-            tier("SOV", '🗾', 216, 16),
-            tier("Clusivity", '🫂', 174, 16),
-            tier("Ergative", '🧊', 152, 16),
-            tier("NoProDrop", '👤', 110, 16),
-            tier("NounClass", '🦁', 67, 16),
-            tier("VOS", '🌴', 23, 231),
-            tier("OVS", '🐆', 61, 231),
-            tier("OSV", '💎', 54, 231),
+            tier("SubjAffix", '🧩'),
+            tier("QParticle", '💬'),
+            tier("Evidential", '👀'),
+            tier("SOV", '🗾'),
+            tier("Clusivity", '🫂'),
+            tier("Ergative", '🧊'),
+            tier("NoProDrop", '👤'),
+            tier("NounClass", '🦁'),
+            tier("VOS", '🌴'),
+            tier("OVS", '🐆'),
+            tier("OSV", '💎'),
         ],
         facts: facts::syntax::FACTS,
     },
     // Philosophers of the 19th and 20th centuries, from Hegel to Sartre, the
     // line-up of a standard survey course, in order of birth. Wittgenstein
     // and Heidegger were both born in 1889, Wittgenstein first, in April.
-    // Three names are too long for the terminal's tiles, so the tiles shorten
-    // them where the word divides, and the panel and the web show them whole.
-    // The web version draws these tiers as pixel-art portraits. See
+    // Three names are too long for small tiles, so those shorten them where
+    // the word divides, and everywhere else shows them whole.
+    // The page draws these tiers as pixel-art portraits. See
     // web/src/sprites/philosophers.rs.
     // Mill is the extra tier, so only 12-tier boards show him: the course
     // follows two lines, idealism to existentialism and Frege to
@@ -530,18 +514,18 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You reached Sartre!",
         extra_tier: Some(2),
         tiers: &[
-            tier("Hegel", '🦉', 230, 16),
-            abbreviated_tier("Schopen.", "Schopenhauer", '🐩', 223, 16),
-            tier("Mill", '🗽', 194, 16),
-            abbreviated_tier("Kierke.", "Kierkegaard", '🎭', 217, 16),
-            tier("Marx", '🏭', 167, 16),
-            tier("Nietzsche", '🔨', 179, 16),
-            tier("Frege", '⭐', 152, 16),
-            tier("Husserl", '🔍', 146, 16),
-            tier("Russell", '💈', 67, 16),
-            abbreviated_tier("Wittgen.", "Wittgenstein", '🪜', 60, 231),
-            tier("Heidegger", '🌲', 22, 231),
-            tier("Sartre", '🚪', 53, 231),
+            tier("Hegel", '🦉'),
+            abbreviated_tier("Schopen.", "Schopenhauer", '🐩'),
+            tier("Mill", '🗽'),
+            abbreviated_tier("Kierke.", "Kierkegaard", '🎭'),
+            tier("Marx", '🏭'),
+            tier("Nietzsche", '🔨'),
+            tier("Frege", '⭐'),
+            tier("Husserl", '🔍'),
+            tier("Russell", '💈'),
+            abbreviated_tier("Wittgen.", "Wittgenstein", '🪜'),
+            tier("Heidegger", '🌲'),
+            tier("Sartre", '🚪'),
         ],
         facts: facts::philosophers::FACTS,
     },
@@ -550,7 +534,7 @@ pub const THEMES: [Theme; 27] = [
     // ancient estimates. Zeno and Empedocles were born about the same time,
     // and Zeno comes first because Apollodorus put his prime twenty years
     // earlier. Democritus, though counted among the pre-Socratics, was born
-    // after Socrates. The web version draws these tiers as pixel-art
+    // after Socrates. The page draws these tiers as pixel-art
     // portraits. See web/src/sprites/greek.rs.
     // Empedocles is the extra tier, so only 12-tier boards show him: the
     // course carries Democritus's answer to Parmenides on to Epicurus.
@@ -560,24 +544,24 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You reached Epicurus!",
         extra_tier: Some(6),
         tiers: &[
-            tier("Thales", '💧', 195, 16),
-            abbreviated_tier("Anaximan.", "Anaximander", '🐟', 223, 16),
-            tier("Pythagoras", '📐', 187, 16),
-            tier("Heraclitus", '🔥', 209, 16),
-            tier("Parmenides", '🌙', 189, 16),
-            tier("Zeno", '🐢', 151, 16),
-            tier("Empedocles", '🌋', 166, 16),
-            tier("Socrates", '🪰', 137, 16),
-            tier("Democritus", '😄', 110, 16),
-            tier("Plato", '🏫', 67, 16),
-            tier("Aristotle", '🐙', 24, 231),
-            tier("Epicurus", '🏡', 22, 231),
+            tier("Thales", '💧'),
+            abbreviated_tier("Anaximan.", "Anaximander", '🐟'),
+            tier("Pythagoras", '📐'),
+            tier("Heraclitus", '🔥'),
+            tier("Parmenides", '🌙'),
+            tier("Zeno", '🐢'),
+            tier("Empedocles", '🌋'),
+            tier("Socrates", '🪰'),
+            tier("Democritus", '😄'),
+            tier("Plato", '🏫'),
+            tier("Aristotle", '🐙'),
+            tier("Epicurus", '🏡'),
         ],
         facts: facts::greek::FACTS,
     },
     // Milestones of the French Revolution in order, from the Estates-General of
     // May 1789 to Bonaparte's coup of 18 Brumaire, November 1799, where most
-    // histories end it. The web version draws each tier as a pixel-art sprite
+    // histories end it. The page draws each tier as a pixel-art sprite
     // of an emblem of its event. See web/src/sprites/. The Women's March on
     // Versailles is the extra tier, so only 12-tier boards show it: of the
     // twelve, it's the one a short course most often folds into another.
@@ -587,24 +571,24 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You reached 18 Brumaire!",
         extra_tier: Some(4),
         tiers: &[
-            tier("Estates", '🪶', 230, 16),
-            abbreviated_tier("Tennis.", "Tennis Oath", '🎾', 187, 16),
-            tier("Bastille", '🏰', 248, 16),
-            abbreviated_tier("Rights.", "Rights of Man", '📜', 223, 16),
-            abbreviated_tier("Women's M.", "Women's March", '🥖', 180, 16),
-            tier("Varennes", '🐎', 137, 16),
-            tier("Republic", '🐓', 75, 16),
-            tier("Regicide", '👑', 220, 16),
-            tier("Terror", '🔪', 160, 231),
-            tier("Thermidor", '🦞', 209, 16),
-            tier("Directory", '🎩', 54, 231),
-            tier("Brumaire", '🌁', 19, 231),
+            tier("Estates", '🪶'),
+            abbreviated_tier("Tennis.", "Tennis Oath", '🎾'),
+            tier("Bastille", '🏰'),
+            abbreviated_tier("Rights.", "Rights of Man", '📜'),
+            abbreviated_tier("Women's M.", "Women's March", '🥖'),
+            tier("Varennes", '🐎'),
+            tier("Republic", '🐓'),
+            tier("Regicide", '👑'),
+            tier("Terror", '🔪'),
+            tier("Thermidor", '🦞'),
+            tier("Directory", '🎩'),
+            tier("Brumaire", '🌁'),
         ],
         facts: facts::revolution::FACTS,
     },
     // Ciphers in the order they appear in the record, from the letter swaps
     // of the Hebrew Bible to the post-quantum standard NIST approved in 2024.
-    // The web version draws each tier as a pixel-art sprite of its device or
+    // The page draws each tier as a pixel-art sprite of its device or
     // a symbol of it. See web/src/sprites/.
     // The scytale is the extra tier, so only 12-tier boards show it: it's the
     // least certain, since some historians doubt it ever hid a message.
@@ -614,18 +598,18 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You went post-quantum!",
         extra_tier: Some(1),
         tiers: &[
-            tier("Atbash", '📜', 230, 16),
-            tier("Scytale", '🪵', 223, 16),
-            tier("Caesar", '🦅', 174, 16),
-            tier("al-Kindi", '📊', 179, 16),
-            tier("Alberti", '🧭', 108, 16),
-            tier("Vigenère", '🔑', 109, 16),
-            abbreviated_tier("One-time.", "One-time pad", '📓', 137, 16),
-            tier("Enigma", '💡', 101, 16),
-            tier("DES", '🧱', 66, 16),
-            tier("RSA", '🔐', 24, 231),
-            tier("AES", '🔒', 22, 231),
-            tier("ML-KEM", '💠', 54, 231),
+            tier("Atbash", '📜'),
+            tier("Scytale", '🪵'),
+            tier("Caesar", '🦅'),
+            tier("al-Kindi", '📊'),
+            tier("Alberti", '🧭'),
+            tier("Vigenère", '🔑'),
+            abbreviated_tier("One-time.", "One-time pad", '📓'),
+            tier("Enigma", '💡'),
+            tier("DES", '🧱'),
+            tier("RSA", '🔐'),
+            tier("AES", '🔒'),
+            tier("ML-KEM", '💠'),
         ],
         facts: facts::cryptography::FACTS,
     },
@@ -635,7 +619,7 @@ pub const THEMES: [Theme; 27] = [
     // Empire. The estimates are measured on atlas maps, so close pairs such as
     // Rome (5.0 million km²) and the Achaemenids (5.5) could swap under other
     // estimates. Qing and Han are left out, since Dynasties has them.
-    // The web version draws these tiers as sprites, each an object or building
+    // The page draws these tiers as sprites, each an object or building
     // the empire is known for. See web/src/sprites/.
     // Assyria is the extra tier, so only 12-tier boards show it: Akkad already
     // stands for Mesopotamia, and the boards without it keep every continent.
@@ -645,43 +629,43 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You built the British Empire!",
         extra_tier: Some(2),
         tiers: &[
-            tier("Akkadian", '👑', 223, 16),
-            tier("Mali", '🪙', 220, 16),
-            tier("Assyrian", '🦁', 187, 16),
-            tier("Inca", '🦙', 173, 16),
-            tier("Mughal", '🐘', 115, 16),
-            tier("Roman", '🦅', 167, 16),
-            tier("Achaemenid", '🐎', 74, 16),
-            tier("Umayyad", '🕌', 22, 231),
-            tier("Spanish", '🚢', 136, 16),
-            tier("Russian", '🚂', 67, 16),
-            tier("Mongol", '🏹', 94, 231),
-            tier("British", '🌍', 54, 231),
+            tier("Akkadian", '👑'),
+            tier("Mali", '🪙'),
+            tier("Assyrian", '🦁'),
+            tier("Inca", '🦙'),
+            tier("Mughal", '🐘'),
+            tier("Roman", '🦅'),
+            tier("Achaemenid", '🐎'),
+            tier("Umayyad", '🕌'),
+            tier("Spanish", '🚢'),
+            tier("Russian", '🚂'),
+            tier("Mongol", '🏹'),
+            tier("British", '🌍'),
         ],
         facts: facts::empires::FACTS,
     },
     // A starship's crew, from the newest cadet to the captain, as generic
     // science-fiction roles rather than any one story's. Each fact is real
-    // history: where the word came from, or someone who did the job. The web
-    // version draws these tiers as sprites.
+    // history: where the word came from, or someone who did the job. The
+    // page draws these tiers as sprites.
     Theme {
         id: "scifi",
         name: "Sci-Fi",
         win_message: "You made Captain!",
         extra_tier: Some(1),
         tiers: &[
-            tier("Cadet", '🔰', 188, 16),
-            tier("Mechanic", '🔧', 223, 16),
-            tier("Medic", '🩺', 217, 16),
-            tier("Marine", '🪖', 180, 16),
-            tier("Pilot", '🚀', 110, 16),
-            tier("Scientist", '🧪', 140, 16),
-            tier("Engineer", '🔩', 60, 231),
-            tier("Navigator", '🧭', 23, 231),
-            tier("Robot", '🤖', 172, 16),
-            tier("Android", '🦾', 18, 231),
-            tier("Commander", '🏅', 124, 231),
-            tier("Captain", '🌟', 220, 16),
+            tier("Cadet", '🔰'),
+            tier("Mechanic", '🔧'),
+            tier("Medic", '🩺'),
+            tier("Marine", '🪖'),
+            tier("Pilot", '🚀'),
+            tier("Scientist", '🧪'),
+            tier("Engineer", '🔩'),
+            tier("Navigator", '🧭'),
+            tier("Robot", '🤖'),
+            tier("Android", '🦾'),
+            tier("Commander", '🏅'),
+            tier("Captain", '🌟'),
         ],
         facts: facts::scifi::FACTS,
     },
@@ -689,7 +673,7 @@ pub const THEMES: [Theme; 27] = [
     // standard Chinese philosophy survey, in order of birth. Laozi's dates are
     // the Shiji's tradition, which makes him an older contemporary of
     // Confucius, and some scholars doubt he lived at all. Early dates are
-    // estimates. The web version draws these tiers as pixel-art portraits. See
+    // estimates. The page draws these tiers as pixel-art portraits. See
     // web/src/sprites/chinese.rs.
     // Yang Zhu is the extra tier, so only 12-tier boards show him: no book of
     // his survives, and he's known mostly through Mencius's attacks on him.
@@ -699,18 +683,18 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You reached Wang Yangming!",
         extra_tier: Some(3),
         tiers: &[
-            tier("Laozi", '🐂', 230, 16),
-            tier("Confucius", '🎵', 223, 16),
-            tier("Mozi", '🏯', 187, 16),
-            tier("Yang Zhu", '👤', 158, 16),
-            tier("Mencius", '🌱', 150, 16),
-            tier("Zhuangzi", '🦋', 153, 16),
-            tier("Xunzi", '🪵', 180, 16),
-            tier("Han Feizi", '🐇', 209, 16),
-            abbreviated_tier("Dong Zh.", "Dong Zhongshu", '🌗', 72, 16),
-            tier("Wang Bi", '🌑', 103, 16),
-            tier("Zhu Xi", '📖', 124, 231),
-            abbreviated_tier("Wang Yang.", "Wang Yangming", '🎍', 17, 231),
+            tier("Laozi", '🐂'),
+            tier("Confucius", '🎵'),
+            tier("Mozi", '🏯'),
+            tier("Yang Zhu", '👤'),
+            tier("Mencius", '🌱'),
+            tier("Zhuangzi", '🦋'),
+            tier("Xunzi", '🪵'),
+            tier("Han Feizi", '🐇'),
+            abbreviated_tier("Dong Zh.", "Dong Zhongshu", '🌗'),
+            tier("Wang Bi", '🌑'),
+            tier("Zhu Xi", '📖'),
+            abbreviated_tier("Wang Yang.", "Wang Yangming", '🎍'),
         ],
         facts: facts::chinese::FACTS,
     },
@@ -720,7 +704,7 @@ pub const THEMES: [Theme; 27] = [
     // uncertain by centuries, so the order follows the usual estimates:
     // Kapila is known only from legend, Ajita was an elder of the Buddha's,
     // Kanada's sutra is put about 100 BC, and Gautama's and Patanjali's in the
-    // first centuries AD, before Nagarjuna. The web version draws these tiers
+    // first centuries AD, before Nagarjuna. The page draws these tiers
     // as sprites in each tradition's iconography. See web/src/sprites/.
     // Patanjali is the extra tier, so only 12-tier boards
     // show him: Yoga shares Samkhya's metaphysics, which Kapila stands for.
@@ -730,18 +714,18 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You reached Ramanuja!",
         extra_tier: Some(7),
         tiers: &[
-            abbreviated_tier("Yajnaval.", "Yajnavalkya", '🐄', 230, 16),
-            tier("Kapila", '🔢', 194, 16),
-            tier("Mahavira", '🐜', 223, 16),
-            tier("Ajita", '🧶', 187, 16),
-            tier("Buddha", '🪷', 218, 16),
-            tier("Kanada", '🌾', 221, 16),
-            tier("Gautama", '🔍', 215, 16),
-            tier("Patanjali", '🧘', 208, 16),
-            tier("Nagarjuna", '🐍', 108, 16),
-            tier("Vasubandhu", '💭', 166, 16),
-            tier("Shankara", '🧭', 88, 231),
-            tier("Ramanuja", '🙏', 54, 231),
+            abbreviated_tier("Yajnaval.", "Yajnavalkya", '🐄'),
+            tier("Kapila", '🔢'),
+            tier("Mahavira", '🐜'),
+            tier("Ajita", '🧶'),
+            tier("Buddha", '🪷'),
+            tier("Kanada", '🌾'),
+            tier("Gautama", '🔍'),
+            tier("Patanjali", '🧘'),
+            tier("Nagarjuna", '🐍'),
+            tier("Vasubandhu", '💭'),
+            tier("Shankara", '🧭'),
+            tier("Ramanuja", '🙏'),
         ],
         facts: facts::indian::FACTS,
     },
@@ -751,7 +735,7 @@ pub const THEMES: [Theme; 27] = [
     // in the foundations of mathematics and its answers in Gödel's
     // incompleteness and Turing's machine. Turing's machine settled Hilbert's
     // decision problem, the heir of Leibniz's dream of deciding any question by
-    // calculation, so it closes the story. The web version draws these tiers
+    // calculation, so it closes the story. The page draws these tiers
     // as pixel-art objects. See web/src/sprites/logic.rs. Modal logic is
     // the extra tier, so only 12-tier boards show it: it branches off the main
     // line from Aristotle to Turing.
@@ -761,18 +745,18 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You built a Turing machine!",
         extra_tier: Some(9),
         tiers: &[
-            tier("Syllogism", '📜', 230, 16),
-            abbreviated_tier("Stoic.", "Stoic logic", '🔗', 223, 16),
-            abbreviated_tier("Supposit.", "Supposition", '💬', 181, 16),
-            tier("Calculemus", '🧮', 186, 16),
-            tier("Boolean", '💡', 153, 16),
-            tier("Quantifier", '🌐', 116, 16),
-            abbreviated_tier("Peano ax.", "Peano axioms", '🪜', 150, 16),
-            tier("Paradox", '💈', 209, 16),
-            tier("Principia", '📚', 131, 231),
-            tier("Modal", '🎲', 98, 231),
-            tier("Incomplete", '🧩', 24, 231),
-            tier("Computable", '💻', 22, 231),
+            tier("Syllogism", '📜'),
+            abbreviated_tier("Stoic.", "Stoic logic", '🔗'),
+            abbreviated_tier("Supposit.", "Supposition", '💬'),
+            tier("Calculemus", '🧮'),
+            tier("Boolean", '💡'),
+            tier("Quantifier", '🌐'),
+            abbreviated_tier("Peano ax.", "Peano axioms", '🪜'),
+            tier("Paradox", '💈'),
+            tier("Principia", '📚'),
+            tier("Modal", '🎲'),
+            tier("Incomplete", '🧩'),
+            tier("Computable", '💻'),
         ],
         facts: facts::logic::FACTS,
     },
@@ -781,7 +765,7 @@ pub const THEMES: [Theme; 27] = [
     // named for its first book, and its year is that of the edition its fact
     // is about: Beowulf's only manuscript, the Shidetang printing of Journey
     // to the West, and Galland's French Nights, the edition that brought them
-    // to Europe. The web version draws each tier as a pixel-art sprite of a
+    // to Europe. The page draws each tier as a pixel-art sprite of a
     // motif from the work or its tradition. See web/src/sprites/.
     // Conan is the extra tier, so only 12-tier boards show it: pulp short
     // stories are the most niche of the twelve, and the boards without it keep
@@ -792,18 +776,18 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You reached Hogwarts!",
         extra_tier: Some(7),
         tiers: &[
-            tier("Beowulf", '🐉', 230, 16),
-            abbreviated_tier("Morte.", "Morte Darthur", '🏰', 222, 16),
-            tier("Xiyouji", '🐒', 115, 16),
-            tier("Les Contes", '🧚', 183, 16),
-            tier("Nights", '🪔', 215, 16),
-            tier("Grimm", '🐺', 150, 16),
-            tier("Alice", '🐇', 217, 16),
-            tier("Conan", '🪓', 173, 16),
-            tier("The Hobbit", '💍', 65, 16),
-            tier("Fellowship", '🌋', 88, 231),
-            tier("Earthsea", '🌊', 24, 231),
-            abbreviated_tier("Harry P.", "Harry Potter", '🪄', 53, 231),
+            tier("Beowulf", '🐉'),
+            abbreviated_tier("Morte.", "Morte Darthur", '🏰'),
+            tier("Xiyouji", '🐒'),
+            tier("Les Contes", '🧚'),
+            tier("Nights", '🪔'),
+            tier("Grimm", '🐺'),
+            tier("Alice", '🐇'),
+            tier("Conan", '🪓'),
+            tier("The Hobbit", '💍'),
+            tier("Fellowship", '🌋'),
+            tier("Earthsea", '🌊'),
+            abbreviated_tier("Harry P.", "Harry Potter", '🪄'),
         ],
         facts: facts::fantasy_works::FACTS,
     },
@@ -812,10 +796,9 @@ pub const THEMES: [Theme; 27] = [
     // standard course, in order of birth. Several were Persian, and
     // Maimonides was Jewish, but each wrote his major works in Arabic (the
     // Guide in Arabic set in Hebrew letters). Falsafa is Arabic for
-    // philosophy. Two names are too long for the terminal's tiles, so the
-    // tiles shorten them and the panel and the web show them whole. The web
-    // version draws these tiers as pixel-art portraits. See
-    // web/src/sprites/arabic.rs.
+    // philosophy. Two names are too long for small tiles, so those shorten
+    // them and everywhere else shows them whole. The page draws these tiers
+    // as pixel-art portraits. See web/src/sprites/arabic.rs.
     // Al-Razi is the extra tier, so only 12-tier boards show him: most of his
     // philosophy is lost, and he stands outside the line from al-Kindi
     // through al-Farabi and Ibn Sina to Ibn Rushd that the course follows.
@@ -825,25 +808,25 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You reached Mulla Sadra!",
         extra_tier: Some(1),
         tiers: &[
-            tier("al-Kindi", '🔦', 230, 16),
-            tier("al-Razi", '🧪', 223, 16),
-            tier("al-Farabi", '🎵', 187, 16),
-            tier("Ibn Sina", '💊', 180, 16),
-            tier("al-Ghazali", '🔥', 216, 16),
-            tier("Ibn Tufayl", '🦌', 151, 16),
-            tier("Ibn Rushd", '📜', 109, 16),
-            tier("Maimonides", '🧭', 179, 16),
-            tier("Suhrawardi", '🌅', 173, 16),
-            tier("Ibn Arabi", '🕋', 30, 231),
-            abbreviated_tier("Ibn Khald.", "Ibn Khaldun", '👑', 25, 231),
-            abbreviated_tier("Mulla Sad.", "Mulla Sadra", '🌀', 54, 231),
+            tier("al-Kindi", '🔦'),
+            tier("al-Razi", '🧪'),
+            tier("al-Farabi", '🎵'),
+            tier("Ibn Sina", '💊'),
+            tier("al-Ghazali", '🔥'),
+            tier("Ibn Tufayl", '🦌'),
+            tier("Ibn Rushd", '📜'),
+            tier("Maimonides", '🧭'),
+            tier("Suhrawardi", '🌅'),
+            tier("Ibn Arabi", '🕋'),
+            abbreviated_tier("Ibn Khald.", "Ibn Khaldun", '👑'),
+            abbreviated_tier("Mulla Sad.", "Mulla Sadra", '🌀'),
         ],
         facts: facts::arabic::FACTS,
     },
     // Landmark works of science fiction in the order they were published,
     // from Lucian's voyage to the Moon to Liu Cixin's first contact, across
-    // Greek, Latin, English, French, Russian, Polish and Chinese. The web
-    // version draws each tier as a pixel-art sprite of a motif from its story.
+    // Greek, Latin, English, French, Russian, Polish and Chinese. The
+    // page draws each tier as a pixel-art sprite of a motif from its story.
     // See web/src/sprites/.
     // Somnium is the extra tier, so only 12-tier boards show it: True History
     // already makes the trip to the Moon, and the boards without it keep both
@@ -854,18 +837,18 @@ pub const THEMES: [Theme; 27] = [
         win_message: "You made first contact!",
         extra_tier: Some(1),
         tiers: &[
-            abbreviated_tier("True Hist.", "True History", '🌙', 230, 16),
-            tier("Somnium", '🔭', 189, 16),
-            abbreviated_tier("Blazing W.", "Blazing World", '🔥', 215, 16),
-            abbreviated_tier("Frankenst.", "Frankenstein", '🧟', 108, 16),
-            abbreviated_tier("20000 L.", "20000 Leagues", '🦑', 67, 16),
-            abbreviated_tier("Time Mach.", "Time Machine", '🕐', 180, 16),
-            tier("We", '🔢', 152, 16),
-            tier("Foundation", '🌌', 61, 231),
-            tier("Solaris", '🌊', 30, 231),
-            tier("Dune", '🐛', 172, 16),
-            abbreviated_tier("Neuroman.", "Neuromancer", '💾', 22, 231),
-            tier("Three-Body", '🌞', 88, 231),
+            abbreviated_tier("True Hist.", "True History", '🌙'),
+            tier("Somnium", '🔭'),
+            abbreviated_tier("Blazing W.", "Blazing World", '🔥'),
+            abbreviated_tier("Frankenst.", "Frankenstein", '🧟'),
+            abbreviated_tier("20000 L.", "20000 Leagues", '🦑'),
+            abbreviated_tier("Time Mach.", "Time Machine", '🕐'),
+            tier("We", '🔢'),
+            tier("Foundation", '🌌'),
+            tier("Solaris", '🌊'),
+            tier("Dune", '🐛'),
+            abbreviated_tier("Neuroman.", "Neuromancer", '💾'),
+            tier("Three-Body", '🌞'),
         ],
         facts: facts::scifi_works::FACTS,
     },
@@ -926,11 +909,6 @@ pub const MODES: [Mode; 3] = [
         top_rank: 12,
     },
 ];
-
-/// The index of the mode with this id.
-pub fn mode_index(id: &str) -> Option<usize> {
-    MODES.iter().position(|mode| mode.id == id)
-}
 
 /// (row, column)
 pub type Cell = (usize, usize);
@@ -1299,30 +1277,23 @@ impl Game {
         self.can_switch_theme()
     }
 
+    /// Themes in the theme tree may be unlocked when themes may be switched,
+    /// so stardust is spent between games, when a new theme can be played.
+    pub fn can_unlock(&self) -> bool {
+        self.can_switch_theme()
+    }
+
+    /// Unlocks a node of the theme tree, spending its cost, if the game allows
+    /// unlocking now and the node can be unlocked. Returns whether it was.
+    pub fn unlock(&self, unlocks: &mut Unlocks, node: usize) -> bool {
+        self.can_unlock() && unlocks.unlock(node)
+    }
+
     /// Whether a theme, by its index, may be chosen now that the board is
     /// this one: it fits the board and it's unlocked in the theme tree. This
     /// is the one place that decides which themes a player can choose.
     pub fn theme_available(&self, index: usize, unlocks: &Unlocks) -> bool {
         self.theme_fits(index) && unlocks.theme_unlocked(self.themes[index].id)
-    }
-
-    /// Moves to the next available theme if switching is allowed. Returns true
-    /// if it changed. The board and score are never touched.
-    pub fn cycle_theme(&mut self, unlocks: &Unlocks) -> bool {
-        if !self.can_switch_theme() {
-            return false;
-        }
-        let count = self.themes.len();
-        let next = (1..count)
-            .map(|step| (self.theme + step) % count)
-            .find(|&index| self.theme_available(index, unlocks));
-        match next {
-            Some(index) => {
-                self.theme = index;
-                true
-            }
-            None => false,
-        }
     }
 
     /// Adds a tile of one of the two lowest ranks to a random empty cell.
@@ -1470,21 +1441,28 @@ mod tests {
     ];
 
     static TWELVE_TIERS: [Tier; 12] = [
-        tier("A", 'A', 1, 0),
-        tier("B", 'B', 2, 0),
-        tier("C", 'C', 3, 0),
-        tier("D", 'D', 4, 0),
-        tier("E", 'E', 5, 0),
-        tier("F", 'F', 6, 0),
-        tier("G", 'G', 7, 0),
-        tier("H", 'H', 8, 0),
-        tier("I", 'I', 9, 0),
-        tier("J", 'J', 10, 0),
-        tier("K", 'K', 11, 0),
-        tier("L", 'L', 12, 0),
+        tier("A", 'A'),
+        tier("B", 'B'),
+        tier("C", 'C'),
+        tier("D", 'D'),
+        tier("E", 'E'),
+        tier("F", 'F'),
+        tier("G", 'G'),
+        tier("H", 'H'),
+        tier("I", 'I'),
+        tier("J", 'J'),
+        tier("K", 'K'),
+        tier("L", 'L'),
     ];
 
     const ELEVEN: usize = 1;
+
+    /// The names of the tiers a board with this top rank uses, lowest first.
+    fn tier_names(theme: &Theme, top_rank: u8) -> Vec<&'static str> {
+        (1..=top_rank)
+            .map(|rank| theme.tier(rank, top_rank).name)
+            .collect()
+    }
 
     #[test]
     fn every_theme_has_eleven_or_twelve_unique_tiers_that_fit() {
@@ -1526,16 +1504,9 @@ mod tests {
                 theme.tiers.iter().map(|t| t.full_name).collect();
             let glyphs: std::collections::HashSet<_> =
                 theme.tiers.iter().map(|t| t.glyph).collect();
-            let backgrounds: std::collections::HashSet<_> =
-                theme.tiers.iter().map(|t| t.bg).collect();
             assert_eq!(
-                (
-                    names.len(),
-                    full_names.len(),
-                    glyphs.len(),
-                    backgrounds.len()
-                ),
-                (count, count, count, count)
+                (names.len(), full_names.len(), glyphs.len()),
+                (count, count, count)
             );
             if let Some(extra) = theme.extra_tier {
                 assert!(extra < count - 1, "{}", theme.id);
@@ -1547,7 +1518,6 @@ mod tests {
                     "{}",
                     tier.full_name
                 );
-                assert_ne!(tier.fg, tier.bg);
             }
             for fact in theme.facts {
                 assert!(!fact.is_empty(), "{} has an empty fact", theme.id);
@@ -1691,14 +1661,14 @@ mod tests {
         ];
         assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {
-            let names: Vec<_> = theme.tiers_for(11).map(|t| t.name).collect();
+            let names = tier_names(theme, 11);
             assert_eq!(names.join("|"), before, "{}", theme.id);
             // An 11-tier theme has no tier to skip and no 12-tier boards.
             let Some(extra) = theme.extra_tier else {
                 assert_eq!(theme.tiers.len(), 11, "{}", theme.id);
                 continue;
             };
-            let all: Vec<_> = theme.tiers_for(12).map(|t| t.name).collect();
+            let all = tier_names(theme, 12);
             assert_eq!(all, theme.tiers.iter().map(|t| t.name).collect::<Vec<_>>());
             assert!(!names.contains(&theme.tiers[extra].name), "{}", theme.id);
         }
@@ -1722,8 +1692,7 @@ mod tests {
             assert_eq!(eleven.tier_index(rank, 11), rank as usize - 1);
             assert_eq!(eleven.fact(rank, 11), eleven.facts[rank as usize - 1]);
         }
-        let names: Vec<_> = eleven.tiers_for(11).map(|t| t.name).collect();
-        assert_eq!(names.join(""), "ABCDEFGHIJK");
+        assert_eq!(tier_names(eleven, 11).join(""), "ABCDEFGHIJK");
         assert_eq!(eleven.tier(11, 11).name, "K");
     }
 
@@ -1753,35 +1722,17 @@ mod tests {
             assert!(!game.theme_fits(MIXED.len()));
             game.set_theme(ELEVEN);
             assert_eq!(game.theme, 0);
-            // Cycling skips it, both from the theme before it and after it.
-            assert!(game.cycle_theme(&Unlocks::every_theme()));
-            assert_eq!(game.theme, 2);
-            assert!(game.cycle_theme(&Unlocks::every_theme()));
-            assert_eq!(game.theme, 0);
+            // Unlocking it doesn't make it available.
+            assert!(!game.theme_available(ELEVEN, &Unlocks::every_theme()));
+            assert!(game.theme_available(2, &Unlocks::every_theme()));
         }
         // On a 4x4 board it can.
         let mut game = Game::new(1, 0).with_themes(&MIXED);
         assert!(game.theme_fits(ELEVEN));
-        assert!(game.cycle_theme(&Unlocks::every_theme()));
-        assert_eq!(game.theme().id, "eleven");
+        assert!(game.theme_available(ELEVEN, &Unlocks::every_theme()));
         game.set_theme(2);
         game.set_theme(ELEVEN);
-        assert_eq!(game.theme, ELEVEN);
-    }
-
-    #[test]
-    fn cycling_with_no_other_theme_that_fits_changes_nothing() {
-        static ALONE: Mode = Mode {
-            id: "alone",
-            name: "Alone",
-            size: 5,
-            blocked: 0,
-            spawns: 1,
-            top_rank: 12,
-        };
-        let mut game = Game::with_mode(1, 0, &ALONE).with_themes(&MIXED[..2]);
-        assert!(!game.cycle_theme(&Unlocks::every_theme()));
-        assert_eq!(game.theme, 0);
+        assert_eq!(game.theme().id, "eleven");
     }
 
     #[test]
@@ -1803,11 +1754,11 @@ mod tests {
 
     #[test]
     fn loading_a_theme_that_doesnt_fit_the_saved_board_falls_back() {
-        // The terminal loads the board, then the theme.
+        // Loading the board, then the theme.
         let mut game = Game::with_mode(1, 0, &MODES[2]).with_themes(&MIXED);
         game.set_theme(ELEVEN);
         assert_eq!(game.theme, 0);
-        // The web page sets the theme on the default board, then restores the board.
+        // The page sets the theme on the default board, then restores the board.
         let mut game = Game::new(1, 0).with_themes(&MIXED);
         game.set_theme(ELEVEN);
         game.set_mode(&MODES[1], 0);
@@ -1833,24 +1784,21 @@ mod tests {
             assert!(mode.blocked + 4 <= mode.size * mode.size, "{}", mode.id);
             // Themes have tiers for 11- and 12-tier boards.
             assert!((11..=MAX_RANK).contains(&mode.top_rank), "{}", mode.id);
-            assert_eq!(mode_index(mode.id), MODES.iter().position(|m| m == mode));
         }
         let ids: std::collections::HashSet<_> = MODES.iter().map(|m| m.id).collect();
         assert_eq!(ids.len(), MODES.len());
-        assert_eq!(mode_index("4x4"), Some(0));
-        assert_eq!(mode_index("5x5"), Some(1));
         let five = &MODES[1];
+        assert_eq!(five.id, "5x5");
         assert_eq!(
             (five.size, five.blocked, five.spawns, five.top_rank),
             (5, 1, 2, 12)
         );
-        assert_eq!(mode_index("6x6"), Some(2));
         let six = &MODES[2];
+        assert_eq!(six.id, "6x6");
         assert_eq!(
             (six.size, six.blocked, six.spawns, six.top_rank),
             (6, 2, 2, 12)
         );
-        assert_eq!(mode_index("nope"), None);
     }
 
     #[test]
@@ -1861,8 +1809,6 @@ mod tests {
         game.try_move(Left);
         assert_eq!(game.moves, 1);
         assert!(!game.can_switch_theme()); // mid-game
-        assert!(!game.cycle_theme(&everything()));
-        assert_eq!(game.theme, 0);
 
         game.board = Board::from_rows(FULL); // game over
         assert!(game.can_switch_theme());
@@ -1879,14 +1825,48 @@ mod tests {
         assert!(game.can_switch_theme());
     }
 
-    /// A player who has unlocked every node in the theme tree.
-    fn everything() -> Unlocks {
-        let mut unlocks = Unlocks::new();
-        unlocks.earn(u32::MAX);
-        while let Some(node) = unlocks.cheapest_affordable() {
-            unlocks.unlock(node);
-        }
-        unlocks
+    #[test]
+    fn themes_unlock_only_when_they_can_be_switched() {
+        let fusion = tree::node_index("fusion").unwrap();
+        let rich = || {
+            let mut unlocks = Unlocks::new();
+            unlocks.earn(1000);
+            unlocks
+        };
+        let mut game = Game::new(1, 0);
+        // Before the first move.
+        assert!(game.can_unlock());
+        let mut unlocks = rich();
+        assert!(game.unlock(&mut unlocks, fusion));
+        assert!(unlocks.is_unlocked(fusion));
+        assert!(!game.unlock(&mut unlocks, fusion), "already unlocked");
+
+        // Mid-game, nothing is spent.
+        game.board = row([1, 1, 0, 0]);
+        game.try_move(Left);
+        assert!(!game.can_unlock());
+        let mut unlocks = rich();
+        assert!(!game.unlock(&mut unlocks, fusion));
+        assert!(!unlocks.is_unlocked(fusion));
+        assert_eq!(unlocks.dust(), 1000);
+
+        // Game over.
+        game.board = Board::from_rows(FULL);
+        assert!(game.can_unlock());
+        assert!(game.unlock(&mut rich(), fusion));
+
+        // While the win message shows, but not once play continues.
+        game.board = row([T - 1, T - 1, 0, 0]);
+        game.try_move(Left);
+        assert!(game.showing_win());
+        assert!(game.unlock(&mut rich(), fusion));
+        game.continued = true;
+        assert!(!game.can_unlock());
+        assert!(!game.unlock(&mut rich(), fusion));
+
+        // The rule is always the theme switching rule.
+        game.reset();
+        assert_eq!(game.can_unlock(), game.can_switch_theme());
     }
 
     #[test]
@@ -1895,14 +1875,8 @@ mod tests {
         game.board = row([3, 2, 0, 0]);
         game.score = 77;
         let board = game.board;
-        // Cycling visits every theme in the tree in order, then wraps back to
-        // the first.
-        let unlocks = everything();
-        let available: Vec<_> = (0..THEMES.len())
-            .filter(|&i| game.theme_available(i, &unlocks))
-            .collect();
-        for &theme in available.iter().skip(1).chain(&available[..1]) {
-            assert!(game.cycle_theme(&unlocks));
+        for theme in (0..THEMES.len()).rev() {
+            game.set_theme(theme);
             assert_eq!(game.theme, theme);
         }
         assert_eq!((game.board, game.score), (board, 77));
@@ -1911,22 +1885,18 @@ mod tests {
     }
 
     #[test]
-    fn cycling_skips_locked_themes() {
-        let mut game = Game::new(1, 0);
+    fn locked_themes_are_not_available() {
+        let game = Game::new(1, 0);
         let mut unlocks = Unlocks::new();
-        assert!(!game.cycle_theme(&unlocks), "only the root is unlocked");
-        assert_eq!(game.theme, 0);
+        for theme in 0..THEMES.len() {
+            assert_eq!(game.theme_available(theme, &unlocks), theme == 0);
+        }
         unlocks.earn(1000);
         let fantasy = tree::node_index("fantasy").unwrap();
         assert!(unlocks.unlock(fantasy));
-        let fantasy_theme = theme_index("fantasy").unwrap();
-        assert!(game.theme_available(fantasy_theme, &unlocks));
+        assert!(game.theme_available(theme_index("fantasy").unwrap(), &unlocks));
         assert!(!game.theme_available(theme_index("minerals").unwrap(), &unlocks));
         assert!(!game.theme_available(THEMES.len(), &unlocks));
-        assert!(game.cycle_theme(&unlocks));
-        assert_eq!(game.theme, fantasy_theme);
-        assert!(game.cycle_theme(&unlocks));
-        assert_eq!(game.theme, 0);
     }
 
     #[test]
