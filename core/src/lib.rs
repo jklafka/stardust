@@ -1,7 +1,6 @@
 //! The rules of the game, independent of the page that shows it.
 
 pub mod facts;
-pub mod tetris;
 pub mod tree;
 
 use tree::Unlocks;

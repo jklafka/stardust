@@ -9,18 +9,11 @@ mod colors;
 
 use std::sync::Mutex;
 
-use stardust_core::tetris::{self, Action, Piece, Tetris};
 use stardust_core::tree::{self, TREE, Unlocks, dust_for_move};
 use stardust_core::{Cell, Direction, Game, MAX_RANK, MAX_SIZE, MODES, Slide, THEMES};
 
-/// The mode index the page uses for Tetris: one past the merge game's modes.
-const TETRIS_MODE: usize = MODES.len();
-
 struct Session {
     game: Game,
-    tetris: Tetris,
-    /// Tetris is the current mode, so the shared exports describe it.
-    playing_tetris: bool,
     unlocks: Unlocks,
     slides: Vec<Slide>,
     spawned: Vec<Cell>,
@@ -30,70 +23,9 @@ impl Session {
     fn new(seed: u32, best: u32) -> Self {
         Session {
             game: Game::new(seed as u64, best),
-            tetris: Tetris::new(seed as u64, 0),
-            playing_tetris: false,
             unlocks: Unlocks::new(),
             slides: Vec::new(),
             spawned: Vec::new(),
-        }
-    }
-
-    /// Whether a theme can be played in the current mode.
-    fn theme_fits(&self, index: usize) -> bool {
-        if self.playing_tetris {
-            THEMES.get(index).is_some_and(tetris::theme_fits)
-        } else {
-            self.game.theme_fits(index)
-        }
-    }
-
-    /// Whether a theme can be chosen in the current mode: it fits and it's
-    /// unlocked in the theme tree. For the merge game this is
-    /// `Game::theme_available`; Tetris has its own fit.
-    fn theme_available(&self, index: usize) -> bool {
-        if self.playing_tetris {
-            self.theme_fits(index)
-                && THEMES
-                    .get(index)
-                    .is_some_and(|theme| self.unlocks.theme_unlocked(theme.id))
-        } else {
-            self.game.theme_available(index, &self.unlocks)
-        }
-    }
-
-    fn can_switch_theme(&self) -> bool {
-        if self.playing_tetris {
-            self.tetris.can_switch_theme()
-        } else {
-            self.game.can_switch_theme()
-        }
-    }
-
-    /// Whether the current game allows unlocking themes now.
-    fn can_unlock(&self) -> bool {
-        if self.playing_tetris {
-            self.tetris.can_unlock()
-        } else {
-            self.game.can_unlock()
-        }
-    }
-
-    /// Unlocks a node if the current game allows it now. See `Game::unlock`.
-    fn unlock(&mut self, node: usize) -> bool {
-        if self.playing_tetris {
-            self.tetris.unlock(&mut self.unlocks, node)
-        } else {
-            self.game.unlock(&mut self.unlocks, node)
-        }
-    }
-
-    /// The current mode's top rank, which picks the tiers its tier list shows.
-    /// Tetris climbs all of them.
-    fn top_rank(&self) -> u8 {
-        if self.playing_tetris {
-            MAX_RANK
-        } else {
-            self.game.mode().top_rank
         }
     }
 
@@ -108,9 +40,6 @@ impl Session {
         continued: bool,
         moves: u32,
     ) -> bool {
-        if self.playing_tetris {
-            return false;
-        }
         let mode = self.game.mode();
         let cells = mode.size * mode.size;
         let all_set = saved.size == mode.size && saved.filled == (1 << cells) - 1;
@@ -152,7 +81,7 @@ impl Session {
     fn try_move(&mut self, direction: Direction) -> bool {
         self.slides.clear();
         self.spawned.clear();
-        if self.playing_tetris || self.game.showing_win() || self.game.over() {
+        if self.game.showing_win() || self.game.over() {
             return false;
         }
         let Some((result, spawned)) = self.game.try_move(direction) else {
@@ -261,11 +190,7 @@ pub extern "C" fn stardust_init(seed: u32, best: u32) {
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_new_game() {
     with_session(|session| {
-        if session.playing_tetris {
-            session.tetris.reset();
-        } else {
-            session.game.reset();
-        }
+        session.game.reset();
         session.slides.clear();
         session.spawned.clear();
     });
@@ -281,9 +206,7 @@ pub extern "C" fn stardust_try_move(code: u32) -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_continue() {
     with_session(|session| {
-        if session.playing_tetris {
-            session.tetris.continue_playing();
-        } else if session.game.showing_win() {
+        if session.game.showing_win() {
             session.game.continued = true;
         }
     });
@@ -357,24 +280,12 @@ pub extern "C" fn stardust_blocked(r: u32, c: u32) -> u32 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_score() -> u32 {
-    with_session(|session| {
-        if session.playing_tetris {
-            session.tetris.score
-        } else {
-            session.game.score
-        }
-    })
+    with_session(|session| session.game.score)
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_best() -> u32 {
-    with_session(|session| {
-        if session.playing_tetris {
-            session.tetris.best
-        } else {
-            session.game.best
-        }
-    })
+    with_session(|session| session.game.best)
 }
 
 /// Raises the current mode's best score, as when a cloud save has a higher
@@ -382,60 +293,30 @@ pub extern "C" fn stardust_best() -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_raise_best(best: u32) {
     with_session(|session| {
-        let current = if session.playing_tetris {
-            &mut session.tetris.best
-        } else {
-            &mut session.game.best
-        };
-        *current = best.max(*current);
+        session.game.best = best.max(session.game.best);
     })
 }
 
-/// Whether the top tile (or in Tetris, the top level) has been reached, even
-/// if the message was dismissed.
+/// Whether the top tile has been reached, even if the message was dismissed.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_won() -> u32 {
-    with_session(|session| {
-        if session.playing_tetris {
-            session.tetris.won as u32
-        } else {
-            session.game.won as u32
-        }
-    })
+    with_session(|session| session.game.won as u32)
 }
 
 /// Whether the player dismissed the win message and kept playing.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_continued() -> u32 {
-    with_session(|session| {
-        if session.playing_tetris {
-            session.tetris.continued as u32
-        } else {
-            session.game.continued as u32
-        }
-    })
+    with_session(|session| session.game.continued as u32)
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_showing_win() -> u32 {
-    with_session(|session| {
-        if session.playing_tetris {
-            session.tetris.showing_win() as u32
-        } else {
-            session.game.showing_win() as u32
-        }
-    })
+    with_session(|session| session.game.showing_win() as u32)
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_over() -> u32 {
-    with_session(|session| {
-        if session.playing_tetris {
-            session.tetris.over() as u32
-        } else {
-            session.game.over() as u32
-        }
-    })
+    with_session(|session| session.game.over() as u32)
 }
 
 /// How many tiles the last move slid. See `pack_slide`.
@@ -467,23 +348,16 @@ pub extern "C" fn stardust_spawned(index: u32) -> i32 {
     })
 }
 
-/// How many moves the current game has had. In Tetris, how many pieces have
-/// locked.
+/// How many moves the current game has had.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_moves() -> u32 {
-    with_session(|session| {
-        if session.playing_tetris {
-            session.tetris.locks()
-        } else {
-            session.game.moves
-        }
-    })
+    with_session(|session| session.game.moves)
 }
 
-/// How many modes there are: the merge game's boards, then Tetris.
+/// How many modes there are.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_mode_count() -> u32 {
-    TETRIS_MODE as u32 + 1
+    MODES.len() as u32
 }
 
 /// The current mode's index.
@@ -502,30 +376,16 @@ pub extern "C" fn stardust_mode() -> u32 {
 pub extern "C" fn stardust_set_mode(index: u32, best: u32) -> u32 {
     with_session(|session| {
         let index = index as usize;
-        let current = stardust_mode_of(session);
-        if index > TETRIS_MODE {
+        let Some(mode) = MODES.get(index) else {
             return 0;
-        }
-        if index == current {
+        };
+        if index == stardust_mode_of(session) {
             return 1;
         }
-        if !session.can_switch_theme() {
+        if !session.game.can_switch_mode() {
             return 0;
         }
-        if index == TETRIS_MODE {
-            session.tetris.theme = 0;
-            session.tetris.set_theme(session.game.theme);
-            session.tetris.best = best;
-            session.tetris.reset();
-            session.playing_tetris = true;
-        } else {
-            if session.playing_tetris {
-                session.game.theme = session.tetris.theme;
-                session.playing_tetris = false;
-            }
-            // Always a new game, even on the board played before Tetris.
-            session.game.set_mode(&MODES[index], best);
-        }
+        session.game.set_mode(mode, best);
         session.slides.clear();
         session.spawned.clear();
         1
@@ -533,61 +393,46 @@ pub extern "C" fn stardust_set_mode(index: u32, best: u32) -> u32 {
 }
 
 fn stardust_mode_of(session: &Session) -> usize {
-    if session.playing_tetris {
-        TETRIS_MODE
-    } else {
-        let mode = session.game.mode();
-        MODES.iter().position(|m| m == mode).unwrap_or(0)
-    }
+    let mode = session.game.mode();
+    MODES.iter().position(|m| m == mode).unwrap_or(0)
 }
 
 /// Whether the mode may be changed now, which is when the theme may.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_can_switch_mode() -> u32 {
-    with_session(|session| session.can_switch_theme() as u32)
+    with_session(|session| session.game.can_switch_mode() as u32)
 }
 
 /// Where a mode's UTF-8 id is stored in the module's memory.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_mode_id_ptr(mode: u32) -> *const u8 {
-    mode_text(mode, |m| m.id, tetris::ID).map_or(std::ptr::null(), str::as_ptr)
+    MODES
+        .get(mode as usize)
+        .map_or(std::ptr::null(), |m| m.id.as_ptr())
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_mode_id_len(mode: u32) -> u32 {
-    mode_text(mode, |m| m.id, tetris::ID).map_or(0, |t| t.len() as u32)
+    MODES.get(mode as usize).map_or(0, |m| m.id.len() as u32)
 }
 
 /// Where a mode's UTF-8 display name is stored.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_mode_name_ptr(mode: u32) -> *const u8 {
-    mode_text(mode, |m| m.name, tetris::NAME).map_or(std::ptr::null(), str::as_ptr)
+    MODES
+        .get(mode as usize)
+        .map_or(std::ptr::null(), |m| m.name.as_ptr())
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_mode_name_len(mode: u32) -> u32 {
-    mode_text(mode, |m| m.name, tetris::NAME).map_or(0, |t| t.len() as u32)
-}
-
-/// Some text about a merge mode, or `tetris` for the Tetris mode.
-fn mode_text(
-    mode: u32,
-    text: impl Fn(&stardust_core::Mode) -> &'static str,
-    tetris: &'static str,
-) -> Option<&'static str> {
-    match mode as usize {
-        TETRIS_MODE => Some(tetris),
-        index => MODES.get(index).map(text),
-    }
+    MODES.get(mode as usize).map_or(0, |m| m.name.len() as u32)
 }
 
 /// A mode's rules. Bits, lowest first: size, blocked cells, spawns per move,
-/// top rank (8 each). Tetris has only a top rank, since it climbs every tier.
+/// top rank (8 each).
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_mode_rules(mode: u32) -> u32 {
-    if mode as usize == TETRIS_MODE {
-        return (MAX_RANK as u32) << 24;
-    }
     MODES.get(mode as usize).map_or(0, |m| {
         m.size as u32
             | (m.blocked as u32) << 8
@@ -605,29 +450,22 @@ pub extern "C" fn stardust_theme_count() -> u32 {
 /// The current theme's index.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_theme() -> u32 {
-    with_session(|session| {
-        if session.playing_tetris {
-            session.tetris.theme as u32
-        } else {
-            session.game.theme as u32
-        }
-    })
+    with_session(|session| session.game.theme as u32)
 }
 
 /// Whether the theme may be changed now: before the first move, when the game
 /// is over, or while the win message shows.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_can_switch_theme() -> u32 {
-    with_session(|session| session.can_switch_theme() as u32)
+    with_session(|session| session.game.can_switch_theme() as u32)
 }
 
 /// Whether a theme can be played on a mode's board, which needs tiers for its
 /// top rank. 0 if either index is out of range.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_theme_fits(theme: u32, mode: u32) -> u32 {
-    match (THEMES.get(theme as usize), mode as usize) {
-        (Some(theme), TETRIS_MODE) => tetris::theme_fits(theme) as u32,
-        (Some(theme), mode) => MODES.get(mode).is_some_and(|m| theme.fits(m)) as u32,
+    match (THEMES.get(theme as usize), MODES.get(mode as usize)) {
+        (Some(theme), Some(mode)) => theme.fits(mode) as u32,
         _ => 0,
     }
 }
@@ -636,7 +474,11 @@ pub extern "C" fn stardust_theme_fits(theme: u32, mode: u32) -> u32 {
 /// unlocked in the theme tree.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_theme_available(index: u32) -> u32 {
-    with_session(|session| session.theme_available(index as usize) as u32)
+    with_session(|session| {
+        session
+            .game
+            .theme_available(index as usize, &session.unlocks) as u32
+    })
 }
 
 /// Chooses a theme by index. Returns 1 if it is now the current theme, and 0
@@ -647,15 +489,14 @@ pub extern "C" fn stardust_theme_available(index: u32) -> u32 {
 pub extern "C" fn stardust_set_theme(index: u32) -> u32 {
     with_session(|session| {
         let index = index as usize;
-        if !session.theme_available(index) {
+        if !session.game.theme_available(index, &session.unlocks) {
             return 0;
         }
         if index as u32 != stardust_theme_of(session) {
-            if !session.can_switch_theme() {
+            if !session.game.can_switch_theme() {
                 return 0;
             }
             session.game.set_theme(index);
-            session.tetris.set_theme(index);
         }
         1
     })
@@ -783,7 +624,7 @@ pub extern "C" fn stardust_node_available(node: u32) -> u32 {
 /// move, while the win message shows, or when the game is over.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_can_unlock() -> u32 {
-    with_session(|session| session.can_unlock() as u32)
+    with_session(|session| session.game.can_unlock() as u32)
 }
 
 /// Unlocks a node and spends its cost. Returns 1 if it was unlocked now, and 0
@@ -791,15 +632,11 @@ pub extern "C" fn stardust_can_unlock() -> u32 {
 /// the game doesn't allow unlocking now (see `stardust_can_unlock`).
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_unlock(node: u32) -> u32 {
-    with_session(|session| session.unlock(node as usize) as u32)
+    with_session(|session| session.game.unlock(&mut session.unlocks, node as usize) as u32)
 }
 
 fn stardust_theme_of(session: &Session) -> u32 {
-    if session.playing_tetris {
-        session.tetris.theme as u32
-    } else {
-        session.game.theme as u32
-    }
+    session.game.theme as u32
 }
 
 /// Where a theme's UTF-8 id is stored in the module's memory.
@@ -861,8 +698,8 @@ pub extern "C" fn stardust_tier_count(theme: u32) -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_tier_index(theme: u32, rank: u32) -> i32 {
     with_session(|session| {
-        let top_rank = session.top_rank();
-        let fits = session.theme_fits(theme as usize);
+        let top_rank = session.game.mode().top_rank;
+        let fits = session.game.theme_fits(theme as usize);
         match THEMES.get(theme as usize) {
             Some(theme) if fits && (1..=top_rank as u32).contains(&rank) => {
                 theme.tier_index(rank as u8, top_rank) as i32
@@ -903,179 +740,6 @@ pub extern "C" fn stardust_tier_full_name_ptr(theme: u32, tier_index: u32) -> *c
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_tier_full_name_len(theme: u32, tier_index: u32) -> u32 {
     tier(theme, tier_index).map_or(0, |t| t.full_name.len() as u32)
-}
-
-// Tetris. These act on the Tetris game whether or not it is the current mode,
-// but the page uses them only while it is. Pieces are numbered from 1 in
-// `Piece::ALL` order (I, O, T, S, Z, J, L), with 0 for none.
-
-fn piece_code(piece: Option<Piece>) -> u32 {
-    piece.map_or(0, |p| p.index() as u32 + 1)
-}
-
-fn piece_from(code: u32) -> Option<Piece> {
-    Piece::ALL.get((code as usize).checked_sub(1)?).copied()
-}
-
-/// Bits, lowest first: row + 4, column (8 each). The offset keeps rows above
-/// the visible well, which are negative, packable.
-fn pack_well_cell((r, c): (i32, i32)) -> u32 {
-    (r + 4) as u32 | (c as u32) << 8
-}
-
-fn with_tetris<T: Default>(action: impl FnOnce(&mut Tetris) -> T) -> T {
-    with_session(|session| action(&mut session.tetris))
-}
-
-/// Columns and visible rows in the well.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_width() -> u32 {
-    tetris::WIDTH as u32
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_height() -> u32 {
-    tetris::HEIGHT as u32
-}
-
-/// Lets `ms` milliseconds of play pass, if the game is running.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_tick(ms: u32) {
-    with_tetris(|game| game.tick(ms));
-}
-
-/// Actions: 0 left, 1 right, 2 soft drop, 3 hard drop, 4 rotate clockwise, 5
-/// rotate counterclockwise, 6 hold. Any action starts the game. Returns 1 if
-/// anything changed.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_act(code: u32) -> u32 {
-    let action = match code {
-        0 => Action::Left,
-        1 => Action::Right,
-        2 => Action::SoftDrop,
-        3 => Action::HardDrop,
-        4 => Action::RotateClockwise,
-        5 => Action::RotateCounterclockwise,
-        6 => Action::Hold,
-        _ => return 0,
-    };
-    with_tetris(|game| game.act(action) as u32)
-}
-
-/// Whether pieces have begun to fall in this game.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_started() -> u32 {
-    with_tetris(|game| game.started() as u32)
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_paused() -> u32 {
-    with_tetris(|game| game.paused() as u32)
-}
-
-/// Pauses (1) or resumes (0) a game in progress. Returns 1 if it changed.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_set_paused(paused: u32) -> u32 {
-    with_tetris(|game| game.set_paused(paused != 0) as u32)
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_level() -> u32 {
-    with_tetris(|game| game.level())
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_lines() -> u32 {
-    with_tetris(|game| game.lines)
-}
-
-/// The settled piece at a visible cell, or 0 if it's empty or off the well.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_cell(r: u32, c: u32) -> u32 {
-    with_tetris(|game| piece_code(game.cell(r as usize, c as usize)))
-}
-
-/// The falling piece.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_piece() -> u32 {
-    with_tetris(|game| piece_code(Some(game.piece())))
-}
-
-/// One of the falling piece's 4 cells (see `pack_well_cell`).
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_piece_cell(index: u32) -> u32 {
-    with_tetris(|game| {
-        game.piece_cells()
-            .get(index as usize)
-            .map_or(0, |&cell| pack_well_cell(cell))
-    })
-}
-
-/// One of the 4 cells where the falling piece would land.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_ghost_cell(index: u32) -> u32 {
-    with_tetris(|game| {
-        game.ghost_cells()
-            .get(index as usize)
-            .map_or(0, |&cell| pack_well_cell(cell))
-    })
-}
-
-/// The held piece, or 0.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_held() -> u32 {
-    with_tetris(|game| piece_code(game.held()))
-}
-
-/// Whether the held piece can be swapped in now.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_can_hold() -> u32 {
-    with_tetris(|game| game.can_hold() as u32)
-}
-
-/// How many upcoming pieces the page shows.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_preview_count() -> u32 {
-    tetris::PREVIEW as u32
-}
-
-/// An upcoming piece, soonest first, or 0 past the preview.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_preview(index: u32) -> u32 {
-    with_tetris(|game| piece_code(game.preview().nth(index as usize)))
-}
-
-/// One of a piece's 4 cells in its starting orientation, for drawing it on
-/// its own. Bits, lowest first: row, column (4 each).
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_shape_cell(piece: u32, index: u32) -> u32 {
-    piece_from(piece)
-        .and_then(|p| p.shape().get(index as usize).copied())
-        .map_or(0, |(r, c)| r as u32 | (c as u32) << 4)
-}
-
-/// The tier index (as the tier exports take) a piece is drawn as, or -1.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_piece_tier(piece: u32) -> i32 {
-    piece_from(piece).map_or(-1, |p| p.tier() as i32)
-}
-
-/// The tier index a level stands for.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_level_tier(level: u32) -> u32 {
-    tetris::level_tier(level) as u32
-}
-
-/// Pieces locked in this game, which rises by one with each lock.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_locks() -> u32 {
-    with_tetris(|game| game.locks())
-}
-
-/// How many rows the last lock cleared.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_tetris_cleared_count() -> u32 {
-    with_tetris(|game| game.cleared().len() as u32)
 }
 
 #[cfg(test)]
@@ -1341,10 +1005,7 @@ mod tests {
                 let fits = THEMES[theme as usize].fits(&MODES[mode as usize]);
                 assert_eq!(stardust_theme_fits(theme, mode), fits as u32);
             }
-            // Tetris climbs all 12 tiers, so only 12-tier themes fit it.
-            let twelve = THEMES[theme as usize].tiers.len() == 12;
-            assert_eq!(stardust_theme_fits(theme, modes), twelve as u32);
-            assert_eq!(stardust_theme_fits(theme, modes + 1), 0);
+            assert_eq!(stardust_theme_fits(theme, modes), 0);
             // Every theme has an 11- or 12-tier ladder, so it fits the 4x4 board.
             // Only 12-tier themes fit the larger boards.
             assert_eq!(stardust_theme_fits(theme, 0), 1);
@@ -1427,7 +1088,6 @@ mod tests {
         let _turn = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
         stardust_init(1, 0);
         let fusion = tree::node_index("fusion").unwrap() as u32;
-        let botany = tree::node_index("botany").unwrap() as u32;
         with_session(|session| {
             session.unlocks.earn(1000);
             session.game.board = Board::from_rows([[1, 1, 0, 0], [0; 4], [0; 4], [0; 4]]);
@@ -1443,15 +1103,6 @@ mod tests {
         stardust_new_game();
         assert_eq!(stardust_can_unlock(), 1);
         assert_eq!(stardust_unlock(fusion), 1);
-
-        // Tetris follows its own switching rule.
-        assert_eq!(stardust_set_mode(TETRIS_MODE as u32, 0), 1);
-        assert_eq!(stardust_can_unlock(), 1);
-        lock_a_piece();
-        assert_eq!(stardust_can_unlock(), 0);
-        assert_eq!(stardust_unlock(botany), 0);
-        stardust_new_game();
-        assert_eq!(stardust_unlock(botany), 1);
     }
 
     #[test]
@@ -1617,7 +1268,7 @@ mod tests {
     fn mode_exports() {
         let _turn = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
         stardust_init(1, 0);
-        let past = TETRIS_MODE as u32 + 1;
+        let past = MODES.len() as u32;
         assert_eq!(stardust_mode_count(), past);
         assert_eq!(stardust_mode(), 0);
         assert_eq!(stardust_mode_id_len(0), 3);
@@ -1652,160 +1303,5 @@ mod tests {
         stardust_new_game();
         assert_eq!(stardust_set_mode(0, 7), 1);
         assert_eq!((stardust_mode(), stardust_best()), (0, 7));
-    }
-
-    /// Unlocks every theme in the theme tree, for tests about other rules.
-    fn unlock_everything() {
-        with_session(|session| {
-            session.unlocks.earn(u32::MAX);
-            while let Some(node) = session.unlocks.cheapest_affordable() {
-                session.unlocks.unlock(node);
-            }
-        });
-    }
-
-    /// Plays Tetris pieces straight down until one has locked.
-    fn lock_a_piece() {
-        assert_eq!(stardust_tetris_act(3), 1);
-    }
-
-    #[test]
-    fn tetris_is_the_mode_after_the_boards() {
-        let _turn = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
-        stardust_init(1, 0);
-        unlock_everything();
-        let tetris = TETRIS_MODE as u32;
-        let id = stardust_mode_id_ptr(tetris);
-        assert!(!id.is_null());
-        assert_eq!(stardust_mode_id_len(tetris), "tetris".len() as u32);
-        assert_eq!(stardust_mode_name_len(tetris), "Tetris".len() as u32);
-        assert_eq!(stardust_mode_rules(tetris), 12 << 24);
-
-        assert_eq!(stardust_set_theme(2), 1);
-        assert_eq!(stardust_set_mode(tetris, 900), 1);
-        assert_eq!(stardust_mode(), tetris);
-        // The theme and the best score carry over, and Tetris climbs every tier.
-        assert_eq!(stardust_theme(), 2);
-        assert_eq!((stardust_score(), stardust_best()), (0, 900));
-        assert_eq!(stardust_tier_index(0, 2), 1);
-        assert_eq!(stardust_tier_index(0, 12), 11);
-        assert_eq!(stardust_moves(), 0);
-        assert_eq!(stardust_try_move(1), 0, "tiles don't slide in Tetris");
-        stardust_restore_begin();
-        assert_eq!(stardust_restore_commit(0, 0, 0, 0), 0);
-
-        // Before the first piece moves, the theme and board can change.
-        assert_eq!(stardust_can_switch_theme(), 1);
-        assert_eq!(stardust_set_theme(3), 1);
-        lock_a_piece();
-        assert_eq!(stardust_moves(), 1);
-        assert!(stardust_score() > 0);
-        assert_eq!(stardust_can_switch_theme(), 0);
-        assert_eq!(stardust_set_theme(4), 0);
-        assert_eq!(stardust_set_mode(0, 0), 0);
-
-        // A new game allows switching again, and leaving Tetris starts a new
-        // merge game with the theme Tetris had.
-        stardust_new_game();
-        assert_eq!(stardust_score(), 0);
-        assert_eq!(stardust_set_mode(0, 5), 1);
-        assert_eq!(
-            (stardust_mode(), stardust_theme(), stardust_best()),
-            (0, 3, 5)
-        );
-        assert_eq!(stardust_tier_index(0, 2), 2, "4x4 skips Scale's extra tier");
-    }
-
-    #[test]
-    fn leaving_tetris_always_starts_a_new_merge_game() {
-        let _turn = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
-        stardust_init(1, 0);
-        assert!((0..4).any(|d| stardust_try_move(d) == 1));
-        // The win message lets the board change mid-game.
-        with_session(|session| session.game.won = true);
-        assert_eq!(stardust_set_mode(TETRIS_MODE as u32, 0), 1);
-        assert_eq!(stardust_set_mode(0, 0), 1);
-        assert_eq!((stardust_moves(), stardust_won()), (0, 0));
-    }
-
-    #[test]
-    fn tetris_exports_describe_the_well() {
-        let _turn = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
-        stardust_init(1, 0);
-        assert_eq!(stardust_set_mode(TETRIS_MODE as u32, 0), 1);
-        assert_eq!(
-            (stardust_tetris_width(), stardust_tetris_height()),
-            (10, 20)
-        );
-        assert_eq!(stardust_tetris_started(), 0);
-        stardust_tetris_tick(5000);
-        assert_eq!(stardust_tetris_started(), 0, "ticks don't start the game");
-
-        let piece = stardust_tetris_piece();
-        assert!((1..=7).contains(&piece));
-        let next = stardust_tetris_preview(0);
-        assert!((1..=7).contains(&next));
-        assert_eq!(stardust_tetris_preview(stardust_tetris_preview_count()), 0);
-        // Freshly appeared pieces sit at the top of the well, some cells above it.
-        for i in 0..4 {
-            let packed = stardust_tetris_piece_cell(i);
-            let (row, col) = ((packed & 255) as i32 - 4, packed >> 8);
-            assert!(
-                (-2..=0).contains(&row) && (3..=6).contains(&col),
-                "{row} {col}"
-            );
-            let ghost = stardust_tetris_ghost_cell(i);
-            assert!((ghost & 255) as i32 - 4 >= 18);
-        }
-
-        assert_eq!(stardust_tetris_act(99), 0);
-        lock_a_piece();
-        assert_eq!(stardust_tetris_started(), 1);
-        assert_eq!(stardust_tetris_locks(), 1);
-        assert_eq!(stardust_tetris_cleared_count(), 0);
-        assert_eq!(stardust_tetris_piece(), next);
-        let settled = (0..20)
-            .flat_map(|r| (0..10).map(move |c| stardust_tetris_cell(r, c)))
-            .filter(|&p| p == piece)
-            .count();
-        assert_eq!(settled, 4);
-        assert_eq!(stardust_tetris_cell(20, 0), 0);
-        assert_eq!(stardust_tetris_cell(0, 10), 0);
-        assert_eq!((stardust_tetris_level(), stardust_tetris_lines()), (1, 0));
-
-        assert_eq!(stardust_tetris_held(), 0);
-        assert_eq!(stardust_tetris_act(6), 1);
-        assert_eq!(stardust_tetris_held(), next);
-        assert_eq!(stardust_tetris_can_hold(), 0);
-
-        assert_eq!(stardust_tetris_set_paused(1), 1);
-        assert_eq!(stardust_tetris_paused(), 1);
-        assert_eq!(stardust_tetris_act(0), 0);
-        assert_eq!(stardust_tetris_set_paused(0), 1);
-    }
-
-    #[test]
-    fn tetris_pieces_and_levels_map_to_tiers() {
-        // The O piece is a 2x2 square in the top-left of its box.
-        let o = 2;
-        let cells: Vec<u32> = (0..4).map(|i| stardust_tetris_shape_cell(o, i)).collect();
-        assert_eq!(cells, [0, 1 << 4, 1, 1 | 1 << 4]);
-        assert_eq!(stardust_tetris_shape_cell(0, 0), 0);
-        assert_eq!(stardust_tetris_shape_cell(8, 0), 0);
-
-        let tiers: Vec<i32> = (1..=7u32).map(|p| stardust_tetris_piece_tier(p)).collect();
-        assert_eq!(tiers.len(), 7);
-        assert!(tiers.iter().all(|&t| (0..11).contains(&t)));
-        assert_eq!(stardust_tetris_piece_tier(0), -1);
-        assert_eq!(stardust_tetris_piece_tier(8), -1);
-        assert_eq!(stardust_tetris_level_tier(1), 0);
-        assert_eq!(stardust_tetris_level_tier(12), 11);
-        assert_eq!(stardust_tetris_level_tier(30), 11);
-    }
-
-    #[test]
-    fn well_cells_pack_with_an_offset_for_hidden_rows() {
-        assert_eq!(pack_well_cell((-2, 3)), 2 | 3 << 8);
-        assert_eq!(pack_well_cell((19, 9)), 23 | 9 << 8);
     }
 }

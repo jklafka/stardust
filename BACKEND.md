@@ -76,7 +76,8 @@ localStorage keys, and sign-out returns to guest play. A linked device keeps
 its own account snapshot and pending changes in `stardust-player-<user>`. The
 cloud snapshot contains only game storage keys, including best scores, unlocks,
 statistics and preferences. A single revision keeps these values together.
-Tetris saves its board selection and best score, as it does for guests.
+Saves from the removed Tetris mode are still accepted, with their best scores
+and statistics.
 
 GET /api/save reads the current account snapshot. PUT requires the same
 origin, account and current revision, and a snapshot under 32 KB. The server
@@ -100,10 +101,11 @@ number of times:
   read it. What they add to it goes to the base.
 - Game, theme and colors: the most recently played set. `stardust-played`
   holds when that was, and a fingerprint that shows if an older page has
-  changed the game since. A save without a time counts as oldest.
+  changed the game since. A save without a time counts as oldest, and one from
+  the removed Tetris mode, which has no board, loses to any that has one.
 
-A newer game never replaces a board that has unsynced moves, a slide in motion
-or a Tetris round in progress. It stays in the snapshot: the next move makes
+A newer game never replaces a board that has unsynced moves or a slide in
+motion. It stays in the snapshot: the next move makes
 the board on screen the latest, and a reload shows the newer one.
 
 The first time an account signs in on a browser with guest progress, the page

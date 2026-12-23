@@ -2,7 +2,7 @@
 //! they earn by merging tiles. A node can be unlocked once every node it
 //! requires is, and only unlocked themes can be chosen. Only the root, the
 //! default theme, is unlocked at first. Players unlock nodes only when the
-//! game allows switching themes, through `Game::unlock` or `Tetris::unlock`.
+//! game allows switching themes, through `Game::unlock`.
 
 use crate::{MoveResult, theme_index, tile_value};
 
@@ -258,8 +258,8 @@ impl Unlocks {
 
     /// Unlocks a node and spends its cost, if it can be unlocked. Returns
     /// whether it was. This doesn't ask the game: a player's unlock goes
-    /// through `Game::unlock` or `Tetris::unlock`, which also check that
-    /// unlocking is allowed now.
+    /// through `Game::unlock`, which also checks that unlocking is allowed
+    /// now.
     pub fn unlock(&mut self, node: usize) -> bool {
         if !self.can_unlock(node) {
             return false;

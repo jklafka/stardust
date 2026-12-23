@@ -309,6 +309,39 @@ test("the latest game wins with its theme and colors", () => {
   assert.equal(mergeSaves(continued, at(older, 50))["stardust-game"], board(900));
 });
 
+test("a save from the removed Tetris mode never beats a board", () => {
+  const id = A + ":tetris";
+  const tetris = {
+    "stardust-game": '{"v":3,"mode":"tetris"}', "stardust-played": '{"at":900,"of":""}', "stardust-theme": "fusion",
+    "stardust-best-tetris": "700", "stardust-stats": JSON.stringify({ [id]: { games: 1, moves: 2, wins: 0, highest: 3 } }),
+  };
+  const real = { "stardust-game": board(4), "stardust-theme": "botany" };
+  const merged = mergeSaves(tetris, real);
+  assert.deepEqual(mergeSaves(real, tetris, merged), merged);
+  assert.equal(merged["stardust-game"], board(4));
+  assert.equal(merged["stardust-theme"], "botany");
+  assert.equal(merged["stardust-best-tetris"], "700"); // Kept, in case it returns.
+  assert.equal(JSON.parse(merged["stardust-stats"])[id].highest, 3);
+  assert.equal(mergeSaves(tetris)["stardust-game"], tetris["stardust-game"]);
+});
+
+test("an older page's Tetris can't take a board from the cloud's other devices", async t => {
+  const home = await household(t);
+  const phone = await home.device().open();
+  await phone.link("me", never);
+  await phone.open();
+  phone.play(40);
+  await phone.sync();
+  const tetris = '{"v":3,"mode":"tetris"}';
+  // As an older page leaves it: Tetris is the account's latest game.
+  home.db.prepare("UPDATE saved_games SET revision=revision+1, snapshot=?").run(
+    JSON.stringify({ ...home.cloud(), "stardust-game": tetris, "stardust-played": '{"at":9999999999999,"of":""}' }));
+  await phone.sync();
+  await phone.sync();
+  assert.equal(phone.getItem("stardust-game"), board(40));
+  assert.equal(home.cloud()["stardust-game"], board(40));
+});
+
 // Browsers as cloud.js sees them, each with its own copy of the module and
 // its own storage, talking to the real save handler.
 const running = new AsyncLocalStorage();
@@ -475,12 +508,12 @@ test("a board with unsynced moves stays, and the next move makes it the latest",
   assert.equal(home.cloud()["stardust-game"], board(5));
   assert.equal(home.cloud()["stardust-theme"], "scale");
 
-  // A slide or a Tetris round also keeps its board.
+  // A slide also keeps its board.
   phone.busy = true;
   phone.shown.length = 0;
   await phone.sync();
   assert.deepEqual(phone.shown, [false]);
-  phone.played(); // A Tetris piece lands.
+  phone.play(50); // The player goes on with it.
   await phone.sync();
   assert.equal(home.cloud()["stardust-game"], board(50));
 });
