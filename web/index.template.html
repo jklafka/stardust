@@ -86,12 +86,13 @@
           <span id="board-rules" class="visually-hidden"></span>
           <button id="colors-button" class="colors-button" type="button" aria-haspopup="dialog" aria-label="Colors and sound" title="Colors and sound">
             <span class="colors-icon" aria-hidden="true"></span>
+            <span class="colors-text">Colors and sound</span>
           </button>
         </div>
         <p id="theme-note" class="theme-note" hidden>Themes and boards can be changed, and themes unlocked, before the first move or when the game ends.</p>
       </div>
 
-      <aside class="tiers">
+      <aside id="tiers" class="tiers">
         <h2>Lowest to highest</h2>
         <ol id="tier-list"></ol>
       </aside>
@@ -99,6 +100,42 @@
       <!-- Last, so a fact of any length never moves what's above it. -->
       <p id="tier-fact" class="tier-fact" aria-live="polite" hidden></p>
     </div>
+
+    <!-- Phones show only the scores, the board and these two buttons. app.js
+         moves the controls the page hides there into the slots in the two
+         dialogs, and back when the screen has room for the full layout. -->
+    <div class="phone-icons">
+      <button id="info-button" type="button" aria-haspopup="dialog" aria-label="About this theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></svg>
+      </button>
+      <button id="settings-button" type="button" aria-haspopup="dialog" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>
+      </button>
+    </div>
+
+    <dialog id="settings-dialog" class="theme-dialog sheet" aria-labelledby="settings-title">
+      <form method="dialog" class="sheet-top">
+        <h2 id="settings-title">Settings</h2>
+        <button class="sheet-close" aria-label="Close">✕</button>
+      </form>
+      <div class="sheet-body">
+        <div data-holds="new-game"></div>
+        <div data-holds="theme"></div>
+        <section>
+          <h3 class="theme-dialog-title">How to play</h3>
+          <div data-holds="help"></div>
+        </section>
+        <div data-holds="account"></div>
+      </div>
+    </dialog>
+
+    <dialog id="info-dialog" class="theme-dialog sheet" aria-labelledby="info-title">
+      <form method="dialog" class="sheet-top">
+        <h2 id="info-title"></h2>
+        <button class="sheet-close" aria-label="Close">✕</button>
+      </form>
+      <div class="sheet-body" data-holds="tiers"></div>
+    </dialog>
 
     <!-- The theme tree. app.js places a button for each theme and draws the
          lines between them. -->
@@ -157,7 +194,7 @@
     </dialog>
 
     <div id="status" class="visually-hidden" role="status"></div>
-    <footer class="account">
+    <footer id="account" class="account">
       <button id="account-button" type="button" aria-haspopup="dialog">Account</button>
       <a href="/privacy.html?v=__VERSION__" target="_blank" rel="noopener">Privacy</a>
     </footer>

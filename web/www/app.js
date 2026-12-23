@@ -52,6 +52,12 @@ const lightDevice = matchMedia("(prefers-color-scheme: light)");
 const helpTip = byId("help-tip");
 const helpButton = byId("help-button");
 const coarsePointer = matchMedia("(pointer: coarse)");
+// Phones, upright or on their side. Keep in step with the same query in style.css.
+const phone = matchMedia("(pointer: coarse) and (max-width: 599px), (pointer: coarse) and (max-height: 499px)");
+const settingsButton = byId("settings-button");
+const settingsDialog = byId("settings-dialog");
+const infoDialog = byId("info-dialog");
+const tierFact = byId("tier-fact"); // Held here, because on phones it moves within the tier list.
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 let game;
@@ -485,10 +491,11 @@ const tierButtons = () => [...byId("tier-list").querySelectorAll(".tier")];
 function renderFact() {
   const index = chosenTier ?? Math.max(highestTier, 1) - 1;
   const tier = ladder()[index];
-  const fact = byId("tier-fact");
-  fact.hidden = !tier.fact;
-  fact.replaceChildren(createPart("tier-fact-name", tier.fullName), ` ${tier.fact}`);
+  tierFact.hidden = !tier.fact;
+  tierFact.replaceChildren(createPart("tier-fact-name", tier.fullName), ` ${tier.fact}`);
   tierButtons().forEach((button, i) => button.setAttribute("aria-pressed", String(i === chosenTier)));
+  // On phones the fact opens under its tier, so it's in view after a tap.
+  if (phone.matches) tierButtons()[index].after(tierFact);
 }
 
 function renderOverlay() {
@@ -535,7 +542,13 @@ function renderTierList() {
         // still sends the tier a click when the finger lifts.
         if (swipeEnded) return;
         chosenTier = index;
+        const top = button.getBoundingClientRect().top;
         renderFact();
+        // On phones, closing a fact above would move the tier from under the finger.
+        if (infoDialog.open) {
+          button.closest(".sheet-body").scrollTop += button.getBoundingClientRect().top - top;
+          tierFact.scrollIntoView({ block: "nearest" });
+        }
       });
       const number = document.createElement("span");
       number.className = "number";
@@ -589,6 +602,7 @@ function renderThemeControl() {
     byId("theme-button-picture").dataset.theme = theme.id;
     byId("theme-button-picture").replaceChildren(themePicture(theme));
     byId("theme-button-name").textContent = theme.name;
+    byId("info-title").textContent = theme.name;
     tetris.refresh(); // Its blocks take the theme's colors and pictures.
   }
   byId("dust-count").textContent = game.stardust_dust();
@@ -977,6 +991,7 @@ function chooseTheme(index) {
   renderStats();
   if (overlayKind) writeOverlay();
   renderThemeControl();
+  settingsDialog.close(); // On phones, show the board in its new theme.
 }
 
 // Starts a new game on another board if the game allows it now. Each board
@@ -1161,7 +1176,7 @@ function onKeyDown(event) {
 // Touches can swipe from anywhere on the page, so a swipe that starts just off
 // the board still moves the tiles instead of scrolling. A mouse drag must start
 // on the board. Buttons and dialogs keep their own touches, except the tiers
-// in the tier list: they sit where a thumb rests on a big phone, so a swipe
+// in the tier list: they sit where a thumb rests on a tablet, so a swipe
 // can start on one while a tap still shows its fact.
 function watchSwipes() {
   const app = document.querySelector(".app");
@@ -1300,7 +1315,67 @@ function setupHelp() {
   coarsePointer.addEventListener("change", renderHelp);
 }
 
-const dialogOpen = () => themeDialog.open || colorsDialog.open || unlockDialog.open || accountDialog.open;
+// Moves the controls that phones hide from the page into the settings and
+// info dialogs, and back when the screen changes, as when a phone unfolds.
+// They're the same elements, so nothing else needs to know where they are.
+const homes = new Map(); // Marks each control's place on the page.
+function placeControls() {
+  settingsDialog.close();
+  infoDialog.close();
+  for (const slot of document.querySelectorAll("[data-holds]")) {
+    const part = byId(slot.dataset.holds);
+    if (!homes.has(part)) {
+      homes.set(part, document.createComment(part.id));
+      part.before(homes.get(part));
+    }
+    if (phone.matches) slot.append(part);
+    else homes.get(part).after(part);
+  }
+  if (!phone.matches) byId("tiers").after(tierFact);
+}
+
+// Opens a phone dialog over a game that waits: Tetris pauses, and its overlay
+// has a Resume button for afterwards.
+function openSheet(dialog) {
+  if (isTetris()) tetris.setPaused(true);
+  settle();
+  dialog.showModal();
+}
+
+function openInfo() {
+  openSheet(infoDialog);
+  showHighestTier();
+}
+
+function showHighestTier() {
+  chosenTier = null;
+  renderFact();
+  tierFact.parentElement.scrollIntoView({ block: "start" });
+}
+
+// The account button is inside the settings on phones, so when it says a save
+// needs attention, the settings icon shows a dot.
+function renderSettingsHint() {
+  const state = byId("account-button").textContent;
+  const waiting = state !== "Account";
+  settingsButton.classList.toggle("hint", waiting);
+  settingsButton.setAttribute("aria-label", waiting ? `Settings: ${state}` : "Settings");
+}
+
+function setupPhone() {
+  placeControls();
+  phone.addEventListener("change", () => {
+    placeControls();
+    renderFact();
+  });
+  settingsButton.addEventListener("click", () => openSheet(settingsDialog));
+  byId("info-button").addEventListener("click", openInfo);
+  closeOnBackdrop(settingsDialog);
+  closeOnBackdrop(infoDialog);
+  new MutationObserver(renderSettingsHint).observe(byId("account-button"), { childList: true, characterData: true, subtree: true });
+}
+
+const dialogOpen = () => settingsDialog.open || infoDialog.open || themeDialog.open || colorsDialog.open || unlockDialog.open || accountDialog.open;
 
 // A click on the backdrop lands on the dialog itself, outside its content box.
 function closeOnBackdrop(dialog) {
@@ -1558,7 +1633,10 @@ function buildPage() {
   closeOnBackdrop(colorsDialog);
   colorsDialog.addEventListener("close", () => colorsButton.focus());
 
-  byId("new-game").addEventListener("click", newGame);
+  byId("new-game").addEventListener("click", () => {
+    settingsDialog.close(); // It's in there on phones.
+    newGame();
+  });
   playAgain.addEventListener("click", newGame);
   keepGoing.addEventListener("click", continuePlaying);
   document.addEventListener("keydown", onKeyDown);
@@ -1574,6 +1652,7 @@ function buildPage() {
   });
   window.addEventListener("blur", pauseAway);
   setupHelp();
+  setupPhone();
   watchSwipes();
   watchTrackpad();
 }
@@ -1617,6 +1696,7 @@ function cloudChanged(replace) {
     renderThemeControl();
   }
   if (themeDialog.open) renderTree();
+  if (replace && infoDialog.open) showHighestTier();
   if (accountDialog.open) showStatistics();
 }
 
