@@ -7,6 +7,7 @@ pub mod chinese;
 pub mod computing;
 pub mod cryptography;
 pub mod databases;
+pub mod domestication;
 pub mod dynasties;
 pub mod empires;
 pub mod fantasy;
