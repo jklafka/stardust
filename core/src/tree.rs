@@ -77,6 +77,7 @@ pub const TREE: &[Node] = &[
     node("botany", Life, STEP_1, &["scale"]),
     node("fossils", Life, STEP_2, &["botany"]),
     node("hominins", Life, STEP_3, &["fossils"]),
+    node("domestication", Life, STEP_4, &["hominins"]),
     node("dynasties", History, STEP_1, &["scale"]),
     node("empires", History, STEP_2, &["dynasties"]),
     node("revolution", History, STEP_3, &["empires"]),
@@ -209,20 +210,6 @@ impl Unlocks {
         Unlocks {
             every_theme: true,
             ..Self::new()
-        }
-    }
-
-    /// Gives back a retired node's cost, by its index in `RETIRED`, when
-    /// loading a save that had it unlocked. The save must then be rewritten,
-    /// which drops the retired id, so the refund happens once. Returns false
-    /// if there's no such retired node.
-    pub fn refund(&mut self, retired: usize) -> bool {
-        match RETIRED.get(retired) {
-            Some(retired) => {
-                self.earn(retired.cost);
-                true
-            }
-            None => false,
         }
     }
 
@@ -409,19 +396,6 @@ mod tests {
     }
 
     #[test]
-    fn a_retired_unlock_gives_back_its_cost() {
-        let mut unlocks = Unlocks::new();
-        unlocks.earn(7);
-        assert!(unlocks.refund(0));
-        assert!(!unlocks.refund(RETIRED.len()));
-        assert_eq!(unlocks.dust(), 7 + RETIRED[0].cost);
-        // The refund can't overflow.
-        unlocks.earn(u32::MAX);
-        assert!(unlocks.refund(0));
-        assert_eq!(unlocks.dust(), u32::MAX);
-    }
-
-    #[test]
     fn unlocks_are_restored_whatever_they_require_now() {
         // Theories needs Indo-Euro and Phonemes, but a save from before a
         // change to the tree keeps it unlocked on its own.
@@ -470,6 +444,7 @@ mod tests {
         assert_eq!(place("botany"), (1, 1));
         assert_eq!(place("fossils"), (2, 1));
         assert_eq!(place("hominins"), (3, 1));
+        assert_eq!(place("domestication"), (4, 1));
         assert_eq!(place("dynasties"), (1, 2));
         assert_eq!(place("empires"), (2, 2));
         assert_eq!(place("revolution"), (3, 2));

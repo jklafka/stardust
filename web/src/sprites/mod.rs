@@ -10,6 +10,7 @@ mod chinese;
 mod computing;
 mod cryptography;
 mod databases;
+mod domestication;
 mod dynasties;
 mod empires;
 mod fantasy;
@@ -56,7 +57,7 @@ impl Sprite {
 
 /// Every theme drawn with sprites, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[Sprite]); 27] = [
+const THEMED: [(&str, &[Sprite]); 28] = [
     ("scale", &scale::SCALE),
     ("fantasy", &fantasy::FANTASY),
     ("minerals", &minerals::MINERALS),
@@ -66,6 +67,7 @@ const THEMED: [(&str, &[Sprite]); 27] = [
     ("botany", &botany::BOTANY),
     ("fossils", &fossils::FOSSILS),
     ("hominins", &hominins::HOMININS),
+    ("domestication", &domestication::DOMESTICATION),
     ("dynasties", &dynasties::DYNASTIES),
     ("scifi", &scifi::SCIFI),
     ("cryptography", &cryptography::CRYPTOGRAPHY),
@@ -145,6 +147,7 @@ mod tests {
         assert!(for_theme("botany").is_some());
         assert!(for_theme("fossils").is_some());
         assert!(for_theme("hominins").is_some());
+        assert!(for_theme("domestication").is_some());
         assert!(for_theme("dynasties").is_some());
         assert!(for_theme("scifi").is_some());
         assert!(for_theme("cryptography").is_some());

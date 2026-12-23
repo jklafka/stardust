@@ -7,7 +7,7 @@ const limit = 32768;
 function valid(data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return false;
   for (const [key, value] of Object.entries(data)) {
-    if (!/^stardust-(game|stats|theme|colors|unlocks|best(-[a-z0-9-]+)?)$/.test(key) ||
+    if (!/^stardust-(game|played|stats|theme|colors|unlocks|ledger|best(-[a-z0-9-]+)?)$/.test(key) ||
         typeof value !== "string") return false;
     if (key.startsWith("stardust-best") && (!/^\d+$/.test(value) || Number(value) > 0xffffffff)) return false;
   }

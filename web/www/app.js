@@ -9,8 +9,6 @@ const HELP_LINGER_MS = 200; // Time for the pointer to cross from "?" to its pop
 const BEST_KEY = "stardust-best"; // The first mode's. Other modes add their id.
 const GAME_KEY = "stardust-game";
 const THEME_KEY = "stardust-theme";
-const UNLOCKS_KEY = "stardust-unlocks";
-const UNLOCKS_VERSION = 1;
 const COLORS_KEY = "stardust-colors"; // Also read by the script in index.html's head.
 const SOUND_KEY = "stardust-sound"; // "off" when muted. Sound is on by default.
 // Page color schemes. style.css defines each one, and web/src/colors.rs checks
@@ -60,7 +58,7 @@ let game;
 let modes = [];
 let themes = [];
 let tree = []; // The theme tree's nodes, in the order of TREE in core/src/tree.rs.
-let retired = []; // Theme ids that left the tree, in the order of RETIRED there.
+let retired = []; // Themes that left the tree, as { id, cost }, in the order of RETIRED there.
 let currentTheme = 0;
 let settleTimer = null;
 let pendingEffects = null;
@@ -102,10 +100,12 @@ function boardCells() {
   return Array.from({ length: size * size }, (_, i) => [Math.floor(i / size), i % size]);
 }
 
-function saveGame() {
+// Pass played = false when the player didn't cause it, so that a fresh board
+// never replaces a real game from another device.
+function saveGame(played = true) {
   try {
     if (isTetris()) {
-      cloud.setItem(GAME_KEY, JSON.stringify({ v: GAME_VERSION, mode: TETRIS_ID }));
+      cloud.setItem(GAME_KEY, JSON.stringify({ v: GAME_VERSION, mode: TETRIS_ID }), played);
       return;
     }
     const cells = boardCells();
@@ -121,6 +121,7 @@ function saveGame() {
         continued: game.stardust_continued() === 1,
         moves: game.stardust_moves(),
       }),
+      played,
     );
   } catch {
     // A game that isn't saved should never interrupt play.
@@ -188,45 +189,27 @@ function saveTheme() {
 }
 
 // Loads the theme tree's unlocks and stardust. A missing or invalid save
-// leaves a new player's state: only the root unlocked and no stardust. A
-// retired theme's cost is refunded, and the save is rewritten without it so
-// the refund happens once.
+// leaves a new player's state: only the root unlocked and no stardust. cloud.js
+// works out the balance, including the refund for a retired theme.
 function loadUnlocks() {
   try {
-    const saved = JSON.parse(cloud.getItem(UNLOCKS_KEY));
-    if (!saved || saved.v !== UNLOCKS_VERSION) return;
-    const { dust, unlocked } = saved;
-    if (!Number.isInteger(dust) || dust < 0 || dust > 0xffffffff) return;
-    if (!Array.isArray(unlocked) || !unlocked.every((id) => typeof id === "string")) return;
+    const { dust, unlocked } = cloud.loadUnlocks();
     game.stardust_unlocks_begin(dust);
-    let refunded = false;
-    // A Set, so a retired id listed twice is refunded once. Other unknown ids
-    // are skipped.
-    for (const id of new Set(unlocked)) {
+    for (const id of unlocked) {
       const node = tree.findIndex((n) => themes[n.theme].id === id);
-      if (node >= 0) {
-        game.stardust_unlocks_restore(node);
-      } else if (retired.includes(id)) {
-        game.stardust_unlocks_refund(retired.indexOf(id));
-        refunded = true;
-      }
+      if (node >= 0) game.stardust_unlocks_restore(node);
     }
-    if (refunded) saveUnlocks();
   } catch {
     // Blocked storage or a broken save means a fresh start.
   }
 }
 
-function saveUnlocks() {
+// Saves the unlocks, with any stardust just earned. The balance can come back
+// lower than the game's, while two devices' double spending is worked off.
+function saveUnlocks(earned = 0) {
   try {
-    cloud.setItem(
-      UNLOCKS_KEY,
-      JSON.stringify({
-        v: UNLOCKS_VERSION,
-        dust: game.stardust_dust(),
-        unlocked: tree.flatMap((node, i) => (game.stardust_node_unlocked(i) ? [themes[node.theme].id] : [])),
-      }),
-    );
+    const unlocked = tree.flatMap((node, i) => (game.stardust_node_unlocked(i) ? [themes[node.theme].id] : []));
+    if (cloud.saveUnlocks(earned, unlocked) !== game.stardust_dust()) loadUnlocks();
   } catch {
     // Lost unlocks should never interrupt the game.
   }
@@ -301,11 +284,12 @@ function readTree(memory) {
   });
 }
 
-// Theme ids that left the tree. Unlocking one is refunded when unlocks load.
+// Themes that left the tree. What they cost is refunded.
 function readRetired(memory) {
-  return Array.from({ length: game.stardust_retired_count() }, (_, i) =>
-    readText(memory, game.stardust_retired_id_ptr(i), game.stardust_retired_id_len(i)),
-  );
+  return Array.from({ length: game.stardust_retired_count() }, (_, i) => ({
+    id: readText(memory, game.stardust_retired_id_ptr(i), game.stardust_retired_id_len(i)),
+    cost: game.stardust_retired_cost(i),
+  }));
 }
 
 // A tier's sprite as image data, or null if it's drawn with its glyph.
@@ -1045,7 +1029,7 @@ function move(direction) {
   saveGame();
   if (game.stardust_best() !== bestBefore) saveBest(game.stardust_best());
   if (game.stardust_dust() !== dustBefore) {
-    saveUnlocks();
+    saveUnlocks(game.stardust_dust() - dustBefore);
     byId("dust-count").textContent = game.stardust_dust();
   }
 
@@ -1118,6 +1102,7 @@ function renderPauseButton() {
 function tetrisChanged() {
   const locks = game.stardust_tetris_locks();
   if (locks > lastLocks) {
+    cloud.played();
     const won = game.stardust_won() === 1;
     cloud.recordMoves(TETRIS_ID, locks - lastLocks, lastLocks === 0,
       won && !levelWon, game.stardust_tetris_level());
@@ -1433,18 +1418,40 @@ function setupAccount() {
   const status = byId("account-status");
   const signin = byId("signin");
   const controls = byId("signed-in");
+  const question = byId("guest-question");
   const local = "Games and scores stay in this browser.";
   let pending = false;
   let user;
 
+  // Asks whether to add the guest's progress to the account. Resolves to null
+  // if the dialog closes without an answer.
+  function askGuest() {
+    status.textContent = "Signed in.";
+    question.hidden = false;
+    controls.hidden = true; // The account isn't in use until this is answered.
+    byId("guest-yes").focus();
+    return new Promise((resolve) => {
+      const answer = (value) => {
+        question.hidden = true;
+        controls.hidden = false;
+        accountDialog.removeEventListener("close", dismiss);
+        resolve(value);
+      };
+      const dismiss = () => answer(null);
+      byId("guest-yes").onclick = () => answer(true);
+      byId("guest-no").onclick = () => answer(false);
+      accountDialog.addEventListener("close", dismiss);
+    });
+  }
+
   async function update(action = "session") {
     if (pending) return;
     pending = true;
-    controls.hidden = signin.hidden = byId("save-choices").hidden = true;
+    controls.hidden = signin.hidden = question.hidden = true;
     status.textContent = "Checking account…";
     try {
       if (action === "logout") {
-        await cloud.flush();
+        await cloud.sync(false);
         if (!cloud.canLeave()) {
           controls.hidden = false;
           status.textContent = "Sign-out canceled. Changes are still pending.";
@@ -1464,15 +1471,24 @@ function setupAccount() {
         account.enabled ? "Playing as a guest. " : "Sign-in is unavailable here. ") + local;
       if (account.signedIn) {
         user = account.user;
-        const keys = [cloud.statsKey, GAME_KEY, THEME_KEY, COLORS_KEY, UNLOCKS_KEY, ...modes.map((_, i) => bestKey(i))];
-        await cloud.choices(account.user, keys, status);
+        if (!cloud.linked() && boardBusy()) {
+          status.textContent = "Finish this round, then reopen Account to use your account’s save.";
+        } else {
+          status.textContent = await cloud.link(user, askGuest);
+        }
       } else if (action !== "session") {
         cloud.disconnect(action === "delete" ? user : null);
+      } else if (cloud.linked()) {
+        cloud.sync();
+        status.textContent = "Sign in again to sync. Your changes are saved on this device.";
       }
     } catch {
       status.textContent = "Couldn’t reach your account. Reopen this menu to try again.";
     } finally {
       pending = false;
+      // Signing out returns to guest play. Without a session there's nothing
+      // to sign out of, so this does.
+      byId("guest").hidden = !cloud.linked() || (!controls.hidden && !cloud.signedOut());
     }
   }
 
@@ -1562,6 +1578,48 @@ function buildPage() {
   watchTrackpad();
 }
 
+// Loads the saved theme and game. Returns whether there was a valid game. If
+// not, a fresh one starts on the first mode.
+function loadGame() {
+  // Before restoring a game: a game in progress can't change theme, but this
+  // isn't a change. A locked theme falls back to the default.
+  if (game.stardust_set_theme(loadTheme()) !== 1) game.stardust_set_theme(0);
+  const restored = restoreGame();
+  if (!restored) game.stardust_set_mode(0, loadBest(0));
+  // A saved theme that doesn't fit the saved board leaves the default, and
+  // stays saved for when the player returns to a board it fits.
+  currentTheme = game.stardust_theme();
+  return restored;
+}
+
+// A slide or a Tetris round shouldn't have its board replaced under it.
+const boardBusy = () => settleTimer !== null ||
+  (isTetris() && game.stardust_tetris_started() === 1 && game.stardust_over() === 0);
+
+// Catches the page up with a save merged from another device. Unlocks and
+// bests never touch the game. replace means a newer board was played elsewhere.
+function cloudChanged(replace) {
+  loadUnlocks();
+  game.stardust_raise_best(loadBest(game.stardust_mode()));
+  byId("best").textContent = game.stardust_best();
+  if (replace) {
+    applyColors(loadColors());
+    game.stardust_new_game(); // Allows changing board and theme.
+    game.stardust_set_mode(0, loadBest(0)); // Every theme fits the first board.
+    lastLocks = 0;
+    levelWon = false;
+    loadGame();
+    renderCells();
+    renderTierList();
+    settle();
+    byId("status").textContent = "Loaded your latest game from another device.";
+  } else {
+    renderThemeControl();
+  }
+  if (themeDialog.open) renderTree();
+  if (accountDialog.open) showStatistics();
+}
+
 async function start() {
   // Load the game file from the same release as this script. See web/build.sh.
   const release = new URL(import.meta.url).search;
@@ -1581,19 +1639,12 @@ async function start() {
   themes = readThemes(game.memory);
   tree = readTree(game.memory);
   retired = readRetired(game.memory);
+  cloud.setTree(
+    Object.fromEntries(tree.map((node) => [themes[node.theme].id, node.cost])),
+    Object.fromEntries(retired.map(({ id, cost }) => [id, cost])),
+  );
   loadUnlocks();
-  // Before restoring a game: a game in progress can't change theme, but this
-  // isn't a change. A locked theme falls back to the default.
-  currentTheme = loadTheme();
-  if (game.stardust_set_theme(currentTheme) !== 1) currentTheme = 0;
-  if (!restoreGame()) {
-    // A missing or invalid save means a fresh game on the first mode.
-    game.stardust_set_mode(0, loadBest(0));
-    saveGame();
-  }
-  // A saved theme that doesn't fit the saved board leaves the default, and
-  // stays saved for when the player returns to a board it fits.
-  currentTheme = game.stardust_theme();
+  if (!loadGame()) saveGame(false);
   tetris = createTetris({
     game,
     board,
@@ -1606,7 +1657,7 @@ async function start() {
     },
   });
   buildPage();
-  cloud.startCloud();
+  cloud.startCloud({ busy: boardBusy, changed: cloudChanged });
   setupAccount();
   renderCells();
   settle();
