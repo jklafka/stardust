@@ -260,7 +260,7 @@ function readThemes(memory) {
       label: game.stardust_tier_has_label(theme, tier)
         ? text(game.stardust_tier_label_ptr(theme, tier), game.stardust_tier_label_len(theme, tier))
         : null,
-      // The short name fits the terminal's tiles. Everything here shows the
+      // The short name fits the smallest tiles. Everything here shows the
       // full name, and tiles fall back to the short one when it's too wide.
       name: text(
         game.stardust_tier_name_ptr(theme, tier),

@@ -62,8 +62,8 @@ pub enum Piece {
 }
 
 /// The tier each piece is drawn as, in `Piece::ALL` order. The same in every
-/// theme: a test checks that these tiers have clearly different colors in
-/// each one. The top tier is left out, since it's the prize for winning.
+/// theme: a test in `web/src/colors.rs` checks that these tiers have clearly
+/// different colors in each one. The top tier is left out, since it's the prize for winning.
 const PIECE_TIERS: [usize; 7] = [0, 2, 4, 6, 8, 9, 10];
 
 impl Piece {
@@ -1080,22 +1080,6 @@ mod tests {
         assert!(MODES.iter().all(|mode| mode.id != ID));
     }
 
-    /// xterm-256 color as RGB.
-    fn xterm_rgb(n: u8) -> (i32, i32, i32) {
-        const STEPS: [i32; 6] = [0, 95, 135, 175, 215, 255];
-        match n {
-            0..16 => panic!("themes use only the 6x6x6 cube and the grays"),
-            232.. => {
-                let v = 8 + 10 * (n as i32 - 232);
-                (v, v, v)
-            }
-            _ => {
-                let i = n as usize - 16;
-                (STEPS[i / 36], STEPS[i / 6 % 6], STEPS[i % 6])
-            }
-        }
-    }
-
     #[test]
     fn only_themes_with_twelve_tiers_fit() {
         for theme in &THEMES {
@@ -1103,17 +1087,17 @@ mod tests {
         }
         assert!(!theme_fits(&THEMES[crate::theme_index("syntax").unwrap()]));
         static TIERS: [crate::Tier; 11] = [
-            crate::tier("A", 'A', 1, 0),
-            crate::tier("B", 'B', 2, 0),
-            crate::tier("C", 'C', 3, 0),
-            crate::tier("D", 'D', 4, 0),
-            crate::tier("E", 'E', 5, 0),
-            crate::tier("F", 'F', 6, 0),
-            crate::tier("G", 'G', 7, 0),
-            crate::tier("H", 'H', 8, 0),
-            crate::tier("I", 'I', 9, 0),
-            crate::tier("J", 'J', 10, 0),
-            crate::tier("K", 'K', 11, 0),
+            crate::tier("A", 'A'),
+            crate::tier("B", 'B'),
+            crate::tier("C", 'C'),
+            crate::tier("D", 'D'),
+            crate::tier("E", 'E'),
+            crate::tier("F", 'F'),
+            crate::tier("G", 'G'),
+            crate::tier("H", 'H'),
+            crate::tier("I", 'I'),
+            crate::tier("J", 'J'),
+            crate::tier("K", 'K'),
         ];
         let eleven = Theme {
             id: "eleven",
@@ -1130,26 +1114,12 @@ mod tests {
     }
 
     #[test]
-    fn pieces_have_clearly_different_colors_in_every_theme() {
-        // Themes that don't fit are never played in Tetris.
-        for theme in THEMES.iter().filter(|theme| theme_fits(theme)) {
-            for (i, a) in Piece::ALL.iter().enumerate() {
-                assert!(
-                    a.tier() < MAX_RANK as usize - 1,
-                    "the top tier is the prize"
-                );
-                for b in &Piece::ALL[i + 1..] {
-                    let (ra, ga, ba) = xterm_rgb(theme.tiers[a.tier()].bg);
-                    let (rb, gb, bb) = xterm_rgb(theme.tiers[b.tier()].bg);
-                    let distance = ((ra - rb).pow(2) + (ga - gb).pow(2) + (ba - bb).pow(2)) as f64;
-                    // At least one full step of the color cube apart.
-                    assert!(
-                        distance.sqrt() >= 40.0,
-                        "{}: {a:?} and {b:?} look alike",
-                        theme.id
-                    );
-                }
-            }
+    fn no_piece_is_drawn_as_the_top_tier() {
+        for piece in Piece::ALL {
+            assert!(
+                piece.tier() < MAX_RANK as usize - 1,
+                "the top tier is the prize"
+            );
         }
     }
 }

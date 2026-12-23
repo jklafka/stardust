@@ -1,4 +1,4 @@
-//! WebAssembly exports for the web version. `web/www/app.js` is the other side
+//! WebAssembly exports for the page. `web/www/app.js` is the other side
 //! of this interface, so change the two together.
 //!
 //! These are plain exported functions rather than wasm-bindgen bindings, so

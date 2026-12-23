@@ -1,9 +1,0 @@
-[package]
-name = "stardust"
-version = "0.1.0"
-edition = "2024"
-description = "Merge tiles on a 4x4 grid, from an Atom up to a Universe."
-
-[dependencies]
-libc = "0.2"
-stardust-core = { path = "../core" }
