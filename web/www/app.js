@@ -5,6 +5,7 @@ const cloud = await import("./cloud.js" + new URL(import.meta.url).search);
 
 const SLIDE_MS = 200; // Keep in step with --slide-ms in style.css.
 const SWIPE_MIN_PX = 24;
+const HELP_LINGER_MS = 200; // Time for the pointer to cross from "?" to its popover.
 const BEST_KEY = "stardust-best"; // The first mode's. Other modes add their id.
 const GAME_KEY = "stardust-game";
 const THEME_KEY = "stardust-theme";
@@ -48,6 +49,9 @@ const boardButton = byId("board-button");
 const colorsDialog = byId("colors-dialog");
 const unlockDialog = byId("unlock-dialog");
 const lightDevice = matchMedia("(prefers-color-scheme: light)");
+const helpTip = byId("help-tip");
+const helpButton = byId("help-button");
+const coarsePointer = matchMedia("(pointer: coarse)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 let game;
@@ -418,7 +422,7 @@ function cellKey(packed) {
 // board's size can change between games, so tiles size themselves from --size.
 function renderCells() {
   board.classList.toggle("tetris", isTetris());
-  document.querySelector(".app").classList.toggle("tetris-mode", isTetris());
+  renderHelp();
   if (isTetris()) {
     lastLevel = game.stardust_tetris_level();
     tetris.activate();
@@ -472,7 +476,6 @@ function renderStats() {
     highestTier = highest;
     chosenTier = null;
   }
-  document.querySelector(".app").classList.toggle("played", game.stardust_moves() > 0);
   renderFact();
 }
 
@@ -1009,6 +1012,7 @@ function settle() {
 }
 
 function move(direction) {
+  closeHelp(); // It covers part of the board.
   // Tiles can only slide from a position the browser has already drawn. At rest they
   // have one. If a slide is running, finish it and make the browser register the result.
   if (settleTimer !== null) {
@@ -1120,6 +1124,10 @@ function tetrisChanged() {
 function onKeyDown(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (dialogOpen()) return; // Dialogs have their own keys, and the game waits behind them.
+  if (event.key === "Escape" && helpOpen()) {
+    closeHelp(); // Only that, so Escape doesn't also pause Tetris.
+    return;
+  }
   if (isTetris()) {
     if (event.key === "p" || event.key === "P" || event.key === "Escape") {
       togglePause();
@@ -1129,7 +1137,10 @@ function onKeyDown(event) {
       continuePlaying();
       return;
     }
-    if (!overlayKind && tetris.keyDown(event)) return;
+    if (!overlayKind && tetris.keyDown(event)) {
+      closeHelp();
+      return;
+    }
   }
   if (event.key in DIRECTIONS) {
     if (isTetris()) return;
@@ -1225,6 +1236,68 @@ function scrollsSideways(target, deltaX) {
     if (deltaX > 0 ? element.scrollLeft < room - 1 : element.scrollLeft > 0) return true;
   }
   return false;
+}
+
+// Shows the instructions for this board and device, and describes the board
+// with them. The ids name each paragraph rather than #help, because a
+// description taken from a closed popover would read out all of them.
+function renderHelp() {
+  const current = `${isTetris() ? "tetris-" : ""}${coarsePointer.matches ? "touch" : "key"}-help`;
+  for (const text of byId("help").children) text.hidden = text.id !== current;
+  board.setAttribute("aria-describedby", current);
+  helpButton.setAttribute("aria-describedby", current);
+}
+
+let helpPinned = false; // A click opened the popover, so it stays when the pointer leaves.
+let helpTimer = null;
+
+const helpOpen = () => helpTip.classList.contains("open");
+
+function openHelp() {
+  clearTimeout(helpTimer);
+  helpTip.classList.add("open");
+  helpButton.setAttribute("aria-expanded", "true");
+}
+
+function closeHelp() {
+  clearTimeout(helpTimer);
+  helpPinned = false;
+  helpTip.classList.remove("open");
+  helpButton.setAttribute("aria-expanded", "false");
+}
+
+// The "?" by the title. The popover is inside #help-tip, so the pointer can
+// move into it, and closing waits a moment for the gap between the two.
+function setupHelp() {
+  helpTip.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "touch") openHelp();
+  });
+  helpTip.addEventListener("pointerleave", (event) => {
+    if (event.pointerType === "touch" || helpPinned || helpButton.matches(":focus-visible")) return;
+    clearTimeout(helpTimer);
+    helpTimer = setTimeout(closeHelp, HELP_LINGER_MS);
+  });
+  helpButton.addEventListener("focus", () => {
+    if (helpButton.matches(":focus-visible")) openHelp();
+  });
+  // Selecting text in the popover takes focus too, and shouldn't close it.
+  helpButton.addEventListener("blur", () => {
+    if (!helpTip.matches(":hover")) closeHelp();
+  });
+  helpButton.addEventListener("click", (event) => {
+    // Hovering or focus has usually opened it already. A mouse click then keeps
+    // it open, and a key press (which has no click count) closes it.
+    if (helpPinned || (helpOpen() && event.detail === 0)) {
+      closeHelp();
+    } else {
+      openHelp();
+      helpPinned = true;
+    }
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (helpOpen() && !helpTip.contains(event.target)) closeHelp();
+  });
+  coarsePointer.addEventListener("change", renderHelp);
 }
 
 const dialogOpen = () => themeDialog.open || colorsDialog.open || unlockDialog.open || accountDialog.open;
@@ -1500,6 +1573,7 @@ function buildPage() {
     if (document.hidden) pauseAway();
   });
   window.addEventListener("blur", pauseAway);
+  setupHelp();
   watchSwipes();
   watchTrackpad();
 }

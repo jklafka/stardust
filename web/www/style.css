@@ -616,14 +616,20 @@ body {
 }
 
 .top {
+  position: relative; /* The help popover lines up with it. */
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
 }
 
-h1 {
+.title {
+  display: flex;
   flex: 1 1 auto;
+  align-items: center;
+}
+
+h1 {
   margin: 0;
   color: var(--accent);
   font-size: 1.6rem;
@@ -1558,11 +1564,54 @@ button:focus-visible {
   text-align: center;
 }
 
-.help {
+.help p {
   margin: 0;
+}
+
+/* The "?" by the title: a small ring in a full-size button. */
+.help-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  background: none;
   color: var(--muted);
+}
+
+.help-button span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.help-tip.open .help-button {
+  color: var(--text);
+}
+
+/* Its popover lies over the top of the board, so it never moves the page. */
+.help-tip .help {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 3;
+  display: none;
+  width: min(100%, 380px);
+  padding: 12px 14px;
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
   font-size: 0.9rem;
-  text-align: center;
+  line-height: 1.6;
+}
+
+.help-tip.open .help {
+  display: block;
 }
 
 kbd {
@@ -1694,41 +1743,6 @@ kbd {
   }
 }
 
-.help .touch-help,
-.help .tetris-key-help,
-.help .tetris-touch-help {
-  display: none;
-}
-
-/* Tetris has its own controls to explain. */
-.tetris-mode .help .key-help {
-  display: none;
-}
-
-.tetris-mode .help .tetris-key-help {
-  display: inline;
-}
-
-/* Touch screens have no arrow keys to mention. */
-@media (pointer: coarse) {
-  .help .key-help {
-    display: none;
-  }
-
-  .help .touch-help {
-    display: inline;
-  }
-
-  .tetris-mode .help .touch-help,
-  .tetris-mode .help .tetris-key-help {
-    display: none;
-  }
-
-  .tetris-mode .help .tetris-touch-help {
-    display: inline;
-  }
-}
-
 /* Groups what sits under the board, but only phones lay it out as a group. */
 .below {
   display: contents;
@@ -1748,13 +1762,11 @@ kbd {
 
   .top,
   .theme,
-  .help,
   .tiers {
     touch-action: none;
   }
 
-  /* Leaves room for the header, theme, tier strip and the help line, or the
-     start of the fact. */
+  /* Leaves room for the header, theme, tier strip and the start of the fact. */
   .board {
     width: min(100%, calc(100dvh - 310px));
     min-width: min(100%, 240px);
@@ -1856,24 +1868,9 @@ kbd {
     background: var(--empty);
   }
 
-  /* The help line shows under the strip until the first move, and the facts
-     take over after it. */
-  .help {
-    order: 1;
-    font-size: 0.8rem;
-    line-height: 1.35;
-    text-align: center;
-  }
-
   .tier-fact {
-    order: 1;
     font-size: 0.88rem;
     line-height: 1.55;
-  }
-
-  .app:not(.played) .tier-fact,
-  .app.played .help {
-    display: none;
   }
 }
 
@@ -1901,7 +1898,6 @@ kbd {
       "top top"
       "board tiers"
       "theme tiers"
-      "help tiers"
       "fact tiers";
     justify-content: center;
     width: min(100%, 800px);
@@ -1911,7 +1907,6 @@ kbd {
   .top { grid-area: top; }
   .board { grid-area: board; }
   .theme { grid-area: theme; }
-  .help { grid-area: help; }
   .tiers { grid-area: tiers; }
   .tier-fact { grid-area: fact; }
 
