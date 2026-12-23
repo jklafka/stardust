@@ -74,16 +74,6 @@ export function setItem(name, value, played = true) {
   }
 }
 
-// Records play that changes no saved value, such as a Tetris piece landing.
-export function played() {
-  try {
-    keepScreen();
-    stamp();
-  } catch {
-    // A blocked or full store must never interrupt a game.
-  }
-}
-
 // The player went on with the board on screen, so it wins over the one that
 // was waiting. Returns whether one was.
 function keepScreen() {
@@ -241,12 +231,16 @@ function playedAt(data) {
   return at && saved.of !== fingerprint(data) ? at + 1 : at;
 }
 
+// The Tetris mode was removed. Its saves have no board, so any real one beats
+// them, and an older page that still has it can't take a board away.
+const noBoard = data => parse(data?.[GAME])?.mode === "tetris";
+
 // Orders bundles by play time. Ties, such as two old saves with no time, go to
 // the higher score, and then to a fixed order so that every device agrees.
 function newer(a, b) {
   const text = data => JSON.stringify(BUNDLE.map(name => data[name] ?? null));
   const score = data => count(parse(data[GAME])?.score);
-  const difference = playedAt(a) - playedAt(b) || score(a) - score(b);
+  const difference = noBoard(b) - noBoard(a) || playedAt(a) - playedAt(b) || score(a) - score(b);
   return difference > 0 || (difference === 0 && text(a) >= text(b)) ? a : b;
 }
 
@@ -290,7 +284,7 @@ const bundle = data => Object.fromEntries(BUNDLE.map(name => [name, data[name]])
 // A copy with nothing unsynced only repeats what the cloud had, so its board
 // gives way to the cloud's, whatever the clocks say.
 function withCloud(local, cloud) {
-  if (local?.dirty || !cloud?.[GAME]) return mergeSaves(local?.data, cloud);
+  if (local?.dirty || !cloud?.[GAME] || noBoard(cloud)) return mergeSaves(local?.data, cloud);
   return mergeSaves({ ...local?.data, [GAME]: undefined }, cloud);
 }
 

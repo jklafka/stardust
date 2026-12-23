@@ -1,12 +1,10 @@
 //! Checks the page's color schemes and every theme's tile colors in
 //! `web/www/style.css`. Nothing else tests the page, so this reads the
 //! stylesheet as text. It holds every scheme to WCAG AA contrast for the color
-//! pairs the page draws text with, and checks that tiles have readable ink and
-//! Tetris pieces look different from each other.
+//! pairs the page draws text with, and checks that tiles have readable ink.
 
 use std::collections::{HashMap, HashSet};
 
-use stardust_core::tetris::{self, Piece};
 use stardust_core::{THEMES, Theme};
 
 const STYLE: &str = include_str!("../www/style.css");
@@ -43,10 +41,6 @@ const MIN_CONTRAST: f64 = 4.5;
 /// For the ink on tiles, WCAG AA's level for large text and graphics. Several
 /// themes' tiles are between this and `MIN_CONTRAST`.
 const MIN_INK_CONTRAST: f64 = 3.0;
-
-/// How far apart two Tetris pieces' colors must be, as a distance in RGB: at
-/// least a full step of the 6x6x6 color cube most tile colors come from.
-const MIN_PIECE_DISTANCE: f64 = 40.0;
 
 /// The `--token: #rrggbb;` or `#rgb` declarations in the first block after
 /// `selector`, ignoring comments.
@@ -121,15 +115,6 @@ fn tile_colors(theme: &Theme) -> Vec<(u32, u32)> {
         .collect()
 }
 
-fn distance(a: u32, b: u32) -> f64 {
-    let channel = |rgb: u32, shift: u32| ((rgb >> shift) & 0xff) as f64;
-    [16, 8, 0]
-        .map(|shift| (channel(a, shift) - channel(b, shift)).powi(2))
-        .iter()
-        .sum::<f64>()
-        .sqrt()
-}
-
 #[test]
 fn every_theme_colors_each_tile_differently_with_readable_ink() {
     for theme in &THEMES {
@@ -143,24 +128,6 @@ fn every_theme_colors_each_tile_differently_with_readable_ink() {
                 "{}: --ink-{n} on --tile-{n} is {ratio:.2}:1, below {MIN_INK_CONTRAST}:1",
                 theme.id
             );
-        }
-    }
-}
-
-#[test]
-fn tetris_pieces_have_clearly_different_colors_in_every_theme() {
-    // Themes that don't fit are never played in Tetris.
-    for theme in THEMES.iter().filter(|theme| tetris::theme_fits(theme)) {
-        let colors = tile_colors(theme);
-        for (i, a) in Piece::ALL.iter().enumerate() {
-            for b in &Piece::ALL[i + 1..] {
-                let apart = distance(colors[a.tier()].0, colors[b.tier()].0);
-                assert!(
-                    apart >= MIN_PIECE_DISTANCE,
-                    "{}: {a:?} and {b:?} look alike",
-                    theme.id
-                );
-            }
         }
     }
 }

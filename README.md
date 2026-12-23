@@ -37,23 +37,6 @@ Make the top tile (a Universe in the Scale theme) to win, then keep playing for 
 | `c` | Keep playing after winning |
 | `t` | Open the theme tree |
 
-### Tetris
-
-Stardust also has Tetris: choose it with the Board button, or press `b`. Pieces fall into a 10x20 well, and full rows clear, as in standard Tetris. The theme still matters: each piece is drawn as one of the theme's tiles, and every 10 lines you go up a level, which is a step up the theme's tiles. Reaching level 12, the top tile, shows the theme's win message, and you can keep playing. Pieces stop speeding up after level 8.
-
-| Input | Action |
-|---|---|
-| Left and right arrows, `a` `d`, or `j` `l` | Move the piece. Hold to keep moving |
-| Up arrow, `w`, `i` or `x` | Turn clockwise |
-| `z` | Turn counterclockwise |
-| Down arrow, `s` or `k` | Drop faster |
-| Space | Drop all the way |
-| `c` or Shift | Hold the piece for later, once per piece |
-| `p` or Esc | Pause |
-| Drag, tap, flick down, swipe up | Move, turn, drop, hold |
-
-Pieces don't start falling until your first key or tap, so you can pick a theme first. The game pauses on its own if you switch away from the page.
-
 ### Tiles
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
@@ -580,7 +563,7 @@ The tiles follow landmark works of science fiction in the order they were first 
 
 ### Good to know
 
-- **Best score:** your best score is saved in your browser, one for each board and one for Tetris, shared across all themes.
+- **Best score:** your best score is saved in your browser, one for each board, shared across all themes.
 - **Theme:** your theme is remembered in your browser.
 - **Theme tree:** your stardust and unlocked themes are saved in your browser.
 - **Saved game:** the game in progress is saved in your browser, so it's still there after a refresh.
@@ -604,13 +587,11 @@ The repo is a Cargo workspace, with the game rules apart from the page:
 | Path | Responsibility |
 |---|---|
 | `core/src/lib.rs` | Rules, tiles, themes, scoring and spawning |
-| `core/src/tetris.rs` | Tetris's rules, themed by the same tiers |
 | `core/src/tree.rs` | The theme tree: costs, unlocking and earning stardust |
 | `web/src/lib.rs` | Functions exported to the page from WebAssembly |
 | `web/src/sprites/` | Pixel art for the themes drawn with sprites |
 | `web/src/labels/` | Text labels, such as dates, for the themes drawn with labels |
 | `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score, theme and theme tree |
-| `web/www/tetris.js` | Tetris on the page: drawing the well, keys and touch gestures |
 | `web/www/trackpad.js` | Two-finger trackpad swipes |
 | `web/index.template.html`, `web/www/style.css` | The page itself, including the theme colors |
 | `web/www/404.html` | The page shown for unknown addresses |

@@ -27,10 +27,9 @@ const COLOR_SCHEMES = [
 ];
 // Version 2 added the move count, and version 3 the mode and blocked cells.
 // Older saves still load, as games on the first mode.
-// A Tetris game isn't saved mid-play: the save only records that Tetris was
-// the mode, as { v: 3, mode: "tetris" }, so a reload returns to it.
+// The old Tetris mode saved only { v: 3, mode: "tetris" }. It has no board, so
+// it loads as a fresh game, like any save this page can't read.
 const GAME_VERSION = 3;
-const TETRIS_ID = "tetris"; // tetris::ID in core.
 const DIRECTIONS = {
   ArrowUp: 0, ArrowDown: 1, ArrowLeft: 2, ArrowRight: 3,
   w: 0, W: 0, i: 0, I: 0,
@@ -79,15 +78,11 @@ let audio = null; // The AudioContext, made on the first sound.
 let swipeEnded = false; // The last touch was a swipe, so the click that follows it isn't a tap.
 let highestTier = 0; // The highest rank on the board, 0 before the game starts.
 let chosenTier = null; // A tier index the player picked to read about, or null to follow the highest.
-let tetris = null; // Tetris's drawing and input. See tetris.js.
 let trackpad = null; // Reads two-finger swipes. See trackpad.js.
-let lastLevel = 0; // Tetris's level when the page last caught up, to announce new ones.
 
 const themeFiles = new Map(); // Requests for theme files, running or done, by file name.
 const themeFilesUsed = new Set(); // Names of the files being waited for or already in `themes`.
 const themeFilesFailed = new Map(); // When each file last failed, by name.
-
-const isTetris = () => modes[game.stardust_mode()].tetris;
 
 // Each mode keeps its own best score. The first mode's key predates modes.
 const bestKey = (mode) => (mode === 0 ? BEST_KEY : `${BEST_KEY}-${modes[mode].id}`);
@@ -118,10 +113,6 @@ function boardCells() {
 // never replaces a real game from another device.
 function saveGame(played = true) {
   try {
-    if (isTetris()) {
-      cloud.setItem(GAME_KEY, JSON.stringify({ v: GAME_VERSION, mode: TETRIS_ID }), played);
-      return;
-    }
     const cells = boardCells();
     cloud.setItem(
       GAME_KEY,
@@ -148,10 +139,6 @@ function restoreGame() {
   try {
     const saved = JSON.parse(cloud.getItem(GAME_KEY));
     if (!saved || ![1, 2, GAME_VERSION].includes(saved.v)) return false;
-    if (saved.v === 3 && saved.mode === TETRIS_ID) {
-      const mode = modes.findIndex((m) => m.tetris);
-      return game.stardust_set_mode(mode, loadBest(mode)) === 1;
-    }
     const { board: cells, score, won, continued } = saved;
     const mode = saved.v < 3 ? 0 : modes.findIndex((m) => m.id === saved.mode);
     const blocked = saved.v < 3 ? [] : saved.blocked;
@@ -249,10 +236,8 @@ function readModes(memory) {
   const text = (ptr, len) => readText(memory, ptr, len);
   return Array.from({ length: game.stardust_mode_count() }, (_, mode) => {
     const rules = game.stardust_mode_rules(mode);
-    const id = text(game.stardust_mode_id_ptr(mode), game.stardust_mode_id_len(mode));
     return {
-      id,
-      tetris: id === TETRIS_ID,
+      id: text(game.stardust_mode_id_ptr(mode), game.stardust_mode_id_len(mode)),
       name: text(game.stardust_mode_name_ptr(mode), game.stardust_mode_name_len(mode)),
       size: rules & 255,
       blocked: (rules >> 8) & 255,
@@ -362,7 +347,6 @@ async function needThemeFile(name, read) {
   refreshPictures();
   if (name !== themes[currentTheme].id) return; // The player has moved on to another theme.
   renderFact();
-  tetris.refresh();
 }
 
 // Loads the current theme's facts and pictures. This runs after every move, so
@@ -546,14 +530,6 @@ function cellKey(packed) {
 // Draws the empty cells behind the tiles, with blocked ones shaded. The
 // board's size can change between games, so tiles size themselves from --size.
 function renderCells() {
-  board.classList.toggle("tetris", isTetris());
-  renderHelp();
-  if (isTetris()) {
-    lastLevel = game.stardust_tetris_level();
-    tetris.activate();
-    return;
-  }
-  tetris.deactivate();
   board.style.setProperty("--size", game.stardust_size());
   board.dataset.size = game.stardust_size();
   document.querySelector(".cells").replaceChildren(
@@ -567,11 +543,6 @@ function renderCells() {
 
 // Draws the board at rest, with spawn fades from the move that just ended.
 function renderTiles(effects) {
-  if (isTetris()) {
-    tilesLayer.replaceChildren();
-    tetris.draw();
-    return;
-  }
   const tiles = [];
   for (const [r, c] of boardCells()) {
     const rank = game.stardust_cell(r, c);
@@ -588,10 +559,8 @@ function renderStats() {
   byId("score").textContent = game.stardust_score();
   byId("best").textContent = game.stardust_best();
 
-  // In Tetris, each level is a step up the tiers.
   let highest = 0;
-  if (isTetris()) highest = game.stardust_tetris_level_tier(game.stardust_tetris_level()) + 1;
-  else for (const [r, c] of boardCells()) highest = Math.max(highest, game.stardust_cell(r, c));
+  for (const [r, c] of boardCells()) highest = Math.max(highest, game.stardust_cell(r, c));
   tierButtons().forEach((button, index) => {
     button.classList.toggle("reached", index < highest);
     button.classList.toggle("highest", index + 1 === highest);
@@ -618,8 +587,7 @@ function renderFact() {
 }
 
 function renderOverlay() {
-  const paused = isTetris() && game.stardust_tetris_paused() === 1;
-  const kind = game.stardust_showing_win() ? "win" : game.stardust_over() ? "over" : paused ? "paused" : null;
+  const kind = game.stardust_showing_win() ? "win" : game.stardust_over() ? "over" : null;
   if (kind === overlayKind) return;
   const hadFocus = overlay.contains(document.activeElement);
   overlayKind = kind;
@@ -633,15 +601,13 @@ function renderOverlay() {
 
   writeOverlay();
   keepGoing.hidden = kind === "over";
-  keepGoing.textContent = kind === "paused" ? "Resume" : "Keep going";
   (kind === "over" ? playAgain : keepGoing).focus();
 }
 
 // Fills in the overlay text, which depends on the theme.
 function writeOverlay() {
   const score = game.stardust_score();
-  const ending = isTetris() ? "The well is full" : "No moves left";
-  const title = { win: themes[currentTheme].win, over: ending, paused: "Paused" }[overlayKind];
+  const title = overlayKind === "win" ? themes[currentTheme].win : "No moves left";
   byId("overlay-title").textContent = title;
   byId("overlay-score").textContent =
     overlayKind === "over" ? `Score ${score} · Best ${game.stardust_best()}` : `Score ${score}`;
@@ -690,7 +656,6 @@ function themePicture(theme) {
 // A mode's rules in words, such as "5×5: 1 blocked cell, 2 new tiles per move, 12 tiers".
 function describeMode(index) {
   const mode = modes[index];
-  if (mode.tetris) return `${mode.name}: clear rows to climb a tier every 10 lines, ${mode.topRank} tiers`;
   const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const rules = [`${count(mode.spawns, "new tile")} per move`, count(mode.topRank, "tier")];
   if (mode.blocked) rules.unshift(count(mode.blocked, "blocked cell"));
@@ -724,14 +689,12 @@ function renderThemeControl() {
     byId("theme-button-picture").replaceChildren(themePicture(theme));
     byId("theme-button-name").textContent = theme.name;
     byId("info-title").textContent = theme.name;
-    tetris.refresh(); // Its blocks take the theme's colors and pictures.
   }
   byId("dust-count").textContent = game.stardust_dust();
   if (allowed) themeButton.removeAttribute("aria-describedby");
   else themeButton.setAttribute("aria-describedby", "theme-note");
   byId("theme-note").hidden = allowed;
   renderBoardControl();
-  renderPauseButton();
 }
 
 // Builds the theme tree: one button per node, placed on a grid by its column
@@ -892,8 +855,6 @@ function drawTreeLines() {
 
 function openThemeTree() {
   if (themeDialog.open) return;
-  // The tree opens mid-game too, so a falling Tetris piece pauses behind it.
-  if (isTetris()) game.stardust_tetris_set_paused(1);
   settle(); // Nothing should be moving behind the dialog.
   needThemeFile(TOP_TILES, readTopTiles);
   themeDialog.showModal();
@@ -1124,8 +1085,6 @@ function chooseMode(index) {
   if (index === game.stardust_mode() || game.stardust_can_switch_mode() !== 1) return;
   settle(); // Finish any slide first, so nothing animates across the switch.
   if (game.stardust_set_mode(index, loadBest(index)) !== 1) return;
-  lastLocks = 0;
-  levelWon = false;
   pendingEffects = null;
   syncTheme();
   saveGame();
@@ -1195,12 +1154,7 @@ function move(direction) {
   }
 }
 
-let lastLocks = 0;
-let levelWon = false;
-
 function newGame() {
-  lastLocks = 0;
-  levelWon = false;
   pendingEffects = null;
   game.stardust_new_game();
   saveGame();
@@ -1209,80 +1163,15 @@ function newGame() {
 }
 
 function continuePlaying() {
-  if (overlayKind === "paused") {
-    tetris.setPaused(false);
-    settle();
-    return;
-  }
   game.stardust_continue();
   saveGame();
   settle();
-  if (isTetris()) tetris.resume();
-}
-
-// Pausing is only for Tetris, where pieces fall on their own.
-function togglePause() {
-  if (!isTetris() || (overlayKind && overlayKind !== "paused")) return;
-  tetris.setPaused(game.stardust_tetris_paused() === 0);
-  settle();
-}
-
-function renderPauseButton() {
-  const button = byId("pause-button");
-  const playing = isTetris() && game.stardust_tetris_started() === 1 && game.stardust_over() === 0;
-  const paused = game.stardust_tetris_paused() === 1;
-  button.hidden = !playing;
-  button.classList.toggle("paused", paused);
-  button.setAttribute("aria-label", paused ? "Resume" : "Pause");
-  button.title = paused ? "Resume" : "Pause";
-}
-
-// Catches the page up with a Tetris game that moved on its own.
-function tetrisChanged() {
-  const locks = game.stardust_tetris_locks();
-  if (locks > lastLocks) {
-    cloud.played();
-    const won = game.stardust_won() === 1;
-    cloud.recordMoves(TETRIS_ID, locks - lastLocks, lastLocks === 0,
-      won && !levelWon, game.stardust_tetris_level());
-    levelWon = won;
-  }
-  lastLocks = locks;
-  if (game.stardust_best() > loadBest(game.stardust_mode())) saveBest(game.stardust_best());
-  const level = game.stardust_tetris_level();
-  if (level !== lastLevel) {
-    lastLevel = level;
-    const tier = ladder()[game.stardust_tetris_level_tier(level)];
-    byId("status").textContent = `Level ${level}: ${tier.fullName}.`;
-  }
-  renderStats();
-  renderOverlay();
-  renderThemeControl();
 }
 
 function onKeyDown(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (dialogOpen()) return; // Dialogs have their own keys, and the game waits behind them.
-  if (event.key === "Escape" && helpOpen()) {
-    closeHelp(); // Only that, so Escape doesn't also pause Tetris.
-    return;
-  }
-  if (isTetris()) {
-    if (event.key === "p" || event.key === "P" || event.key === "Escape") {
-      togglePause();
-      return;
-    }
-    if ((event.key === "c" || event.key === "C") && overlayKind === "win") {
-      continuePlaying();
-      return;
-    }
-    if (!overlayKind && tetris.keyDown(event)) {
-      closeHelp();
-      return;
-    }
-  }
   if (event.key in DIRECTIONS) {
-    if (isTetris()) return;
     event.preventDefault();
     move(DIRECTIONS[event.key]);
   } else if (event.key === "n" || event.key === "N") {
@@ -1294,6 +1183,8 @@ function onKeyDown(event) {
     chooseMode(nextMode());
   } else if ((event.key === "c" || event.key === "C") && overlayKind === "win") {
     continuePlaying();
+  } else if (event.key === "Escape") {
+    closeHelp();
   }
 }
 
@@ -1307,7 +1198,7 @@ function watchSwipes() {
   let start = null;
   app.addEventListener("pointerdown", (event) => {
     swipeEnded = false;
-    if (overlayKind || dialogOpen() || isTetris()) return;
+    if (overlayKind || dialogOpen()) return;
     const onTier = event.target.closest(".tier");
     if (event.pointerType === "mouse") {
       if (event.button !== 0 || !board.contains(event.target)) return;
@@ -1352,7 +1243,7 @@ function watchTrackpad() {
     // Firefox changes the units to pixels if the deltas are read first.
     const { deltaMode } = event;
     const { deltaX, deltaY, wheelDeltaY } = event;
-    const blocked = Boolean(overlayKind) || dialogOpen() || isTetris();
+    const blocked = Boolean(overlayKind) || dialogOpen();
     const { dx, dy } = trackpad.fingerMovement(event, event.webkitDirectionInvertedFromDevice, navigator.maxTouchPoints > 0);
     const { began, swipe } = tracker.feed(dx, dy, event.timeStamp, event.momentum === true);
     if (began) {
@@ -1377,11 +1268,11 @@ function scrollsSideways(target, deltaX) {
   return false;
 }
 
-// Shows the instructions for this board and device, and describes the board
+// Shows the instructions for this device, and describes the board
 // with them. The ids name each paragraph rather than #help, because a
 // description taken from a closed popover would read out all of them.
 function renderHelp() {
-  const current = `${isTetris() ? "tetris-" : ""}${coarsePointer.matches ? "touch" : "key"}-help`;
+  const current = coarsePointer.matches ? "touch-help" : "key-help";
   for (const text of byId("help").children) text.hidden = text.id !== current;
   board.setAttribute("aria-describedby", current);
   helpButton.setAttribute("aria-describedby", current);
@@ -1408,6 +1299,7 @@ function closeHelp() {
 // The "?" by the title. The popover is inside #help-tip, so the pointer can
 // move into it, and closing waits a moment for the gap between the two.
 function setupHelp() {
+  renderHelp();
   helpTip.addEventListener("pointerenter", (event) => {
     if (event.pointerType !== "touch") openHelp();
   });
@@ -1458,11 +1350,8 @@ function placeControls() {
   if (!phone.matches) byId("tiers").after(tierFact);
 }
 
-// Opens a phone dialog over a game that waits: Tetris pauses, and its overlay
-// has a Resume button for afterwards.
 function openSheet(dialog) {
-  if (isTetris()) tetris.setPaused(true);
-  settle();
+  settle(); // Nothing should be moving behind the dialog.
   dialog.showModal();
 }
 
@@ -1539,7 +1428,6 @@ function applyColors(id) {
   // The browser's own bars match the page.
   const space = getComputedStyle(document.documentElement).getPropertyValue("--space").trim();
   document.querySelector('meta[name="theme-color"]').content = space;
-  tetris?.refresh();
 }
 
 // One radio button per scheme, so arrow keys move between them natively and
@@ -1670,11 +1558,7 @@ function setupAccount() {
         account.enabled ? "Playing as a guest. " : "Sign-in is unavailable here. ") + local;
       if (account.signedIn) {
         user = account.user;
-        if (!cloud.linked() && boardBusy()) {
-          status.textContent = "Finish this round, then reopen Account to use your account’s save.";
-        } else {
-          status.textContent = await cloud.link(user, askGuest);
-        }
+        status.textContent = await cloud.link(user, askGuest);
       } else if (action !== "session") {
         cloud.disconnect(action === "delete" ? user : null);
       } else if (cloud.linked()) {
@@ -1692,7 +1576,6 @@ function setupAccount() {
   }
 
   function open() {
-    if (isTetris()) tetris.setPaused(true);
     showStatistics();
     accountDialog.showModal();
   }
@@ -1702,13 +1585,6 @@ function setupAccount() {
   };
   byId("guest").onclick = () => cloud.disconnect();
   closeOnBackdrop(accountDialog);
-  signin.onsubmit = () => {
-    // The falling-block mode saves the chosen board but not an active round.
-    if (isTetris() && game.stardust_tetris_started() && !game.stardust_over()) {
-      return confirm("Going to Google ends this round. Continue?");
-    }
-    return true;
-  };
   byId("signout").onclick = () => update("logout");
   byId("delete-account").onclick = () => {
     if (confirm("Permanently delete your Stardust account and sign out on all devices? This removes your cloud save. Your guest game stays on this device.")) {
@@ -1764,17 +1640,6 @@ function buildPage() {
   playAgain.addEventListener("click", newGame);
   keepGoing.addEventListener("click", continuePlaying);
   document.addEventListener("keydown", onKeyDown);
-  document.addEventListener("keyup", (event) => tetris.keyUp(event));
-  byId("pause-button").addEventListener("click", togglePause);
-  // A game left behind shouldn't fall while nobody watches.
-  const pauseAway = () => {
-    tetris.releaseKeys();
-    if (isTetris() && game.stardust_tetris_set_paused(1) === 1) settle();
-  };
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) pauseAway();
-  });
-  window.addEventListener("blur", pauseAway);
   setupHelp();
   setupPhone();
   watchSwipes();
@@ -1795,9 +1660,8 @@ function loadGame() {
   return restored;
 }
 
-// A slide or a Tetris round shouldn't have its board replaced under it.
-const boardBusy = () => settleTimer !== null ||
-  (isTetris() && game.stardust_tetris_started() === 1 && game.stardust_over() === 0);
+// A slide shouldn't have its board replaced under it.
+const boardBusy = () => settleTimer !== null;
 
 // Catches the page up with a save merged from another device. Unlocks and
 // bests never touch the game. replace means a newer board was played elsewhere.
@@ -1809,9 +1673,7 @@ function cloudChanged(replace) {
     applyColors(loadColors());
     game.stardust_new_game(); // Allows changing board and theme.
     game.stardust_set_mode(0, loadBest(0)); // Every theme fits the first board.
-    lastLocks = 0;
-    levelWon = false;
-    loadGame();
+    if (!loadGame()) saveGame(false);
     renderCells();
     renderTierList();
     settle();
@@ -1830,9 +1692,8 @@ async function start() {
   requestSavedTheme();
   const response = await fetch(new URL(`stardust.wasm${release}`, import.meta.url));
   if (!response.ok) throw new Error(`Could not load the game (HTTP ${response.status}).`);
-  const [{ instance }, { createTetris }, trackpadModule] = await Promise.all([
+  const [{ instance }, trackpadModule] = await Promise.all([
     response.arrayBuffer().then((bytes) => WebAssembly.instantiate(bytes)),
-    import(`./tetris.js${release}`),
     import(`./trackpad.js${release}`),
   ]);
   trackpad = trackpadModule;
@@ -1850,17 +1711,6 @@ async function start() {
   );
   loadUnlocks();
   if (!loadGame()) saveGame(false);
-  tetris = createTetris({
-    game,
-    board,
-    canvas: byId("well"),
-    themes: () => themes,
-    onChange: tetrisChanged,
-    isBlocked: () => Boolean(overlayKind) || dialogOpen(),
-    onSwipe: () => {
-      swipeEnded = true;
-    },
-  });
   buildPage();
   cloud.startCloud({ busy: boardBusy, changed: cloudChanged });
   setupAccount();
