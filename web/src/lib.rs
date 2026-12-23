@@ -380,6 +380,20 @@ pub extern "C" fn stardust_best() -> u32 {
     })
 }
 
+/// Raises the current mode's best score, as when a cloud save has a higher
+/// one. Never lowers it, and leaves the game in progress alone.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_raise_best(best: u32) {
+    with_session(|session| {
+        let current = if session.playing_tetris {
+            &mut session.tetris.best
+        } else {
+            &mut session.game.best
+        };
+        *current = best.max(*current);
+    })
+}
+
 /// Whether the top tile (or in Tetris, the top level) has been reached, even
 /// if the message was dismissed.
 #[unsafe(no_mangle)]
@@ -657,8 +671,8 @@ pub extern "C" fn stardust_dust() -> u32 {
 }
 
 /// Starts loading saved unlocks: only the root unlocked, with this much
-/// stardust. Follow with `stardust_unlocks_restore` for each unlocked node,
-/// and `stardust_unlocks_refund` once for each retired one.
+/// stardust. Follow with `stardust_unlocks_restore` for each unlocked node.
+/// Safe during a game, which it doesn't touch.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_unlocks_begin(dust: u32) {
     with_session(|session| {
@@ -674,18 +688,18 @@ pub extern "C" fn stardust_unlocks_restore(node: u32) -> u32 {
     with_session(|session| session.unlocks.restore(node as usize) as u32)
 }
 
-/// Gives back the cost of a retired node, by its index in `tree::RETIRED`,
-/// that a save had unlocked. Call it once per retired id, then save, which
-/// drops the id. Returns 0 if there's no such retired node.
-#[unsafe(no_mangle)]
-pub extern "C" fn stardust_unlocks_refund(retired: u32) -> u32 {
-    with_session(|session| session.unlocks.refund(retired as usize) as u32)
-}
-
 /// How many themes have left the tree, whose unlocks are refunded.
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_retired_count() -> u32 {
     tree::RETIRED.len() as u32
+}
+
+/// What a retired theme cost to unlock, or 0 if out of range.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_retired_cost(retired: u32) -> u32 {
+    tree::RETIRED
+        .get(retired as usize)
+        .map_or(0, |retired| retired.cost)
 }
 
 /// Where the UTF-8 theme id of a retired node is stored.
@@ -1461,16 +1475,26 @@ mod tests {
         assert_eq!(stardust_try_move(2), 1);
         assert_eq!(stardust_dust(), 1);
 
-        // A retired node's cost comes back.
+        // The page refunds a retired node from its id and cost.
         assert_eq!(stardust_retired_count() as usize, tree::RETIRED.len());
         assert_eq!(stardust_retired_id_len(0), "notes".len() as u32);
         assert!(!stardust_retired_id_ptr(0).is_null());
         assert!(stardust_retired_id_ptr(stardust_retired_count()).is_null());
         assert_eq!(stardust_retired_id_len(stardust_retired_count()), 0);
+        assert_eq!(stardust_retired_cost(0), tree::RETIRED[0].cost);
+        assert_eq!(stardust_retired_cost(stardust_retired_count()), 0);
         stardust_unlocks_begin(5);
-        assert_eq!(stardust_unlocks_refund(0), 1);
-        assert_eq!(stardust_unlocks_refund(stardust_retired_count()), 0);
-        assert_eq!(stardust_dust(), 5 + tree::RETIRED[0].cost);
+        assert_eq!(stardust_dust(), 5);
+    }
+
+    #[test]
+    fn a_best_score_from_elsewhere_only_raises_this_one() {
+        let _turn = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
+        stardust_init(1, 40);
+        stardust_raise_best(30);
+        assert_eq!(stardust_best(), 40);
+        stardust_raise_best(64);
+        assert_eq!((stardust_best(), stardust_score()), (64, 0));
     }
 
     #[test]
