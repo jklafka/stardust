@@ -32,7 +32,20 @@
 <body>
   <main class="app">
     <header class="top">
-      <h1>Stardust</h1>
+      <div class="title">
+        <h1>Stardust</h1>
+        <!-- Opens on hover, focus or a click. app.js shows the instructions
+             that suit the board and the device, and hides the others. -->
+        <div id="help-tip" class="help-tip">
+          <button id="help-button" class="help-button" type="button" aria-label="How to play" aria-expanded="false" aria-controls="help"><span aria-hidden="true">?</span></button>
+          <div id="help" class="help">
+            <p id="key-help">Use the arrow keys, <kbd>WASD</kbd> or <kbd>IJKL</kbd>, drag, or swipe with two fingers, to move. Press <kbd>n</kbd> for a new game, <kbd>t</kbd> for the theme tree and <kbd>b</kbd> to change board.</p>
+            <p id="touch-help" hidden>Swipe anywhere to move.</p>
+            <p id="tetris-key-help" hidden>Use <kbd>←</kbd> <kbd>→</kbd> to move, <kbd>↑</kbd> or <kbd>x</kbd> to turn, <kbd>z</kbd> to turn back, <kbd>↓</kbd> to drop faster, <kbd>Space</kbd> to drop, <kbd>c</kbd> to hold and <kbd>p</kbd> to pause.</p>
+            <p id="tetris-touch-help" hidden>Drag to move, tap to turn, flick down to drop and swipe up to hold.</p>
+          </div>
+        </div>
+      </div>
       <div class="stats">
         <div class="stat"><span>Score</span><output id="score">0</output></div>
         <div class="stat"><span>Best</span><output id="best">0</output></div>
@@ -43,7 +56,7 @@
       <button id="new-game" type="button">New game</button>
     </header>
 
-    <section id="board" class="board" aria-label="Game board" aria-describedby="help">
+    <section id="board" class="board" aria-label="Game board" aria-describedby="key-help">
       <div class="layer cells" aria-hidden="true"></div>
       <div id="tiles" class="layer"></div>
       <canvas id="well" class="well" aria-hidden="true"></canvas>
@@ -77,13 +90,6 @@
         </div>
         <p id="theme-note" class="theme-note" hidden>Themes and boards can be changed, and themes unlocked, before the first move or when the game ends.</p>
       </div>
-
-      <p id="help" class="help">
-        <span class="key-help">Use the arrow keys, <kbd>WASD</kbd> or <kbd>IJKL</kbd>, drag, or swipe with two fingers, to move. Press <kbd>n</kbd> for a new game, <kbd>t</kbd> for the theme tree and <kbd>b</kbd> to change board.</span>
-        <span class="touch-help">Swipe anywhere to move.</span>
-        <span class="tetris-key-help">Use <kbd>←</kbd> <kbd>→</kbd> to move, <kbd>↑</kbd> or <kbd>x</kbd> to turn, <kbd>z</kbd> to turn back, <kbd>↓</kbd> to drop faster, <kbd>Space</kbd> to drop, <kbd>c</kbd> to hold and <kbd>p</kbd> to pause.</span>
-        <span class="tetris-touch-help">Drag to move, tap to turn, flick down to drop and swipe up to hold.</span>
-      </p>
 
       <aside class="tiers">
         <h2>Lowest to highest</h2>
