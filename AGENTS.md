@@ -28,6 +28,7 @@ python3 -m http.server -d web/www 8000    # Serve it at http://localhost:8000
 | `web/src/labels/` | Short text labels, such as IPA symbols, for the themes drawn with labels. `mod.rs` lists which themes have labels. |
 | `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score, theme and theme tree. |
 | `web/www/tetris.js` | Tetris on the page: canvas drawing, key repeat, touch gestures and the frame loop. `app.js` loads it with the release's `?v=`. |
+| `web/www/trackpad.js` | Tells two-finger trackpad swipes from momentum and mouse wheels, without touching the page. `watchTrackpad` in `app.js` uses it. Tested by `tests/trackpad.mjs`. |
 | `web/www/style.css`, `web/index.template.html` | The page itself, including the theme palettes. Edit the template, not the generated `web/www/index.html`. |
 | `web/www/manifest.webmanifest` | Lets players add the game to a home screen, where it opens without browser bars. |
 | `web/www/404.html` | The page served for unknown paths. Standalone, with its own styles. |
@@ -85,6 +86,8 @@ Keep game rules in `core` so they can be tested without a browser. Tests live in
 **Web**
 - Tiles must stay square at every screen size, including phones. Their width and height use the same formula so content can't stretch them.
 - The page uses no build step and no JavaScript dependencies. It loads the module with plain `WebAssembly.instantiate`.
+- A two-finger trackpad swipe over the board moves the tiles once, the way the fingers go, and its momentum must never move them again. Off the board, vertical swipes scroll the page. Sideways ones never go back or forward, but still scroll wide content in dialogs. Safari decides on back or forward from a gesture's first event, so `watchTrackpad` must cancel from that one.
+- Browsers don't say whether a wheel event came from a mouse, so `isMouseWheel` guesses, to let mice scroll the page over the board. Its comment lists where it can be wrong.
 - `localStorage` can be blocked, so best-score failures must never interrupt the game.
 - Unlocking a theme opens a celebration dialog with a soft chime synthesized with the Web Audio API (no audio files). Sound is on by default, and the switch in the Colors dialog (and on the celebration) saves "off" in `localStorage` key `stardust-sound`. Audio and storage failures must be silent. Its sparkles only fade and drift, and are left out when the player prefers reduced motion.
 - Page color schemes (Colors, `data-colors` on `<html>`) color only the page around the board, never the tiles, so they can change at any time. Each scheme sets every token in its `style.css` block and must pass the contrast test in `web/src/colors.rs`. When adding one, add it to that test's `SCHEMES` and to `COLOR_SCHEMES` in `app.js`. Auto (no attribute) follows the device, and its light block must stay a copy of Catppuccin Latte's.
@@ -93,7 +96,7 @@ Keep game rules in `core` so they can be tested without a browser. Tests live in
 
 ## Dependencies
 
-The game uses no crates. Pages Functions use `oauth4webapi` for Google sign-in. Run `npm ci --ignore-scripts` and `node --test tests/backend.mjs` for backend changes. Ask the maintainer before adding a crate or a JavaScript package.
+The game uses no crates. Pages Functions use `oauth4webapi` for Google sign-in. Run `npm ci --ignore-scripts` and `node --test tests/backend.mjs` for backend changes. `node --test tests/trackpad.mjs` tests trackpad swipes and needs no packages. Ask the maintainer before adding a crate or a JavaScript package.
 
 ## Checking changes in a browser
 
