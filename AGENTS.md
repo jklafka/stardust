@@ -27,6 +27,7 @@ python3 -m http.server -d web/www 8000    # Serve it at http://localhost:8000
 | `web/src/sprites/` | Pixel art for the themes drawn with sprites, one file per theme. `mod.rs` lists which themes have sprites. |
 | `web/src/labels/` | Short text labels, such as IPA symbols, for the themes drawn with labels. `mod.rs` lists which themes have labels. |
 | `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score, theme and theme tree. |
+| `web/www/cloud.js` | Saved values for guests and accounts, statistics, and merging and syncing cloud saves. |
 | `web/www/tetris.js` | Tetris on the page: canvas drawing, key repeat, touch gestures and the frame loop. `app.js` loads it with the release's `?v=`. |
 | `web/www/trackpad.js` | Tells two-finger trackpad swipes from momentum and mouse wheels, without touching the page. `watchTrackpad` in `app.js` uses it. Tested by `tests/trackpad.mjs`. |
 | `web/www/style.css`, `web/index.template.html` | The page itself, including the theme palettes. Edit the template, not the generated `web/www/index.html`. |
@@ -63,8 +64,8 @@ Keep game rules in `core` so they can be tested without a browser. Tests live in
 - Merges earn stardust (`dust_for_move`), which adds up across games and boards. Unlocking spends it, needs every required node unlocked, and is allowed only when switching themes is (`Game::can_unlock`).
 - `Game::theme_available` is the one place that decides whether a theme can be chosen: unlocked and fitting the board.
 - Unlocks are kept by theme id, so a node stays unlocked when what it requires changes.
-- Retiring a node means one line in `RETIRED` in `core/src/tree.rs`, with the id and cost it had: players who unlocked it get the cost back when their unlocks load, and the page saves again at once, which drops the id, so the refund happens once.
-- Saves: the `localStorage` key `stardust-unlocks` holds versioned JSON (`{"v":1,"dust":N,"unlocked":[ids]}`). Other unknown ids are skipped, an invalid save starts fresh (only the root, no stardust), and save failures never interrupt the game.
+- Retiring a node means one line in `RETIRED` in `core/src/tree.rs`, with the id and cost it had: players who unlocked it get the cost back when their unlocks load, because the page stops subtracting it from what they earned. That can only happen once.
+- Saves: the `localStorage` key `stardust-unlocks` holds versioned JSON (`{"v":1,"dust":N,"unlocked":[ids]}`), which older cached pages also read and write, and `stardust-ledger` holds the earnings and costs behind that balance. Other unknown ids are skipped, an invalid save starts fresh (only the root, no stardust), and save failures never interrupt the game.
 - Themes drawn with sprites are listed in `web/src/sprites/mod.rs`, and each has its own file there. Sprites stay 16x24 with at most 15 colors plus transparency, like SNES sprites, and in tier order. Tests check all of this.
 - Themes drawn with text labels are listed in `web/src/labels/mod.rs`, one label per tier in tier order, each short (at most `MAX_CHARS`) and unique within its theme. A theme uses sprites or labels, never both. Each theme with labels sets its font stack in `--label-font` in `style.css`.
 
@@ -95,6 +96,7 @@ Keep game rules in `core` so they can be tested without a browser. Tests live in
 - How to play is in the popover of the "?" beside the title, never printed under the board. Phones show it in the settings dialog instead. `renderHelp` in `app.js` picks the paragraph for the board and device, and points the board's `aria-describedby` at it. Escape there closes only the popover, so it doesn't also pause Tetris.
 - Page color schemes (Colors, `data-colors` on `<html>`) color only the page around the board, never the tiles, so they can change at any time. Each scheme sets every token in its `style.css` block and must pass the contrast test in `web/src/colors.rs`. When adding one, add it to that test's `SCHEMES` and to `COLOR_SCHEMES` in `app.js`. Auto (no attribute) follows the device, and its light block must stay a copy of Catppuccin Latte's.
 - The choice is saved in `localStorage` key `stardust-colors`, and a small inline script in the template's head applies it before the page draws. Keep that script tiny and safe when storage fails.
+- Copies of an account's save merge on their own with `mergeSaves` in `web/www/cloud.js`, described in [BACKEND.md](BACKEND.md). Merging must stay commutative, associative and idempotent, never lose an unlock and never create stardust. Never replace a board that has unsynced moves, a slide in motion or a running Tetris round. Pass `played = false` to `saveGame` for saves the player didn't cause, because the most recently played game wins. A new saved key needs a merge rule, and a place in `SAVED` there and in `functions/api/save.js`.
 - Saved games in `localStorage` key `stardust-game` belong to real players. A format change must keep loading older versions (currently v3, which added the mode and blocked cells and still accepts v1 and v2 as 4x4 games), and an invalid save must start a fresh game rather than crash. Tetris games aren't saved mid-play: the save is just `{ v: 3, mode: "tetris" }`, so a reload returns to Tetris.
 
 ## Dependencies

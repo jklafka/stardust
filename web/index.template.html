@@ -204,9 +204,10 @@
       <form id="signin" action="/api/auth/login" method="post" hidden>
         <button>Sign in with Google</button>
       </form>
-      <div id="save-choices" hidden>
-        <button id="use-device" type="button"></button>
-        <button id="use-cloud" type="button"></button>
+      <div id="guest-question" role="group" aria-labelledby="guest-question-text" hidden>
+        <p id="guest-question-text">Add this device's guest progress to your account?</p>
+        <button id="guest-yes" type="button">Yes</button>
+        <button id="guest-no" type="button">No</button>
       </div>
       <button id="guest" type="button" hidden>Return to guest game</button>
       <div id="signed-in" hidden>

@@ -213,20 +213,6 @@ impl Unlocks {
         }
     }
 
-    /// Gives back a retired node's cost, by its index in `RETIRED`, when
-    /// loading a save that had it unlocked. The save must then be rewritten,
-    /// which drops the retired id, so the refund happens once. Returns false
-    /// if there's no such retired node.
-    pub fn refund(&mut self, retired: usize) -> bool {
-        match RETIRED.get(retired) {
-            Some(retired) => {
-                self.earn(retired.cost);
-                true
-            }
-            None => false,
-        }
-    }
-
     /// Marks a node unlocked without spending anything, when loading a save.
     /// Saves keep unlocks by id, so a node stays unlocked even if what it
     /// requires changes. Returns false if there's no such node.
@@ -407,19 +393,6 @@ mod tests {
         }
         assert_eq!(retired_index("notes"), Some(0));
         assert_eq!(retired_index("scale"), None);
-    }
-
-    #[test]
-    fn a_retired_unlock_gives_back_its_cost() {
-        let mut unlocks = Unlocks::new();
-        unlocks.earn(7);
-        assert!(unlocks.refund(0));
-        assert!(!unlocks.refund(RETIRED.len()));
-        assert_eq!(unlocks.dust(), 7 + RETIRED[0].cost);
-        // The refund can't overflow.
-        unlocks.earn(u32::MAX);
-        assert!(unlocks.refund(0));
-        assert_eq!(unlocks.dust(), u32::MAX);
     }
 
     #[test]
