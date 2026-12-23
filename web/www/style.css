@@ -1724,151 +1724,14 @@ kbd {
   }
 }
 
-/* Groups what sits under the board, but only phones lay it out as a group. */
+/* Groups what phones hide from the page. */
 .below {
   display: contents;
 }
 
-/* Phones held upright: the game fills the first screen, and the fact's
-   paragraph flows on below it, so the page scrolls to read the rest. A swipe
-   anywhere moves the tiles (see watchSwipes in app.js), except that a
-   vertical one on the fact or between parts of the page scrolls instead. The
-   board shrinks on short screens so the rest fits. */
-@media (pointer: coarse) and (max-width: 799px) and (orientation: portrait) {
-  .app {
-    touch-action: pan-y;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
-  .top,
-  .theme,
-  .tiers {
-    touch-action: none;
-  }
-
-  /* Leaves room for the header, theme, tier strip and the start of the fact. */
-  .board {
-    width: min(100%, calc(100dvh - 310px));
-    min-width: min(100%, 240px);
-  }
-
-  .below {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  /* The disabled button already shows the theme can't change now, and the
-     note still describes it to screen readers through aria-describedby. */
-  .theme-note {
-    display: none;
-  }
-
-  /* The board button's size says what it is, so the theme row fits on one
-     line. Screen readers still read the label through aria-labelledby. */
-  #board-label {
-    display: none;
-  }
-
-  /* The theme button also shows the stardust, so it packs tighter. */
-  .theme-row {
-    column-gap: 8px;
-  }
-
-  .theme-button {
-    gap: 6px;
-    min-width: 0;
-    padding-inline: 8px 10px;
-  }
-
-  /* The tier list becomes one strip of pictures, smallest on the left. Tiles
-     show names, so the strip drops them, though screen readers still read them.
-     Tiers not reached yet are dimmed and the highest one is marked. */
-  .tiers h2 {
-    margin-bottom: 6px;
-    text-align: center;
-  }
-
-  .tiers ol {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: 2px;
-  }
-
-  .tiers .tier {
-    flex-direction: column-reverse;
-    gap: 2px;
-    padding: 3px 0 2px;
-    font-size: 0.7rem;
-  }
-
-  .tiers .tier .number {
-    min-width: 0;
-    text-align: center;
-  }
-
-  .tiers .tier .tier-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .tiers .tier .glyph {
-    font-size: 1.15rem;
-    line-height: 24px;
-  }
-
-  /* Columns are narrow here, so the label shows only its symbol. */
-  .tiers .tier .label {
-    min-width: 0;
-    font-size: 1.05rem;
-    line-height: 24px;
-  }
-
-  .tiers .tier .label-mark {
-    display: none;
-  }
-
-  .tiers .tier:not(.reached) .sprite,
-  .tiers .tier:not(.reached) .label,
-  .tiers .tier:not(.reached) .glyph {
-    opacity: 0.35;
-  }
-
-  .tiers .tier.highest {
-    background: var(--panel);
-    box-shadow: inset 0 -2px var(--accent);
-  }
-
-  .tiers .tier[aria-pressed="true"] {
-    background: var(--empty);
-  }
-
-  .tier-fact {
-    font-size: 0.88rem;
-    line-height: 1.55;
-  }
-}
-
-/* The narrowest phones also drop the theme's label, so the theme row still
-   fits on one line. Screen readers read it through aria-labelledby. */
-@media (pointer: coarse) and (max-width: 359px) and (orientation: portrait) {
-  #theme-label {
-    display: none;
-  }
-}
-
-/* Very short phones are also narrow, so the header can take two lines. */
-@media (pointer: coarse) and (max-width: 799px) and (orientation: portrait) and (max-height: 620px) {
-  .board {
-    width: min(100%, calc(100dvh - 350px));
-    min-width: min(100%, 200px);
-  }
+.colors-text,
+.phone-icons {
+  display: none;
 }
 
 /* Wide screens: the tile list sits beside the board. */
@@ -1893,6 +1756,254 @@ kbd {
 
   .tiers ol {
     grid-template-columns: 1fr;
+  }
+}
+
+/* The phone dialogs keep their title and close button in view while the rest
+   scrolls. */
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 6px 6px 16px;
+  border-bottom: 1px solid var(--empty);
+}
+
+.sheet-top h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.sheet-close {
+  width: 44px;
+  padding: 0;
+  background: none;
+  color: var(--text);
+}
+
+.sheet-body {
+  display: grid;
+  gap: 16px;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  text-align: left;
+}
+
+/* Phones, upright or on their side: only the scores, the board and two icons,
+   on a page that doesn't scroll. The board is centered on the screen, and the
+   space on both sides of it is equal, so the scores and icons always fit
+   beside it. Everything else is in the settings and info dialogs. Keep the
+   query in step with `phone` in app.js. */
+@media (pointer: coarse) and (max-width: 599px), (pointer: coarse) and (max-height: 499px) {
+  html,
+  body {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app {
+    /* The space kept clear on the board's sides. */
+    --edge-x: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --edge-y: calc(max(8px, env(safe-area-inset-top), env(safe-area-inset-bottom)) + 60px);
+    grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template-areas: "scores" "board" ".";
+    gap: 0;
+    width: 100%;
+    height: 100dvh;
+    padding: 0;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .top {
+    grid-area: scores;
+    align-self: end;
+    justify-content: center;
+    padding-bottom: 8px;
+  }
+
+  .stats {
+    gap: 8px;
+  }
+
+  .stat {
+    min-width: 88px;
+  }
+
+  .board {
+    grid-area: board;
+    width: min(100vw - 2 * var(--edge-x), 100dvh - 2 * var(--edge-y));
+    min-width: 0;
+  }
+
+  .title,
+  .help-tip,
+  .pause-button,
+  .below,
+  .app > .account {
+    display: none;
+  }
+
+  .phone-icons {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    gap: 8px;
+  }
+
+  .phone-icons button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    padding: 0;
+    border: 1px solid var(--empty);
+    border-radius: 50%;
+    background: var(--panel);
+    color: var(--text);
+  }
+
+  .phone-icons svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .phone-icons .hint::after {
+    content: "";
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* Clear of the notch too. */
+  .theme-dialog {
+    max-height: calc(100dvh - 2 * max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
+  }
+
+  /* The controls, as they look inside the settings. */
+  #new-game {
+    width: 100%;
+  }
+
+  .sheet .theme {
+    justify-items: stretch;
+  }
+
+  .sheet .theme-note {
+    text-align: left;
+  }
+
+  .sheet .theme-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 14px;
+  }
+
+  .sheet #board-rules {
+    position: static;
+    grid-column: 1 / -1;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    color: var(--muted);
+    font-size: 0.8rem;
+    white-space: normal;
+  }
+
+  .sheet .colors-button {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: center;
+    gap: 10px;
+    width: auto;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .colors-text {
+    display: inline;
+  }
+
+  .sheet .help {
+    font-size: 0.9rem;
+  }
+
+  /* The tiers, as they look inside the info dialog: one a row, with the fact
+     under the tier it belongs to. */
+  .sheet .tiers ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheet .tiers .tier {
+    min-height: 44px;
+    padding-inline: 6px;
+  }
+
+  .sheet .tiers .tier:not(.reached) :is(.sprite, .label, .glyph) {
+    opacity: 0.35;
+  }
+
+  .sheet .tiers .tier.reached::after {
+    content: "✓" / "Reached";
+    margin-left: auto;
+  }
+
+  .sheet .tier-fact {
+    grid-area: auto; /* Phones on their side also match the wide layout's areas. */
+    padding: 6px 6px 14px;
+  }
+}
+
+/* On their side, the scores go to the left of the board and the icons to the right. */
+@media (pointer: coarse) and (max-height: 499px) and (orientation: landscape) {
+  .app {
+    --edge-x: calc(max(12px, env(safe-area-inset-left), env(safe-area-inset-right)) + 104px);
+    --edge-y: max(8px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: "scores board .";
+    align-items: center;
+  }
+
+  .top {
+    align-self: center;
+    padding: 0 8px 0 max(8px, env(safe-area-inset-left));
+  }
+
+  .stats {
+    flex-direction: column;
+  }
+
+  .sheet {
+    width: min(560px, 100vw - 24px);
+  }
+
+  /* Leaves more of the short screen to the tree. The help still describes the
+     dialog to screen readers. */
+  .tree-dialog {
+    padding-block: 8px;
+  }
+
+  .tree-help {
+    display: none;
   }
 }
 
