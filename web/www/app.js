@@ -1,6 +1,8 @@
 // Connects the page to the game compiled from Rust. `web/src/lib.rs` is the
 // other side of this interface, so change the two together.
 
+const cloud = await import("./cloud.js" + new URL(import.meta.url).search);
+
 const SLIDE_MS = 200; // Keep in step with --slide-ms in style.css.
 const SWIPE_MIN_PX = 24;
 const BEST_KEY = "stardust-best"; // The first mode's. Other modes add their id.
@@ -75,7 +77,7 @@ const bestKey = (mode) => (mode === 0 ? BEST_KEY : `${BEST_KEY}-${modes[mode].id
 
 function loadBest(mode) {
   try {
-    return Number.parseInt(localStorage.getItem(bestKey(mode)), 10) || 0;
+    return Number.parseInt(cloud.getItem(bestKey(mode)), 10) || 0;
   } catch {
     return 0; // Storage can be blocked; the game still works without it.
   }
@@ -83,7 +85,7 @@ function loadBest(mode) {
 
 function saveBest(best) {
   try {
-    localStorage.setItem(bestKey(game.stardust_mode()), String(best));
+    cloud.setItem(bestKey(game.stardust_mode()), String(best));
   } catch {
     // A lost best score should never interrupt the game.
   }
@@ -98,11 +100,11 @@ function boardCells() {
 function saveGame() {
   try {
     if (isTetris()) {
-      localStorage.setItem(GAME_KEY, JSON.stringify({ v: GAME_VERSION, mode: TETRIS_ID }));
+      cloud.setItem(GAME_KEY, JSON.stringify({ v: GAME_VERSION, mode: TETRIS_ID }));
       return;
     }
     const cells = boardCells();
-    localStorage.setItem(
+    cloud.setItem(
       GAME_KEY,
       JSON.stringify({
         v: GAME_VERSION,
@@ -124,7 +126,7 @@ function saveGame() {
 // the board cells are checked in Rust; this only checks the shape and types.
 function restoreGame() {
   try {
-    const saved = JSON.parse(localStorage.getItem(GAME_KEY));
+    const saved = JSON.parse(cloud.getItem(GAME_KEY));
     if (!saved || ![1, 2, GAME_VERSION].includes(saved.v)) return false;
     if (saved.v === 3 && saved.mode === TETRIS_ID) {
       const mode = modes.findIndex((m) => m.tetris);
@@ -164,7 +166,7 @@ function restoreGame() {
 
 function loadTheme() {
   try {
-    const id = localStorage.getItem(THEME_KEY);
+    const id = cloud.getItem(THEME_KEY);
     const index = themes.findIndex((theme) => theme.id === id);
     return index < 0 ? 0 : index;
   } catch {
@@ -174,7 +176,7 @@ function loadTheme() {
 
 function saveTheme() {
   try {
-    localStorage.setItem(THEME_KEY, themes[currentTheme].id);
+    cloud.setItem(THEME_KEY, themes[currentTheme].id);
   } catch {
     // A forgotten theme should never interrupt the game.
   }
@@ -186,7 +188,7 @@ function saveTheme() {
 // the refund happens once.
 function loadUnlocks() {
   try {
-    const saved = JSON.parse(localStorage.getItem(UNLOCKS_KEY));
+    const saved = JSON.parse(cloud.getItem(UNLOCKS_KEY));
     if (!saved || saved.v !== UNLOCKS_VERSION) return;
     const { dust, unlocked } = saved;
     if (!Number.isInteger(dust) || dust < 0 || dust > 0xffffffff) return;
@@ -212,7 +214,7 @@ function loadUnlocks() {
 
 function saveUnlocks() {
   try {
-    localStorage.setItem(
+    cloud.setItem(
       UNLOCKS_KEY,
       JSON.stringify({
         v: UNLOCKS_VERSION,
@@ -995,6 +997,8 @@ function chooseMode(index) {
   if (index === game.stardust_mode() || game.stardust_can_switch_mode() !== 1) return;
   settle(); // Finish any slide first, so nothing animates across the switch.
   if (game.stardust_set_mode(index, loadBest(index)) !== 1) return;
+  lastLocks = 0;
+  levelWon = false;
   pendingEffects = null;
   syncTheme();
   saveGame();
@@ -1028,7 +1032,11 @@ function move(direction) {
   }
   const bestBefore = game.stardust_best();
   const dustBefore = game.stardust_dust();
+  const wonBefore = game.stardust_won();
   if (!game.stardust_try_move(direction)) return;
+  const rank = Math.max(...boardCells().map(([r, c]) => game.stardust_cell(r, c)));
+  cloud.recordMoves(modes[game.stardust_mode()].id, 1, game.stardust_moves() === 1,
+    !wonBefore && game.stardust_won() === 1, rank);
   saveGame();
   if (game.stardust_best() !== bestBefore) saveBest(game.stardust_best());
   if (game.stardust_dust() !== dustBefore) {
@@ -1059,7 +1067,12 @@ function move(direction) {
   }
 }
 
+let lastLocks = 0;
+let levelWon = false;
+
 function newGame() {
+  lastLocks = 0;
+  levelWon = false;
   pendingEffects = null;
   game.stardust_new_game();
   saveGame();
@@ -1098,6 +1111,14 @@ function renderPauseButton() {
 
 // Catches the page up with a Tetris game that moved on its own.
 function tetrisChanged() {
+  const locks = game.stardust_tetris_locks();
+  if (locks > lastLocks) {
+    const won = game.stardust_won() === 1;
+    cloud.recordMoves(TETRIS_ID, locks - lastLocks, lastLocks === 0,
+      won && !levelWon, game.stardust_tetris_level());
+    levelWon = won;
+  }
+  lastLocks = locks;
   if (game.stardust_best() > loadBest(game.stardust_mode())) saveBest(game.stardust_best());
   const level = game.stardust_tetris_level();
   if (level !== lastLevel) {
@@ -1181,7 +1202,7 @@ function watchSwipes() {
   });
 }
 
-const dialogOpen = () => themeDialog.open || colorsDialog.open || unlockDialog.open;
+const dialogOpen = () => themeDialog.open || colorsDialog.open || unlockDialog.open || accountDialog.open;
 
 // A click on the backdrop lands on the dialog itself, outside its content box.
 function closeOnBackdrop(dialog) {
@@ -1196,7 +1217,7 @@ function closeOnBackdrop(dialog) {
 
 function loadColors() {
   try {
-    const id = localStorage.getItem(COLORS_KEY);
+    const id = cloud.getItem(COLORS_KEY);
     if (COLOR_SCHEMES.some((scheme) => scheme.id === id)) return id;
   } catch {
     // Blocked storage just means the default colors.
@@ -1206,7 +1227,7 @@ function loadColors() {
 
 function saveColors() {
   try {
-    localStorage.setItem(COLORS_KEY, currentColors);
+    cloud.setItem(COLORS_KEY, currentColors);
   } catch {
     // Forgotten colors should never interrupt the game.
   }
@@ -1267,6 +1288,112 @@ function openColors() {
   checked.checked = true;
   colorsDialog.showModal();
   checked.focus();
+}
+
+const accountDialog = byId("account-dialog");
+
+function showStatistics() {
+  const rows = byId("statistics");
+  rows.replaceChildren();
+  let games = 0;
+  let moves = 0;
+  let wins = 0;
+  modes.forEach((mode, index) => {
+    const stats = cloud.totals(mode.id);
+    games += stats.games;
+    moves += stats.moves;
+    wins += stats.wins;
+    const row = rows.insertRow();
+    const name = document.createElement("th");
+    name.scope = "row";
+    name.textContent = mode.name;
+    row.append(name);
+    for (const value of [stats.games, stats.moves, stats.wins, stats.highest || "–", loadBest(index)]) {
+      row.insertCell().textContent = value.toLocaleString();
+    }
+  });
+  const count = (n, label) => n.toLocaleString() + " " + label + (n === 1 ? "" : "s");
+  byId("totals").textContent = [count(games, "game"), count(moves, "move"), count(wins, "win")].join(" · ");
+}
+
+function setupAccount() {
+  const status = byId("account-status");
+  const signin = byId("signin");
+  const controls = byId("signed-in");
+  const local = "Games and scores stay in this browser.";
+  let pending = false;
+  let user;
+
+  async function update(action = "session") {
+    if (pending) return;
+    pending = true;
+    controls.hidden = signin.hidden = byId("save-choices").hidden = true;
+    status.textContent = "Checking account…";
+    try {
+      if (action === "logout") {
+        await cloud.flush();
+        if (!cloud.canLeave()) {
+          controls.hidden = false;
+          status.textContent = "Sign-out canceled. Changes are still pending.";
+          return;
+        }
+      }
+      const response = await fetch("/api/auth/" + action, {
+        method: action === "session" ? "GET" : "POST",
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw new Error();
+      const account = await response.json();
+      controls.hidden = !account.signedIn;
+      signin.hidden = account.signedIn || !account.enabled;
+      status.textContent = (account.signedIn ? "Signed in with Google. " :
+        account.enabled ? "Playing as a guest. " : "Sign-in is unavailable here. ") + local;
+      if (account.signedIn) {
+        user = account.user;
+        const keys = [cloud.statsKey, GAME_KEY, THEME_KEY, COLORS_KEY, UNLOCKS_KEY, ...modes.map((_, i) => bestKey(i))];
+        await cloud.choices(account.user, keys, status);
+      } else if (action !== "session") {
+        cloud.disconnect(action === "delete" ? user : null);
+      }
+    } catch {
+      status.textContent = "Couldn’t reach your account. Reopen this menu to try again.";
+    } finally {
+      pending = false;
+    }
+  }
+
+  function open() {
+    if (isTetris()) tetris.setPaused(true);
+    showStatistics();
+    accountDialog.showModal();
+  }
+  byId("account-button").onclick = () => {
+    open();
+    update();
+  };
+  byId("guest").onclick = () => cloud.disconnect();
+  closeOnBackdrop(accountDialog);
+  signin.onsubmit = () => {
+    // The falling-block mode saves the chosen board but not an active round.
+    if (isTetris() && game.stardust_tetris_started() && !game.stardust_over()) {
+      return confirm("Going to Google ends this round. Continue?");
+    }
+    return true;
+  };
+  byId("signout").onclick = () => update("logout");
+  byId("delete-account").onclick = () => {
+    if (confirm("Permanently delete your Stardust account and sign out on all devices? This removes your cloud save. Your guest game stays on this device.")) {
+      update("delete");
+    }
+  };
+  const result = new URLSearchParams(location.search).get("login");
+  if (result) {
+    history.replaceState(null, "", location.pathname);
+    open();
+    if (result === "success") update();
+    else status.textContent = "Google sign-in didn’t finish. Close and reopen Account to try again.";
+  }
 }
 
 function buildPage() {
@@ -1362,6 +1489,8 @@ async function start() {
     },
   });
   buildPage();
+  cloud.startCloud();
+  setupAccount();
   renderCells();
   settle();
 }

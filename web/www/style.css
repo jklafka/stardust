@@ -199,6 +199,24 @@
   --tile-12: #005f87; --ink-12: #fff;
 }
 
+/* The fossils theme only swaps the tile colors, from Cambrian seas to Ice Age
+   snow. Each background sets off the animal's sprite, and the ink is readable
+   on it. */
+:root[data-theme="fossils"] {
+  --tile-1: #5f8787; --ink-1: #fff;
+  --tile-2: #0087af; --ink-2: #fff;
+  --tile-3: #005f87; --ink-3: #fff;
+  --tile-4: #5f5f87; --ink-4: #fff;
+  --tile-5: #87af87; --ink-5: #000;
+  --tile-6: #d7d7af; --ink-6: #000;
+  --tile-7: #5fafd7; --ink-7: #000;
+  --tile-8: #ffffd7; --ink-8: #000;
+  --tile-9: #ffd7af; --ink-9: #000;
+  --tile-10: #afafd7; --ink-10: #000;
+  --tile-11: #afd7af; --ink-11: #000;
+  --tile-12: #d7ffff; --ink-12: #000;
+}
+
 /* The dynasties theme only swaps the tile colors. Each background sets off the
    dynasty's sprite, and the ink is readable on it. */
 :root[data-theme="dynasties"] {
@@ -1584,11 +1602,16 @@ kbd {
   font-weight: 700;
 }
 
+/* Each fact is a paragraph, so it gets a comfortable line length and line
+   height. It comes last on the page, so a longer or shorter one never moves
+   the board or the tiers. */
 .tier-fact {
-  margin: 10px 0 0;
+  max-width: 68ch;
+  margin: 0;
   color: var(--muted);
-  font-size: 0.85rem;
-  line-height: 1.35;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .tier-fact-name {
@@ -1674,37 +1697,30 @@ kbd {
   display: contents;
 }
 
-/* Phones held upright: the game fills exactly one screen, so there's no page
-   to scroll, and the board sits in the middle of it, with equal space above
-   and below when there's room. A swipe anywhere moves the tiles (see
-   watchSwipes in app.js). The board shrinks on short screens so the rest fits. */
+/* Phones held upright: the game fills the first screen, and the fact's
+   paragraph flows on below it, so the page scrolls to read the rest. A swipe
+   anywhere moves the tiles (see watchSwipes in app.js), except that a
+   vertical one on the fact or between parts of the page scrolls instead. The
+   board shrinks on short screens so the rest fits. */
 @media (pointer: coarse) and (max-width: 799px) and (orientation: portrait) {
-  html,
-  body {
-    height: 100%;
-    overflow: hidden;
-  }
-
-  body {
-    min-height: 0;
-  }
-
   .app {
-    height: 100dvh;
-    grid-template-rows: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
-    touch-action: none;
+    touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
   }
 
-  /* Leaves room for the header, theme, tier strip and fact. */
+  .top,
+  .theme,
+  .help,
+  .tiers {
+    touch-action: none;
+  }
+
+  /* Leaves room for the header, theme, tier strip and the help line, or the
+     start of the fact. */
   .board {
     width: min(100%, calc(100dvh - 310px));
     min-width: min(100%, 240px);
-  }
-
-  .top {
-    align-self: end;
   }
 
   .below {
@@ -1803,34 +1819,24 @@ kbd {
     background: var(--empty);
   }
 
-  /* The help line and the fact share one slot under the strip, sized for the
-     longest fact, so nothing shifts when it changes. The help shows until the
-     first move, and the facts take over after it. */
-  .help,
-  .tier-fact {
+  /* The help line shows under the strip until the first move, and the facts
+     take over after it. */
+  .help {
     order: 1;
-    min-height: calc(3 * 1.35em);
-    margin: 0;
     font-size: 0.8rem;
     line-height: 1.35;
     text-align: center;
   }
 
-  /* Matches the gap above the help line, which sits outside the tier list. */
   .tier-fact {
-    margin-top: 14px;
+    order: 1;
+    font-size: 0.88rem;
+    line-height: 1.55;
   }
 
   .app:not(.played) .tier-fact,
   .app.played .help {
     display: none;
-  }
-
-  /* Without a fact, the tiers would end higher, so the slot keeps its room. */
-  .app.played .tiers:has(.tier-fact[hidden])::after {
-    content: "";
-    display: block;
-    height: calc(3 * 1.35 * 0.8rem + 14px);
   }
 }
 
@@ -1858,7 +1864,8 @@ kbd {
       "top top"
       "board tiers"
       "theme tiers"
-      "help help";
+      "help tiers"
+      "fact tiers";
     justify-content: center;
     width: min(100%, 800px);
     column-gap: 28px;
@@ -1869,6 +1876,7 @@ kbd {
   .theme { grid-area: theme; }
   .help { grid-area: help; }
   .tiers { grid-area: tiers; }
+  .tier-fact { grid-area: fact; }
 
   .tiers ol {
     grid-template-columns: 1fr;
@@ -1905,4 +1913,47 @@ kbd {
   .board.game-over .well {
     transition: none;
   }
+}
+
+.account {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  font-size: 0.875rem;
+}
+
+.account a {
+  color: var(--text);
+}
+
+#account-dialog button {
+  margin: 4px;
+}
+
+.statistics {
+  margin-block: 1rem;
+  padding-block: 0.8rem;
+  border-block: 1px solid var(--empty);
+  font-size: 0.875rem;
+}
+
+.statistics summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.statistics-table {
+  overflow-x: auto;
+}
+
+.statistics table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.statistics th:first-child {
+  text-align: left;
 }

@@ -1,3 +1,7 @@
 /target/
 /web/www/stardust.wasm
 /web/www/index.html
+/.wrangler/
+/.dev.vars*
+/.env*
+/node_modules/

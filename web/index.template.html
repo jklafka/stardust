@@ -18,7 +18,9 @@
     // Applies the saved page colors before anything is drawn, so the page
     // never flashes the default ones first. app.js checks and manages them.
     try {
-      const colors = localStorage.getItem("stardust-colors");
+      const user = localStorage.getItem("stardust-active");
+      const colors = user ? JSON.parse(localStorage.getItem("stardust-player-" + user)).data["stardust-colors"]
+        : localStorage.getItem("stardust-colors");
       if (colors && colors !== "auto") document.documentElement.dataset.colors = colors;
     } catch {
       // Blocked storage just means the default colors.
@@ -86,8 +88,10 @@
       <aside class="tiers">
         <h2>Lowest to highest</h2>
         <ol id="tier-list"></ol>
-        <p id="tier-fact" class="tier-fact" aria-live="polite" hidden></p>
       </aside>
+
+      <!-- Last, so a fact of any length never moves what's above it. -->
+      <p id="tier-fact" class="tier-fact" aria-live="polite" hidden></p>
     </div>
 
     <!-- The theme tree. app.js places a button for each theme and draws the
@@ -147,6 +151,38 @@
     </dialog>
 
     <div id="status" class="visually-hidden" role="status"></div>
+    <footer class="account">
+      <button id="account-button" type="button" aria-haspopup="dialog">Account</button>
+      <a href="/privacy.html?v=__VERSION__" target="_blank" rel="noopener">Privacy</a>
+    </footer>
+    <dialog id="account-dialog" class="theme-dialog" aria-labelledby="account-title">
+      <h2 id="account-title" class="theme-dialog-title">Account</h2>
+      <p id="account-status" role="status"></p>
+      <form id="signin" action="/api/auth/login" method="post" hidden>
+        <button>Sign in with Google</button>
+      </form>
+      <div id="save-choices" hidden>
+        <button id="use-device" type="button"></button>
+        <button id="use-cloud" type="button"></button>
+      </div>
+      <button id="guest" type="button" hidden>Return to guest game</button>
+      <div id="signed-in" hidden>
+        <button id="signout" type="button">Sign out</button>
+        <button id="delete-account" type="button">Delete account</button>
+      </div>
+      <details class="statistics">
+        <summary>Player statistics</summary>
+        <p id="totals"></p>
+        <div class="statistics-table">
+          <table>
+            <thead><tr><th>Board</th><th>Games</th><th>Moves</th><th>Wins</th><th>Top</th><th>Best</th></tr></thead>
+            <tbody id="statistics"></tbody>
+          </table>
+        </div>
+        <p>Games count from the first move. Top shows the highest tile rank. For Tetris, each locked piece counts as a move and Top shows the highest level. Earlier best scores carry over.</p>
+      </details>
+      <form method="dialog"><button class="theme-close">Close</button></form>
+    </dialog>
   </main>
   <noscript><p class="fatal">Stardust needs JavaScript and WebAssembly to run.</p></noscript>
 </body>

@@ -1,5 +1,6 @@
 //! The rules of the game, independent of the terminal.
 
+pub mod facts;
 pub mod tetris;
 pub mod tree;
 
@@ -66,8 +67,9 @@ pub struct Theme {
     /// 11 or 12 tiers, lowest first. Two tiles of one tier merge into the next
     /// tier the board uses. See `Theme::tier_index`.
     pub tiers: &'static [Tier],
-    /// One short, true fact about each tier, in tier order. The web version
-    /// shows them so a theme can teach something.
+    /// One true paragraph about each tier, in tier order, from the theme's
+    /// file in `facts`. The web version shows them so a theme can teach
+    /// something.
     pub facts: &'static [&'static str],
 }
 
@@ -110,11 +112,12 @@ impl Theme {
     }
 }
 
-/// The longest fact, in characters, so it fits in two or three lines on a phone.
-pub const MAX_FACT_CHARS: usize = 90;
+/// The longest fact, in characters. Each fact is a full paragraph in a literary
+/// tone, and this keeps it to a comfortable read under the tier list.
+pub const MAX_FACT_CHARS: usize = 700;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 25] = [
+pub const THEMES: [Theme; 26] = [
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -135,20 +138,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Galaxy", '🌀', 61, 231),
             tier("Universe", '🌌', 220, 16),
         ],
-        facts: &[
-            "Typical atoms are 0.1 to 0.5 nanometers wide, too small to see with a light microscope.",
-            "Most are 20 to 300 nanometers wide, small enough to pass filters that stop bacteria.",
-            "A human red blood cell is about 7 to 8 micrometers across, a tenth the width of a hair.",
-            "Only a few millimeters long, it can jump many times its own body length.",
-            "It weighs about 20 grams yet can squeeze through a gap about a centimeter wide.",
-            "You're made of roughly 30 trillion cells, and you host about as many bacteria.",
-            "Blue whales reach about 30 meters long, the largest animals known to have ever lived.",
-            "Mount Everest rises 8,849 meters above sea level, higher than any other summit on Earth.",
-            "Earth is about 12,700 km wide, and Jupiter, the largest planet, is about 11 times wider.",
-            "About 109 Earths would fit side by side across the Sun, which is a fairly average star.",
-            "Light takes about 100,000 years to cross the Milky Way, home to over 100 billion stars.",
-            "The observable universe is about 93 billion light-years across, and it is still expanding.",
-        ],
+        facts: facts::scale::FACTS,
     },
     // The web version draws these tiers as sprites. See web/src/sprites/.
     Theme {
@@ -170,20 +160,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Paladin", '🏰', 88, 231),
             tier("Wizard", '🧙', 229, 16),
         ],
-        facts: &[
-            "In Celtic lands, they trained for years to keep history and family lines in verse.",
-            "Tudor laws named vagrants this; they could be whipped or burned through the ear.",
-            "The oldest known European fencing manual, Royal Armouries Ms. I.33, dates to about 1300.",
-            "In medieval England, they patrolled the edges of royal forests, guarding the king's game.",
-            "China's Shaolin Temple, founded around 495 CE, became famous for its martial arts.",
-            "Ancient Greeks called non-Greek speakers barbaroi, as their speech sounded like 'bar-bar'.",
-            "Julius Caesar wrote that Celtic priests trained up to 20 years, learning verse by heart.",
-            "It shares a Latin root with 'clerk', since medieval clergy were often the literate few.",
-            "From Old English wærloga, meaning 'oath-breaker', not from any word for magic.",
-            "From Old French sorcier, from Latin sors, 'lot' or 'fate': once, someone who cast lots.",
-            "The word first meant Charlemagne's twelve legendary peers, like Roland, in medieval epics.",
-            "The word first meant a wise man or sage, from Middle English 'wys', meaning wise.",
-        ],
+        facts: facts::fantasy::FACTS,
     },
     // The web version draws these tiers as sprites too. The middle tiers are
     // the Mohs hardness scale, between the softest and hardest forms of carbon.
@@ -206,20 +183,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Moissanite", '🌠', 53, 231),
             tier("Diamond", '💎', 231, 16),
         ],
-        facts: &[
-            "Mohs 1 to 2. It's the 'lead' in pencils, and unlike most minerals it conducts electricity.",
-            "Mohs 1, the softest mineral. A fingernail scratches it, and it's ground into baby powder.",
-            "Mohs 2, so a fingernail scratches it. Heated, it makes plaster of Paris and drywall.",
-            "Mohs 3. It fizzes in weak acid, and it makes up limestone and marble.",
-            "Mohs 4. It often glows under ultraviolet light, and fluorescence was named after it.",
-            "Mohs 5. A form of it makes up tooth enamel, and it's mined for phosphate fertilizer.",
-            "Mohs 6. The most common mineral group in Earth's crust, it's used in glass and ceramics.",
-            "Mohs 7. Its crystals vibrate at a steady rate under voltage, which keeps time in watches.",
-            "Mohs 8. Pure stones are colorless, and nearly all blue ones sold are irradiated.",
-            "Mohs 9. Red crystals of it are rubies, and other colors are sapphires.",
-            "Mohs 9.5. Henri Moissan found it in 1893 in a meteor crater; nearly all sold is lab-made.",
-            "Mohs 10, the hardest natural mineral, yet it's pure carbon, just like soft graphite.",
-        ],
+        facts: facts::minerals::FACTS,
     },
     // The web version draws these tiers as sprites too. See web/src/sprites/.
     Theme {
@@ -241,20 +205,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Gold", '🪙', 220, 16),
             tier("Uranium", '🟢', 22, 231),
         ],
-        facts: &[
-            "In the first few millionths of a second after the Big Bang, they roamed free in a plasma.",
-            "Quarks joined in threes to make these about a millionth of a second after the Big Bang.",
-            "Its atoms formed about 380,000 years after the Big Bang, when nuclei captured electrons.",
-            "Most formed in the Big Bang's first few minutes, and stars like the Sun still make more.",
-            "Aging stars make it by fusing three helium nuclei at once, in the triple-alpha process.",
-            "Stars make it by adding a helium nucleus to carbon. It's the third most common element.",
-            "Stars over about eight times the Sun's mass make it by fusing carbon late in their lives.",
-            "Massive stars make it by fusing oxygen, then fuse it into iron in about their last day.",
-            "Silicon burning makes it as an unstable isotope, which decays through cobalt into iron.",
-            "Fusing it yields no energy, so a massive star's core collapses once it fills with it.",
-            "Much of it likely forms when neutron stars collide, as a merger seen in 2017 showed.",
-            "Neutron star mergers or rare supernovae make it by rapid neutron capture.",
-        ],
+        facts: facts::fusion::FACTS,
     },
     // The web version draws these tiers as sprites too. See web/src/sprites/.
     Theme {
@@ -276,20 +227,7 @@ pub const THEMES: [Theme; 25] = [
             tier("App", '📱', 177, 16),
             tier("Internet", '🌐', 214, 16),
         ],
-        facts: &[
-            "A switch with no moving parts, made at Bell Labs in 1947. Chips now hold billions.",
-            "Turns on/off inputs into an output. NAND alone can build every other gate.",
-            "Holds one bit. Eccles and Jordan patented the first in 1918, built from vacuum tubes.",
-            "A few gates add two binary digits, carrying a 1 just like long addition.",
-            "Arithmetic logic unit: adds, compares, does logic. Von Neumann proposed it in 1945.",
-            "Runs program instructions. Intel's 4004 (1971) was the first commercial microprocessor.",
-            "Picks an instruction, like add or jump, in machine code: the only language chips run.",
-            "Names like ADD and JMP for opcodes. Kathleen Booth is credited with inventing it in 1947.",
-            "Turns code people write into machine code. Grace Hopper wrote an early one, A-0, in 1952.",
-            "Shares the CPU, memory and files among programs. Unix began at Bell Labs in 1969.",
-            "VisiCalc (1979), the first PC spreadsheet, made people buy Apple IIs just to run it.",
-            "Links networks worldwide. ARPANET switched to the TCP/IP protocols on 1 January 1983.",
-        ],
+        facts: facts::computing::FACTS,
     },
     // The history of communication, in the order each way first appeared. The
     // web version draws these tiers as sprites too. See web/src/sprites/.
@@ -312,20 +250,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Email", '📧', 24, 231),
             tier("Smartphone", '📱', 220, 16),
         ],
-        facts: &[
-            "Muna, Indonesia: a hand stencil at least 67,800 years old, the oldest dated so far",
-            "Sumer, about 3200 BCE: reed wedges pressed into wet clay, at first to keep accounts",
-            "Phoenicia, about 1000 BCE: 22 letters for sounds, ancestor of the Greek and Latin ones",
-            "China, 105 CE: Cai Lun made sheets from bark, hemp, rags and fishnets; older scraps exist",
-            "Mainz, about 1440: Gutenberg's press and metal type made books cheaper and spread ideas",
-            "1844: Samuel Morse sent \"What hath God wrought\" from Washington to Baltimore",
-            "1876: Alexander Graham Bell patented it, and days later said \"Mr. Watson, come here\"",
-            "1901: Marconi reported hearing Morse \"S\" sent across the Atlantic to Newfoundland",
-            "London, 1926: John Logie Baird showed moving faces to Royal Institution members",
-            "1962: Telstar 1 relayed the first live TV pictures across the Atlantic",
-            "1971: Ray Tomlinson sent mail between networked computers, choosing @ for user@host",
-            "IBM's Simon came first, in 1994; Apple's iPhone in 2007 made touchscreen phones the norm",
-        ],
+        facts: facts::messages::FACTS,
     },
     // The web version draws these tiers as sprites too. See web/src/sprites/.
     // Tiers follow the order the groups first appear in the fossil record. Mosses
@@ -350,20 +275,38 @@ pub const THEMES: [Theme; 25] = [
             tier("Ginkgo", '🍂', 60, 231),
             tier("Flower", '🌸', 24, 231),
         ],
-        facts: &[
-            "Green seaweeds left fossils about a billion years ago. Land plants evolved from their kin.",
-            "Spores like its own, about 470 million years old, are the oldest known land plant fossils.",
-            "Among the first plants with veins to carry water, over 420 million years ago.",
-            "Around for at least 380 million years. Its new leaves unroll from coiled fiddleheads.",
-            "Known since the Late Devonian. Its stems are gritty with silica, once used to scrub pots.",
-            "Bore the first seeds, over 360 million years ago, letting plants spread away from water.",
-            "Kin of clubmosses up to 40 m tall. Its Carboniferous swamp forests left much of our coal.",
-            "An old line, but fragile: its first sure fossils are only about 330 million years old.",
-            "Appeared about 310 million years ago. Its seeds sit bare on cone scales, not in a fruit.",
-            "Known from about 280 million years ago. Its sperm cells swim to the egg, like a fern's.",
-            "Only one species is left, its fan leaves much like those in Jurassic fossils.",
-            "Pollen first appears about 135 million years ago. Now about 9 in 10 plant species flower.",
+        facts: facts::botany::FACTS,
+    },
+    // Prehistoric animals in the order their genus, species or group first
+    // appears in the fossil record (dates from Wikipedia's articles and their
+    // sources): trilobites about 521 million years ago (Ma), Anomalocaris about
+    // 520 Ma, eurypterids (sea scorpions) about 480 Ma, placoderms about 439 Ma,
+    // Tiktaalik about 375 Ma, Dimetrodon about 294 Ma, ichthyosaurs about 250
+    // Ma, stegosaurs in the Middle Jurassic, over 165 Ma, Archaeopteryx about
+    // 151 Ma, Tyrannosaurus about 69 Ma, Smilodon about 2.5 Ma, and the woolly
+    // mammoth about 400,000 years ago. The mammoth genus is older, about 5 Ma,
+    // so the top tier is the woolly mammoth. The sea scorpion is the extra tier.
+    // The web version draws these tiers as sprites too. See web/src/sprites/.
+    Theme {
+        id: "fossils",
+        name: "Fossils",
+        win_message: "You raised a Mammoth!",
+        extra_tier: Some(2),
+        tiers: &[
+            tier("Trilobite", '🪲', 66, 231),
+            abbreviated_tier("Anomalo.", "Anomalocaris", '🦑', 31, 231),
+            abbreviated_tier("Sea scorp.", "Sea scorpion", '🦂', 24, 231),
+            tier("Placoderm", '🦈', 60, 231),
+            tier("Tiktaalik", '🐟', 108, 16),
+            tier("Dimetrodon", '🦎', 187, 16),
+            abbreviated_tier("Ichthyo.", "Ichthyosaur", '🐬', 74, 16),
+            tier("Stegosaur", '🦕', 230, 16),
+            abbreviated_tier("Archaeop.", "Archaeopteryx", '🪶', 223, 16),
+            abbreviated_tier("Tyranno.", "Tyrannosaurus", '🦖', 146, 16),
+            tier("Smilodon", '🐅', 151, 16),
+            tier("Mammoth", '🦣', 195, 16),
         ],
+        facts: facts::fossils::FACTS,
     },
     // Chinese dynasties in order, skipping the periods of division between
     // them. Xia, which archaeology hasn't confirmed, is the extra tier, so only
@@ -388,20 +331,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Ming", '🏺', 174, 16),
             tier("Qing", '🐉', 220, 16),
         ],
-        facts: &[
-            "c. 2070–1600 BCE in tradition, begun by Yu the Great, who tamed floods. Still unproven.",
-            "c. 1600–1046 BCE, the first proven dynasty. Its oracle bones hold China's oldest writing.",
-            "1046–256 BCE, the longest dynasty. It claimed the Mandate of Heaven. Confucius lived then.",
-            "221–206 BCE. The first unified empire, with one script, one coinage, one set of weights.",
-            "206 BCE–220 CE. Opened the Silk Road and invented paper. The Three Kingdoms followed.",
-            "266–420. Wang Xizhi, the Sage of Calligraphy, wrote the Orchid Pavilion Preface in 353.",
-            "581–618. Ended the Northern and Southern dynasties' split and built the Grand Canal.",
-            "618–907. A golden age of Li Bai's and Du Fu's poems, and of the oldest dated printed book.",
-            "960–1279. After the Five Dynasties came movable type, the sea compass and paper money.",
-            "1271–1368. The Mongol dynasty of Kublai Khan, who made Dadu, now Beijing, his capital.",
-            "1368–1644. Zheng He's fleets sailed to East Africa, and the Forbidden City was built.",
-            "1644–1912. The Manchus' last dynasty, which ended when the child emperor Puyi abdicated.",
-        ],
+        facts: facts::dynasties::FACTS,
     },
     // Consonants by place of articulation, from the lips to the throat. Names
     // stay short enough for a terminal tile, so labiodental is "Lip-teeth" and
@@ -429,20 +359,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Epiglottal", '🚪', 96, 231),
             tier("Glottal", '🎤', 53, 231),
         ],
-        facts: &[
-            "Made by closing both lips. Most languages have /p/, but Standard Arabic lacks it.",
-            "Lower lip on upper teeth. A 2019 study argued it spread as farming softened food.",
-            "The th of English thin, also heard in Greek, Castilian Spanish and Arabic.",
-            "Tongue tip on the gum ridge. English t is made there, French and Spanish t on the teeth.",
-            "The sh of English ship. Its symbol, esh, grew out of the old long s, ſ.",
-            "Tongue tip curled back toward the roof of the mouth. Common in India, as in Hindi.",
-            "The y of English yes. Its IPA letter comes from German and others that spell it j.",
-            "Back of the tongue on the soft palate. About 9 in 10 languages have /k/.",
-            "Tongue back meets the uvula, Latin for little grape. Arabic qaf, as in Qatar, says it.",
-            "Tongue root squeezes the throat. It's the Arabic ḥa in Muhammad.",
-            "A rasp low in the throat, often trilled. Agul, spoken in Dagestan, uses it.",
-            "The catch in uh-oh: the vocal folds shut off the air, then let it go.",
-        ],
+        facts: facts::phonemes::FACTS,
     },
     // Databases in the order they appeared, from the punched cards of the
     // 1890 US census through the first database systems (GE's IDS in use by
@@ -471,20 +388,7 @@ pub const THEMES: [Theme; 25] = [
             tier("MongoDB", '🍃', 22, 231),
             tier("Spanner", '🌐', 220, 16),
         ],
-        facts: &[
-            "Pins through holes tallied the 1890 US census in six months. The 1880 one took 8 years.",
-            "Charles Bachman's GE system, in use by 1964, is called the first DBMS. Turing Award 1973.",
-            "IBM and North American Aviation built it to track Apollo parts. First said READY in 1968.",
-            "IBM's 1970s prototype of Codd's relational model. Its language, SEQUEL, was renamed SQL.",
-            "The first SQL database for sale, June 1979. Its first release was called Version 2.",
-            "Began as Vulcan, written at JPL in 1978 to win a football pool. Launched as II, never I.",
-            "Michael Stonebraker began it at Berkeley in 1986. It learned SQL in 1994.",
-            "Named after co-founder Monty Widenius's daughter, My. Its dolphin is called Sakila.",
-            "In every phone and browser. Probably used more than all other databases combined.",
-            "Google's 2006 design for petabytes on thousands of servers. Google Earth kept data in it.",
-            "Short for \"humongous\". Built by ex-DoubleClick engineers and launched in 2009.",
-            "Google's planet-wide database. GPS receivers and atomic clocks keep its time.",
-        ],
+        facts: facts::databases::FACTS,
     },
     // Indo-European languages, one per branch, from the most recently written
     // down to the earliest attested, with reconstructed Proto-Indo-European on
@@ -515,20 +419,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Hittite", '🧱', 94, 231),
             tier("PIE", '🐑', 214, 16),
         ],
-        facts: &[
-            "Its oldest text, prayers handwritten into a book printed in 1503, was found only in 1962.",
-            "Its oldest known text is a baptism formula, recorded at a church synod in Mat in 1462.",
-            "The brothers Cyril and Methodius devised its first alphabet, Glagolitic, in the 800s.",
-            "Known from Silk Road manuscripts in western China, mostly Buddhist texts of the 500s–700s.",
-            "The priest Mesrop Mashtots devised its alphabet in 406 or 407, presumably for the Bible.",
-            "First written in Ogham, strokes and notches cut along a stone's edge, from about the 300s.",
-            "Bishop Wulfila put the Bible into it in the mid-300s. Only runes are older in Germanic.",
-            "An inscription of about 560 BCE under the Lapis Niger in Rome's Forum is among its oldest.",
-            "Mitanni's king swore by its gods Mitra, Varuna and Indra in a treaty of about 1350 BCE.",
-            "Written in Linear B from about 1400 BCE, on clay tablets that are mostly palace records.",
-            "The oldest recorded Indo-European language. Bedřich Hrozný proved its kinship in 1915.",
-            "No text survives. In 1868 August Schleicher wrote a fable in it about a sheep and horses.",
-        ],
+        facts: facts::indo_european::FACTS,
     },
     // Theories of language in the order they were put forward, each dated by
     // its founding work or event, so the order is strictly chronological. The
@@ -557,20 +448,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Labov", '🏬', 96, 231),
             tier("Optimality", '👉', 220, 16),
         ],
-        facts: &[
-            "c. 500 BCE. About 4,000 brief rules in eight chapters describe the Sanskrit of his day.",
-            "c. 150 BCE. Aristarchus marked doubtful Homer lines; harsh critics are still \"aristarchs.\"",
-            "1786. Jones found Sanskrit, Greek and Latin \"sprung from some common source.\"",
-            "1822. Germanic p, t, k became f, th, h: Latin pater, tres, cornu, but father, three, horn.",
-            "1878. Osthoff and Brugmann, in Leipzig: sound laws apply to every word, without exception.",
-            "1916. Notes on his Geneva lectures, published after his death, split langue from parole.",
-            "1926. Mathesius's circle. In 1931 it called a phoneme a sound unit that can't be split.",
-            "1929. The \"real world\" is \"unconsciously built up on the language habits of the group.\"",
-            "1933. His book Language called stating meanings \"the weak point in language-study.\"",
-            "1957. Chomsky: \"Colorless green ideas sleep furiously\" is grammatical but means nothing.",
-            "1966. Asked for the \"fourth floor,\" 62% of Saks staff said an r, and 20% at S. Klein.",
-            "1993. Prince and Smolensky: the output is the candidate that best fits ranked constraints.",
-        ],
+        facts: facts::theories::FACTS,
     },
     // Grammatical features of the world's languages, from the most common to
     // the rarest, by the share of languages with each in the World Atlas of
@@ -599,19 +477,7 @@ pub const THEMES: [Theme; 25] = [
             tier("OVS", '🐆', 61, 231),
             tier("OSV", '💎', 54, 231),
         ],
-        facts: &[
-            "Spanish 'hablo' means 'I speak': the ending names the subject, so 'yo' is optional.",
-            "Japanese turns a statement into a yes/no question by adding 'ka' at the very end.",
-            "Turkish 'Ahmet geldi' is 'Ahmet came' as seen; 'Ahmet gelmiş' is 'Ahmet came', unseen.",
-            "The commonest word order: Japanese 'John ga tegami o yonda' is 'John letter read'.",
-            "Tagalog has two words for 'we': tayo includes the listener, kami leaves them out.",
-            "West Greenlandic marks the subject of 'see' with a case the subject of 'sleep' lacks.",
-            "English needs the 'I' in 'I was singing'; this type clusters in N. Europe and W. Africa.",
-            "Swahili sorts nouns by prefix: m-tu 'person', wa-tu 'people', ki-tabu 'book'.",
-            "Malagasy puts the subject last. WALS finds none on the mainland of Africa or Eurasia.",
-            "Hixkaryana 'toto yahosɨye kamara', 'man grabbed jaguar', means the jaguar grabbed the man.",
-            "Only 4 WALS languages use it, such as Nadëb of Brazil and Warao of Venezuela.",
-        ],
+        facts: facts::syntax::FACTS,
     },
     // Philosophers of the 19th and 20th centuries, from Hegel to Sartre, the
     // line-up of a standard survey course, in order of birth. Wittgenstein
@@ -642,20 +508,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Heidegger", '🌲', 22, 231),
             tier("Sartre", '🚪', 53, 231),
         ],
-        facts: &[
-            "Was finishing The Phenomenology of Spirit in late 1806 as Napoleon's troops occupied Jena.",
-            "In 1820 he timed his Berlin lectures to clash with Hegel's. Few students came to his.",
-            "Began Greek at three and Latin at eight. As an MP from 1865, he urged votes for women.",
-            "Broke off his engagement in 1841, then wrote as Johannes Climacus and other pseudonyms.",
-            "Wrote much of Capital (1867) in the British Museum's Round Reading Room in London.",
-            "Made a professor of classical philology at Basel in 1869, aged 24, the youngest ever.",
-            "Russell's 1902 letter found a contradiction in his Basic Laws as volume 2 was in proof.",
-            "Did a doctorate in mathematics. In 1938 his manuscripts were smuggled out of Nazi Germany.",
-            "Jailed for anti-war writing in 1918, and at 89 for an anti-nuclear protest. Nobel in 1950.",
-            "The Tractatus (1921) says its reader must throw away its ladder after climbing up it.",
-            "Being and Time (1927) stayed unfinished. Only about a third of the planned book appeared.",
-            "Declined the 1964 Nobel in Literature, saying a writer shouldn't become an institution.",
-        ],
+        facts: facts::philosophers::FACTS,
     },
     // Greek philosophers, from Thales to Epicurus, the line-up of a standard
     // ancient philosophy survey, in order of birth. Dates before Socrates are
@@ -685,20 +538,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Aristotle", '🐙', 24, 231),
             tier("Epicurus", '🏡', 22, 231),
         ],
-        facts: &[
-            "Herodotus says he foretold an eclipse that halted a battle. It came on 28 May 585 BC.",
-            "Drew the first map of the world, and said the first humans were born from fish.",
-            "Wrote nothing. Xenophanes mocked him for hearing a dead friend's soul in a beaten puppy.",
-            "Called the world order an ever-living fire, kindling and quenched in measures.",
-            "Wrote in epic hexameter verse, and saw that the moon shines by light from the sun.",
-            "Argued that a runner can never overtake a slower one, nor can a flying arrow move.",
-            "Called fire, air, earth and water the four roots of all, joined by Love, split by Strife.",
-            "Wrote nothing. Sentenced to death in 399 BC for impiety and corrupting the young.",
-            "Wrote that sweet and bitter, hot and cold exist by convention: in reality, atoms and void.",
-            "Founded the Academy in Athens after a trip to Sicily, his base for the rest of his life.",
-            "Joined Plato's Academy at about 17 and stayed 20 years. Tutored Alexander from 343 BC.",
-            "Taught in a garden he bought in Athens, and held that death is nothing to us.",
-        ],
+        facts: facts::greek::FACTS,
     },
     // Milestones of the French Revolution in order, from the Estates-General of
     // May 1789 to Bonaparte's coup of 18 Brumaire, November 1799, where most
@@ -725,20 +565,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Directory", '🎩', 54, 231),
             tier("Brumaire", '🌁', 19, 231),
         ],
-        facts: &[
-            "Met in May 1789 for the first time since 1614, with about 1,200 deputies at Versailles.",
-            "Locked out of their hall, deputies swore never to part until France had a constitution.",
-            "Stormed on 14 July 1789, it held just seven prisoners. Tearing it down took 18 months.",
-            "Article 1, adopted 26 August 1789: \"Men are born and remain free and equal in rights.\"",
-            "Marching for bread, they brought the king to Paris. He never lived at Versailles again.",
-            "The king fled in June 1791. A postmaster recognized him and had his carriage stopped.",
-            "Proclaimed at the autumn equinox, 22 September 1792. Its calendar counted years from then.",
-            "Louis XVI was guillotined on 21 January 1793, a day after his sentence was announced.",
-            "Made \"the order of the day\" in Sept. 1793. Over 16,000 were officially condemned to death.",
-            "The president's bell drowned out Robespierre. Arrested, he was guillotined the next day.",
-            "Five directors, each at least forty years old, shared power. One was replaced every year.",
-            "Grenadiers cleared out the Five Hundred, and three consuls, Bonaparte one, took power.",
-        ],
+        facts: facts::revolution::FACTS,
     },
     // Ciphers in the order they appear in the record, from the letter swaps
     // of the Hebrew Bible to the post-quantum standard NIST approved in 2024.
@@ -765,20 +592,7 @@ pub const THEMES: [Theme; 25] = [
             tier("AES", '🔒', 22, 231),
             tier("ML-KEM", '💠', 54, 231),
         ],
-        facts: &[
-            "Pairs the alphabet's first and last letters. Jeremiah writes Babel as Sheshach this way.",
-            "Plutarch says Spartan orders went on a strip that only a matching staff made readable.",
-            "Suetonius says the dictator's private letters put D for A, shifting each letter by three.",
-            "His 9th-century treatise is the oldest known guide to cracking ciphers by letter counts.",
-            "His 1467 two-ring disk let a message change alphabets as it went, a polyalphabetic first.",
-            "Giovan Battista Bellaso published it in 1553. The 19th century credited the wrong man.",
-            "Banker Frank Miller described it in 1882, 35 years before Vernam's teleprinter version.",
-            "Patented in 1918. In late 1932 Poland's Marian Rejewski worked out its rotor wiring.",
-            "Its 56-bit key fell in 56 hours in 1998 to a machine EFF built for under $250,000.",
-            "GCHQ's Clifford Cocks found the same scheme in 1973. It stayed secret until 1997.",
-            "Belgians Joan Daemen and Vincent Rijmen designed it. NIST picked it from 15 in 2000.",
-            "First called CRYSTALS-Kyber. A NIST standard since 2024, made to resist quantum computers.",
-        ],
+        facts: facts::cryptography::FACTS,
     },
     // Empires from around the world, in order of their largest land area as
     // Rein Taagepera estimated it (1978, 1979 and 1997), the figures that
@@ -809,20 +623,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Mongol", '🏹', 94, 231),
             tier("British", '🌍', 54, 231),
         ],
-        facts: &[
-            "Founded by Sargon about 2340 BC, often called the first empire. Its capital is still lost.",
-            "Mansa Musa spent so much gold in Cairo in 1324 that its value there fell, al-Umari wrote.",
-            "Ashurbanipal's library at Nineveh left over 30,000 clay tablets and fragments.",
-            "Its roads ran about 40,000 km through six of today's countries, with no wheeled transport.",
-            "Shah Jahan built the Taj Mahal from 1632 to 1653 as a tomb for his wife, Mumtaz Mahal.",
-            "Widest in AD 117 under Trajan, about 5 million km², from Britain to Mesopotamia.",
-            "Herodotus's praise of its mounted couriers is carved on New York's Farley Post Office.",
-            "Ruled from Damascus, it reached from Spain to the Indus, about 11 million km² by 720.",
-            "Its Manila galleons crossed the Pacific from 1565 to 1815, taking American silver to Asia.",
-            "Its Trans-Siberian Railway, begun in 1891, runs 9,289 km from Moscow to Vladivostok.",
-            "Founded in 1206, it became the largest contiguous empire, about 24 million km² by 1270.",
-            "By 1920 it covered 35.5 million km², nearly a quarter of the land on Earth.",
-        ],
+        facts: facts::empires::FACTS,
     },
     // A starship's crew, from the newest cadet to the captain, as generic
     // science-fiction roles rather than any one story's. Each fact is real
@@ -847,20 +648,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Commander", '🏅', 124, 231),
             tier("Captain", '🌟', 220, 16),
         ],
-        facts: &[
-            "In old France, younger sons of nobles joined the army unpaid to earn an officer's rank.",
-            "Charlie Taylor built the Wright brothers' 12-horsepower engine for 1903 in six weeks.",
-            "Unarmed, Desmond Doss saved 75 men on Okinawa in 1945 and won the Medal of Honor.",
-            "England raised its first corps in 1664: 1,200 soldiers known as the Admiral's Regiment.",
-            "Old English called a ship's guide a ládman, 'the man who leads the way'.",
-            "William Whewell coined the word in an unsigned 1834 review, along with 'physicist'.",
-            "For centuries the title went only to men who built engines of war for armies.",
-            "In 1976, Mau Piailug guided a canoe from Hawaii to Tahiti with no instruments at all.",
-            "Karel Čapek's 1920 play R.U.R. introduced the word, from Czech robota, 'drudgery'.",
-            "By 1657, English used it for a man of flesh and bone that Albertus Magnus supposedly made.",
-            "Created in 1674, the Royal Navy rank had 'master and' in front of its name until 1794.",
-            "From Latin caput, 'head', like 'cadet', from a Late Latin word for 'little head'.",
-        ],
+        facts: facts::scifi::FACTS,
     },
     // Chinese philosophers, from Laozi to Wang Yangming, the line-up of a
     // standard Chinese philosophy survey, in order of birth. Laozi's dates are
@@ -889,20 +677,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Zhu Xi", '📖', 124, 231),
             abbreviated_tier("Wang Yang.", "Wang Yangming", '🎍', 17, 231),
         ],
-        facts: &[
-            "Said to have left 5,000 characters with a border official, then vanished. May be a legend.",
-            "Held office in his home state of Lu, then wandered the states seeking a ruler to serve.",
-            "Taught care for all alike. His school condemned wars of aggression and defended cities.",
-            "Wouldn't pluck one hair to benefit the world, Mencius says. No book of his survives.",
-            "Held human nature good: anyone who sees a child about to fall into a well feels alarm.",
-            "Dreamed he was a butterfly, then woke unsure if a butterfly was dreaming it was him.",
-            "Held that human nature is bad, and goodness is artifice. Taught Han Fei and Li Si.",
-            "A prince of Han who died in Qin custody in 233 BC, allegedly through his rival Li Si.",
-            "Read disasters and strange omens as Heaven's warnings to a ruler who governs badly.",
-            "Wrote commentaries on the Daodejing and Yijing that became standard. Died young, in 249.",
-            "Grouped the Four Books. The Yuan later made his edition the basis of the civil exams.",
-            "Stared at bamboo for days to grasp its principle and fell ill. Knowing and acting are one.",
-        ],
+        facts: facts::chinese::FACTS,
     },
     // Indian philosophers, from Yajnavalkya to Ramanuja, the line-up of a
     // standard Indian philosophy survey across the schools: Vedanta, Samkhya,
@@ -933,20 +708,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Shankara", '🧭', 88, 231),
             tier("Ramanuja", '🙏', 54, 231),
         ],
-        facts: &[
-            "Claimed King Janaka's prize of 1,000 cows with gold on their horns, then won the debate.",
-            "Known only from legend. His school, Samkhya, counts 25 realities, spirit and matter first.",
-            "Made non-harming of all living beings the cardinal rule, and is said to have died fasting.",
-            "Held that people are four elements, and that death annihilates fool and sage alike.",
-            "Said to have lived to 80. Taught four truths: suffering, its origin, its end and the path.",
-            "Sorted all that is into six categories, and held that matter is built of eternal atoms.",
-            "Named four ways of knowing: perception, inference, analogy and testimony.",
-            "Defined yoga as the stilling of the mind's fluctuations, in 195 terse sutras.",
-            "Argued that nothing has an intrinsic nature of its own, so all things are empty.",
-            "Tutored a Gupta crown prince, then took up Yogacara at his elder half-brother's urging.",
-            "Hagiographies say he was born in Kerala, founded monasteries across India and died at 32.",
-            "Tradition says he lived 120 years. Taught that souls and the world are the body of God.",
-        ],
+        facts: facts::indian::FACTS,
     },
     // The history of logic told through its systems, results and ideas rather
     // than its logicians, in historical order: from Aristotle's syllogism
@@ -977,20 +739,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Incomplete", '🧩', 24, 231),
             tier("Computable", '💻', 22, 231),
         ],
-        facts: &[
-            "Aristotle's Prior Analytics, the earliest formal logic we have: two premises, one result.",
-            "Chrysippus wrote over 300 books on logic. Its variables were numbers: if the 1st, the 2nd.",
-            "Medieval theory of what words stand for. In \"man is a monosyllable\", man is just the word.",
-            "In 1679 Leibniz gave concepts numbers: if animal is 2 and rational is 3, then man is 6.",
-            "A self-taught schoolmaster's algebra of logic, 1847. By 1854, 1 was all and 0 was Nothing.",
-            "Frege's 1879 Begriffsschrift wrote \"for every\" as a dip in a line. Few understood it.",
-            "Set out in Latin in 1889, with ε, the first letter of Greek for \"is\", for set membership.",
-            "Russell wrote to Frege on 16 June 1902, while Frege's second volume was in press.",
-            "Its publisher expected to lose £600, so Whitehead and Russell paid £50 each to print it.",
-            "C. I. Lewis built it from 1912 to fix \"implies\". In 1932 he and Langford set out S1 to S5.",
-            "Gödel, 1931: any consistent system with enough arithmetic has claims it can't settle.",
-            "Turing's 1936 machine reads a tape of squares. It proved no method can decide all logic.",
-        ],
+        facts: facts::logic::FACTS,
     },
     // Landmark works of fantasy, in the order they were published, from the
     // Old English Beowulf to Harry Potter. Each tier is a work, or a series
@@ -1021,20 +770,7 @@ pub const THEMES: [Theme; 25] = [
             tier("Earthsea", '🌊', 24, 231),
             abbreviated_tier("Harry P.", "Harry Potter", '🪄', 53, 231),
         ],
-        facts: &[
-            "Survives in one manuscript, made about 1000 and scorched in a 1731 fire in London.",
-            "William Caxton printed it in 1485. A manuscript turned up at Winchester College in 1934.",
-            "A monk and the Monkey King go to India for sutras. Its 1592 edition survives in 4 copies.",
-            "Madame d'Aulnoy's 1697 tales of the fairies are credited with giving the genre its name.",
-            "Antoine Galland's French version added Aladdin, told to him in 1709 by Syrian Hanna Diyab.",
-            "The first volume, in 1812, held 86 tales. The 1857 edition had 200, plus 10 legends.",
-            "Recalled in 1865 because Tenniel disliked the printing. Only about 22 copies survive.",
-            "Robert E. Howard's barbarian first appeared in the pulp Weird Tales in December 1932.",
-            "Its reader's report came from the publisher's son Rayner Unwin, aged 10, paid a shilling.",
-            "Part one of The Lord of the Rings, 1954. The book's length split it into three volumes.",
-            "Ursula K. Le Guin deliberately gave its wizard hero, Ged, red-brown skin.",
-            "Bloomsbury's first hardback printing, in 1997, was 500 copies, about 300 for libraries.",
-        ],
+        facts: facts::fantasy_works::FACTS,
     },
     // Philosophy written in Arabic in the Islamic world, from al-Kindi in
     // 9th-century Baghdad to Mulla Sadra in Safavid Shiraz, the line-up of a
@@ -1067,20 +803,7 @@ pub const THEMES: [Theme; 25] = [
             abbreviated_tier("Ibn Khald.", "Ibn Khaldun", '👑', 25, 231),
             abbreviated_tier("Mulla Sad.", "Mulla Sadra", '🌀', 54, 231),
         ],
-        facts: &[
-            "Later writers called him the philosopher of the Arabs. He wrote widely on optics, too.",
-            "A Persian physician who held that five things are eternal: God, soul, matter, time, place.",
-            "Called the second master, after Aristotle. He also wrote a Great Book of Music.",
-            "Imagined a man made in mid-air, blind and touching nothing, who still knows he exists.",
-            "Argued that God, not fire, makes cotton burn. Gave up his Baghdad post in 1095.",
-            "Wrote a tale of a boy, nursed by a gazelle on an island, who reasons his way to God.",
-            "Known in Latin Europe simply as the Commentator, for his commentaries on Aristotle.",
-            "A Jewish thinker who wrote The Guide of the Perplexed in Arabic, completed in 1190.",
-            "Called the Master of Illumination. Executed in Aleppo around 1191, accused of heresy.",
-            "Born in Murcia, died in Damascus. Wrote that imagination is the widest known thing.",
-            "Called group feeling a driving force of history. Born in Tunis, he met Timur.",
-            "Held that existence, not essence, is what is real, and that substance itself moves.",
-        ],
+        facts: facts::arabic::FACTS,
     },
     // Landmark works of science fiction in the order they were published,
     // from Lucian's voyage to the Moon to Liu Cixin's first contact, across
@@ -1109,20 +832,7 @@ pub const THEMES: [Theme; 25] = [
             abbreviated_tier("Neuroman.", "Neuromancer", '💾', 22, 231),
             tier("Three-Body", '🌞', 88, 231),
         ],
-        facts: &[
-            "Lucian swears it's all lies, his one true claim. A whirlwind carries his ship to the Moon.",
-            "Drafted in 1609. A copy stolen in 1611 may have fed the witch trial of Kepler's mother.",
-            "Margaret Cavendish's tale. In 1667 she became the first woman to visit the Royal Society.",
-            "Came out anonymously on 1 January 1818. Mary Shelley was first named on the 1823 edition.",
-            "Jules Verne's novel, serialized from 1869. Its electric submarine visits sunken Atlantis.",
-            "Wells's first major fiction. Its traveller stops in AD 802,701, among Eloi and Morlocks.",
-            "Written in 1920 and blocked in Soviet Russia, it first came out in English, in New York.",
-            "Isaac Asimov's stories, from 1942, retold the fall of Rome as a galactic empire's.",
-            "Stanisław Lem's novel reached English in 1970, translated from the French translation.",
-            "Won the first Nebula for best novel, and shared the 1966 Hugo with a Roger Zelazny novel.",
-            "William Gibson's first novel. It won the Hugo, the Nebula and the Philip K. Dick Award.",
-            "Serialized in 2006. In 2015, the first translated novel to win the Hugo for best novel.",
-        ],
+        facts: facts::scifi_works::FACTS,
     },
 ];
 
@@ -1762,24 +1472,25 @@ mod tests {
         assert_eq!(THEMES[4].id, "computing");
         assert_eq!(THEMES[5].id, "messages");
         assert_eq!(THEMES[6].id, "botany");
-        assert_eq!(THEMES[7].id, "dynasties");
-        assert_eq!(THEMES[8].id, "phonemes");
-        assert_eq!(THEMES[9].id, "databases");
-        assert_eq!(THEMES[10].id, "indo-european");
-        assert_eq!(THEMES[11].id, "theories");
-        assert_eq!(THEMES[12].id, "syntax");
-        assert_eq!(THEMES[13].id, "philosophers");
-        assert_eq!(THEMES[14].id, "greek");
-        assert_eq!(THEMES[15].id, "revolution");
-        assert_eq!(THEMES[16].id, "cryptography");
-        assert_eq!(THEMES[17].id, "empires");
-        assert_eq!(THEMES[18].id, "scifi");
-        assert_eq!(THEMES[19].id, "chinese");
-        assert_eq!(THEMES[20].id, "indian");
-        assert_eq!(THEMES[21].id, "logic");
-        assert_eq!(THEMES[22].id, "fantasy-works");
-        assert_eq!(THEMES[23].id, "arabic");
-        assert_eq!(THEMES[24].id, "scifi-works");
+        assert_eq!(THEMES[7].id, "fossils");
+        assert_eq!(THEMES[8].id, "dynasties");
+        assert_eq!(THEMES[9].id, "phonemes");
+        assert_eq!(THEMES[10].id, "databases");
+        assert_eq!(THEMES[11].id, "indo-european");
+        assert_eq!(THEMES[12].id, "theories");
+        assert_eq!(THEMES[13].id, "syntax");
+        assert_eq!(THEMES[14].id, "philosophers");
+        assert_eq!(THEMES[15].id, "greek");
+        assert_eq!(THEMES[16].id, "revolution");
+        assert_eq!(THEMES[17].id, "cryptography");
+        assert_eq!(THEMES[18].id, "empires");
+        assert_eq!(THEMES[19].id, "scifi");
+        assert_eq!(THEMES[20].id, "chinese");
+        assert_eq!(THEMES[21].id, "indian");
+        assert_eq!(THEMES[22].id, "logic");
+        assert_eq!(THEMES[23].id, "fantasy-works");
+        assert_eq!(THEMES[24].id, "arabic");
+        assert_eq!(THEMES[25].id, "scifi-works");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1835,7 +1546,7 @@ mod tests {
             }
             assert!(theme.fits(&MODES[0]), "{}", theme.id);
         }
-        assert_eq!(THEMES[12].tiers.len(), 11); // Syntax
+        assert_eq!(THEMES[13].tiers.len(), 11); // Syntax
         let ids: std::collections::HashSet<_> = THEMES.iter().map(|t| t.id).collect();
         assert_eq!(ids.len(), THEMES.len());
         assert_eq!(THEMES[0].win_message, "You made a Universe!");
@@ -1845,24 +1556,25 @@ mod tests {
         assert_eq!(THEMES[4].win_message, "You built the Internet!");
         assert_eq!(THEMES[5].win_message, "You built a Smartphone!");
         assert_eq!(THEMES[6].win_message, "You grew a Flower!");
-        assert_eq!(THEMES[7].win_message, "You reached the Qing!");
-        assert_eq!(THEMES[8].win_message, "You reached the glottis!");
-        assert_eq!(THEMES[9].win_message, "You built Spanner!");
-        assert_eq!(THEMES[10].win_message, "You reconstructed PIE!");
-        assert_eq!(THEMES[11].win_message, "You reached Optimality!");
-        assert_eq!(THEMES[12].win_message, "You found OSV!");
-        assert_eq!(THEMES[13].win_message, "You reached Sartre!");
-        assert_eq!(THEMES[14].win_message, "You reached Epicurus!");
-        assert_eq!(THEMES[15].win_message, "You reached 18 Brumaire!");
-        assert_eq!(THEMES[16].win_message, "You went post-quantum!");
-        assert_eq!(THEMES[17].win_message, "You built the British Empire!");
-        assert_eq!(THEMES[18].win_message, "You made Captain!");
-        assert_eq!(THEMES[19].win_message, "You reached Wang Yangming!");
-        assert_eq!(THEMES[20].win_message, "You reached Ramanuja!");
-        assert_eq!(THEMES[21].win_message, "You built a Turing machine!");
-        assert_eq!(THEMES[22].win_message, "You reached Hogwarts!");
-        assert_eq!(THEMES[23].win_message, "You reached Mulla Sadra!");
-        assert_eq!(THEMES[24].win_message, "You made first contact!");
+        assert_eq!(THEMES[7].win_message, "You raised a Mammoth!");
+        assert_eq!(THEMES[8].win_message, "You reached the Qing!");
+        assert_eq!(THEMES[9].win_message, "You reached the glottis!");
+        assert_eq!(THEMES[10].win_message, "You built Spanner!");
+        assert_eq!(THEMES[11].win_message, "You reconstructed PIE!");
+        assert_eq!(THEMES[12].win_message, "You reached Optimality!");
+        assert_eq!(THEMES[13].win_message, "You found OSV!");
+        assert_eq!(THEMES[14].win_message, "You reached Sartre!");
+        assert_eq!(THEMES[15].win_message, "You reached Epicurus!");
+        assert_eq!(THEMES[16].win_message, "You reached 18 Brumaire!");
+        assert_eq!(THEMES[17].win_message, "You went post-quantum!");
+        assert_eq!(THEMES[18].win_message, "You built the British Empire!");
+        assert_eq!(THEMES[19].win_message, "You made Captain!");
+        assert_eq!(THEMES[20].win_message, "You reached Wang Yangming!");
+        assert_eq!(THEMES[21].win_message, "You reached Ramanuja!");
+        assert_eq!(THEMES[22].win_message, "You built a Turing machine!");
+        assert_eq!(THEMES[23].win_message, "You reached Hogwarts!");
+        assert_eq!(THEMES[24].win_message, "You reached Mulla Sadra!");
+        assert_eq!(THEMES[25].win_message, "You made first contact!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1870,24 +1582,25 @@ mod tests {
         assert_eq!(theme_index("computing"), Some(4));
         assert_eq!(theme_index("messages"), Some(5));
         assert_eq!(theme_index("botany"), Some(6));
-        assert_eq!(theme_index("dynasties"), Some(7));
-        assert_eq!(theme_index("phonemes"), Some(8));
-        assert_eq!(theme_index("databases"), Some(9));
-        assert_eq!(theme_index("indo-european"), Some(10));
-        assert_eq!(theme_index("theories"), Some(11));
-        assert_eq!(theme_index("syntax"), Some(12));
-        assert_eq!(theme_index("philosophers"), Some(13));
-        assert_eq!(theme_index("greek"), Some(14));
-        assert_eq!(theme_index("revolution"), Some(15));
-        assert_eq!(theme_index("cryptography"), Some(16));
-        assert_eq!(theme_index("empires"), Some(17));
-        assert_eq!(theme_index("scifi"), Some(18));
-        assert_eq!(theme_index("chinese"), Some(19));
-        assert_eq!(theme_index("indian"), Some(20));
-        assert_eq!(theme_index("logic"), Some(21));
-        assert_eq!(theme_index("fantasy-works"), Some(22));
-        assert_eq!(theme_index("arabic"), Some(23));
-        assert_eq!(theme_index("scifi-works"), Some(24));
+        assert_eq!(theme_index("fossils"), Some(7));
+        assert_eq!(theme_index("dynasties"), Some(8));
+        assert_eq!(theme_index("phonemes"), Some(9));
+        assert_eq!(theme_index("databases"), Some(10));
+        assert_eq!(theme_index("indo-european"), Some(11));
+        assert_eq!(theme_index("theories"), Some(12));
+        assert_eq!(theme_index("syntax"), Some(13));
+        assert_eq!(theme_index("philosophers"), Some(14));
+        assert_eq!(theme_index("greek"), Some(15));
+        assert_eq!(theme_index("revolution"), Some(16));
+        assert_eq!(theme_index("cryptography"), Some(17));
+        assert_eq!(theme_index("empires"), Some(18));
+        assert_eq!(theme_index("scifi"), Some(19));
+        assert_eq!(theme_index("chinese"), Some(20));
+        assert_eq!(theme_index("indian"), Some(21));
+        assert_eq!(theme_index("logic"), Some(22));
+        assert_eq!(theme_index("fantasy-works"), Some(23));
+        assert_eq!(theme_index("arabic"), Some(24));
+        assert_eq!(theme_index("scifi-works"), Some(25));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1929,6 +1642,7 @@ mod tests {
             "Transistor|Logic gate|Adder|ALU|CPU|Opcode|Assembly|Compiler|OS|App|Internet",
             "Cave art|Cuneiform|Alphabet|Paper|Printing|Telegraph|Telephone|Radio|Television|Satellite|Smartphone",
             "Algae|Liverwort|Clubmoss|Fern|Horsetail|Seed fern|Moss|Conifer|Cycad|Ginkgo|Flower",
+            "Trilobite|Anomalo.|Placoderm|Tiktaalik|Dimetrodon|Ichthyo.|Stegosaur|Archaeop.|Tyranno.|Smilodon|Mammoth",
             "Shang|Zhou|Qin|Han|Jin|Sui|Tang|Song|Yuan|Ming|Qing",
             "Bilabial|Lip-teeth|Dental|Alveolar|Post-ridge|Retroflex|Palatal|Velar|Uvular|Pharyngeal|Glottal",
             "Punch card|IDS|IMS|System R|Oracle|Postgres|MySQL|SQLite|Bigtable|MongoDB|Spanner",

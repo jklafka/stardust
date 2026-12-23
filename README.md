@@ -73,14 +73,14 @@ Pieces don't start falling until your first key or tap, so you can pick a theme 
 
 Merging two tiles of one rank makes one tile of the next rank, and scores the points shown for the new tile. The top tile can't merge, so two of them can't combine.
 
-The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789, Ciphers, Empires, Sci-Fi, Sages, Indian, Logic, Tales, Falsafa and Futures. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
+The game has these themes: Scale, Fantasy, Minerals, Fusion, Computing, Messages, Botany, Fossils, Dynasties, Phonemes, Databases, Indo-Euro, Theories, Syntax, Thinkers, Greeks, 1789, Ciphers, Empires, Sci-Fi, Sages, Indian, Logic, Tales, Falsafa and Futures. They change only the names and pictures of the tiles. Press `t` to switch, when the game allows it. The points are the same in every theme. On the web, each tier also has a short fact, shown under the tier list. The web version also lets you pick the page's colors at any time with the Colors button next to the theme: Stardust Night, Dracula, Gruvbox Dark, Catppuccin Mocha, Catppuccin Latte, or Auto, which follows your device's light or dark setting.
 
 ### Theme tree and stardust
 
 At first only Scale is unlocked. Merging tiles earns stardust ✨: a merge that makes a tile of rank 6 earns 1, and each rank above that earns twice as much, so rank 11 earns 32. A decent 4×4 game earns about 100. Spend stardust in the theme tree to unlock themes, which branch out from Scale:
 
 - **Science:** Scale → Fusion (100) → Minerals (250) → Ciphers (500)
-- **Life:** Botany (100)
+- **Life:** Botany (100) → Fossils (250)
 - **History:** Dynasties (100) → Empires (250) → 1789 (500)
 - **Fiction:** Fantasy (100) → Sci-Fi (250) → Futures (500), and Fantasy → Tales (250)
 - **Technology:** Computing (100) → Databases (250)
@@ -214,6 +214,24 @@ The tiles follow plant groups in the order they first appear in the fossil recor
 | 9 | 🌴 Cycad | 256 |
 | 10 | 🍂 Ginkgo | 512 |
 | 11 | 🌸 Flower | 1024 |
+
+#### Fossils
+
+The tiles follow prehistoric animals in the order they first appear in the fossil record, from trilobites about 521 million years ago, in the Cambrian, to the woolly mammoth about 400,000 years ago, in the Ice Age. Most tiles are a single genus, and a few are a group: sea scorpions, placoderms, ichthyosaurs and stegosaurs. The mammoth genus is about 5 million years old, older than Smilodon, so the top tile is the woolly mammoth. The web version draws each tile as a pixel-art sprite and shows a fact about each one, and the terminal uses the emoji shown here. The terminal's tiles shorten five long names, such as Anomalo. for Anomalocaris, and its panel and the web show them in full. Boards with 12 tiers add 🦂 Sea scorpion, the eurypterids, between Anomalocaris and Placoderm.
+
+| Rank | Tile | Points |
+|---:|---|---:|
+| 1 | 🪲 Trilobite | Starting tile |
+| 2 | 🦑 Anomalocaris | 2 |
+| 3 | 🦈 Placoderm | 4 |
+| 4 | 🐟 Tiktaalik | 8 |
+| 5 | 🦎 Dimetrodon | 16 |
+| 6 | 🐬 Ichthyosaur | 32 |
+| 7 | 🦕 Stegosaur | 64 |
+| 8 | 🪶 Archaeopteryx | 128 |
+| 9 | 🦖 Tyrannosaurus | 256 |
+| 10 | 🐅 Smilodon | 512 |
+| 11 | 🦣 Mammoth | 1024 |
 
 #### Dynasties
 
@@ -550,6 +568,8 @@ The tiles follow landmark works of science fiction in the order they were first 
 
 ## Development
 
+See [Backend development](BACKEND.md) for the optional Pages Functions server, D1 migrations and tests.
+
 ```sh
 cargo fmt                                  # Format
 cargo test                                 # Run the unit tests
@@ -585,6 +605,6 @@ The repo is a Cargo workspace, with the game rules shared by both versions:
 | `web/www/404.html` | The page shown for unknown addresses |
 | `web/build.sh` | Compiles the game and generates `web/www/stardust.wasm` and `web/www/index.html` |
 
-`libc` is the only dependency, used by the terminal version. The web version has no build tools beyond Rust, and no JavaScript dependencies.
+The terminal uses `libc`. The browser game has no JavaScript dependencies. The optional Pages backend uses `oauth4webapi` for Google sign-in.
 
 Contributors and coding agents should also read [AGENTS.md](AGENTS.md), which covers the rules to preserve, how to test in a real terminal, and the Git workflow.

@@ -37,6 +37,18 @@ jobs:
           rustup default stable
       - run: cargo test --locked
 
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/backend.mjs
+
   web:
     name: Web build
     runs-on: ubuntu-latest
