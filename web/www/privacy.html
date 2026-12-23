@@ -14,7 +14,8 @@
   <p>Google handles sign-in. Stardust uses your Google account identifier to find or create your account. It does not store your Google password, email address or Google access tokens.</p>
   <p>Cloudflare hosts the game and stores the account identifier and session records. A temporary cookie completes sign-in within ten minutes. A separate cookie keeps you signed in for up to 30 days. Stardust stores a hash of that session token. Expired sessions are removed during subsequent sign-ins.</p>
   <h2>Optional cloud saves</h2>
-  <p>When you choose a save in Account, Cloudflare stores your game, personal bests, per-device statistics with random counter identifiers, settings and theme unlocks. The linked save stays cached on this browser for offline play. Signed-out devices can retain local copies until site data is cleared. Guest progress stays separate.</p>
+  <p>While you are signed in, Cloudflare stores your game and when you last played it, personal bests, settings, theme unlocks, and statistics and stardust earned per device with random counter identifiers. Saves from your signed-in devices are combined automatically. The linked save stays cached on this browser for offline play. Signed-out devices can retain local copies until site data is cleared.</p>
+  <p>The first time you sign in on a browser with guest progress, Stardust asks whether to add it to your account. If you choose Yes, it is uploaded, and so is newer guest progress when you sign in again on that browser. If you choose No, it stays only on this device. The browser remembers your answer.</p>
   <h2>Your choices</h2>
   <p>In Account, choose Sign out to end this session or Delete account to remove your account and its sessions from the active database. You can sign up again later.</p>
 </main>

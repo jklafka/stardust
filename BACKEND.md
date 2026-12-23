@@ -71,15 +71,44 @@ Deleting an account cascades through all linked records. Device saves remain loc
 
 ## Cloud saves
 
-After sign-in, players can import their guest game or choose a cloud save.
-Guests retain the original localStorage keys. A linked device keeps its own
-account snapshot and pending changes locally. Sign-out returns to guest play.
-The cloud snapshot contains only game storage keys, including best scores,
-unlocks and preferences. A single revision keeps these values together.
+Signing in links this browser to the account. Guests retain the original
+localStorage keys, and sign-out returns to guest play. A linked device keeps
+its own account snapshot and pending changes in `stardust-player-<user>`. The
+cloud snapshot contains only game storage keys, including best scores, unlocks,
+statistics and preferences. A single revision keeps these values together.
 Tetris saves its board selection and best score, as it does for guests.
 
 GET /api/save reads the current account snapshot. PUT requires the same
-origin, account and current revision. A conflict returns 409 and pauses
-uploads until the player chooses a save. Changes upload after 30 seconds,
-when opening Account or when leaving the page. Background uploads are
-best effort. A failed upload stays queued for retry on the device.
+origin, account and current revision, and a snapshot under 32 KB. The server
+never merges. It answers a stale revision with 409, and the page then fetches
+the newer snapshot, merges it with its own and tries again, up to six times.
+Changes upload after 30 seconds, when opening Account or when leaving the page.
+The page also looks for newer saves when it loads, returns to view or comes
+back online. A failed upload stays queued on the device. A 401 keeps changes
+queued too, and the Account button then says "Sign in again".
+
+`mergeSaves` in `web/www/cloud.js` gives the same result in any order and any
+number of times:
+
+- Themes: every theme unlocked on any device.
+- Best scores: the highest per board. Statistics: the highest per device
+  counter, added up.
+- Stardust: `stardust-ledger` holds lifetime earnings per installation, a base
+  for earnings from before it existed, and what each unlocked theme cost. The
+  balance is earnings minus costs, and at least 0. `stardust-unlocks` keeps the
+  older `{"v":1,"dust":N,"unlocked":[...]}` form, so cached older pages still
+  read it. What they add to it goes to the base.
+- Game, theme and colors: the most recently played set. `stardust-played`
+  holds when that was, and a fingerprint that shows if an older page has
+  changed the game since. A save without a time counts as oldest.
+
+A newer game never replaces a board that has unsynced moves, a slide in motion
+or a Tetris round in progress. It stays in the snapshot: the next move makes
+the board on screen the latest, and a reload shows the newer one.
+
+The first time an account signs in on a browser with guest progress, the page
+asks whether to add it. The answer is kept in the browser's account snapshot
+as `guest`. After Yes, later sign-ins there also add newer guest progress.
+
+Two histories from before the ledger can't be told apart from two copies of
+one, so the larger one's stardust counts. Their themes are all kept.
