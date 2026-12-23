@@ -3,9 +3,8 @@
   --ending-delay: 300ms; /* Lets the last move finish first. */
   --ending-fade: 700ms;
 
-  /* The default theme, Scale. Tile colors follow the terminal version's
-     palette. Each background sets off the tier's sprite, and the ink is
-     readable on it. */
+  /* The default theme, Scale. Each background sets off the
+     tier's sprite, and the ink is readable on it. */
   --tile-1: #d0d0d0; --ink-1: #000;
   --tile-2: #d7ffaf; --ink-2: #000;
   --tile-3: #ffd7ff; --ink-3: #000;

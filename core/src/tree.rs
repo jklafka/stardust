@@ -4,13 +4,9 @@
 //! default theme, is unlocked at first. Players unlock nodes only when the
 //! game allows switching themes, through `Game::unlock` or `Tetris::unlock`.
 
-use crate::{MoveResult, THEMES, theme_index, tile_value};
+use crate::{MoveResult, theme_index, tile_value};
 
-/// What the points are called, and the glyph shown with them.
-pub const POINTS_NAME: &str = "stardust";
-pub const POINTS_GLYPH: char = '✨';
-
-/// A group of related themes. The web version labels each branch's rows.
+/// A group of related themes. The page labels each branch's rows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Branch {
     Science,
@@ -71,7 +67,7 @@ use Branch::*;
 
 /// Every node. The first is the root: free and unlocked from the start. Nodes
 /// come after the nodes they require, and each branch's nodes sit together, so
-/// the web version can draw the tree in this order. Adding a theme to the tree
+/// the page can draw the tree in this order. Adding a theme to the tree
 /// is one line here.
 pub const TREE: &[Node] = &[
     node("scale", Science, 0, &[]),
@@ -125,11 +121,6 @@ pub fn retired_index(theme: &str) -> Option<usize> {
 /// The index into `TREE` of the node for a theme id.
 pub fn node_index(theme: &str) -> Option<usize> {
     TREE.iter().position(|node| node.theme == theme)
-}
-
-/// The index into `TREE` of the node for a theme, by its index in `THEMES`.
-pub fn node_for_theme(theme: usize) -> Option<usize> {
-    node_index(THEMES.get(theme)?.id)
 }
 
 /// The index into `THEMES` of a node's theme.
@@ -199,9 +190,6 @@ impl Default for Unlocks {
     }
 }
 
-/// The first line of the text format, with its version.
-const TEXT_HEADER: &str = "stardust-unlocks 1";
-
 impl Unlocks {
     /// A new player: only the root unlocked, and no stardust.
     pub fn new() -> Self {
@@ -223,25 +211,6 @@ impl Unlocks {
         }
     }
 
-    /// A saved state: the stardust and the theme ids unlocked. A retired
-    /// theme's cost is refunded, once however often it's listed, and other
-    /// unknown ids are skipped. The root is always unlocked. Unlocks are kept
-    /// by id, so a node stays unlocked even if what it requires changes.
-    pub fn from_parts<'a>(dust: u32, ids: impl IntoIterator<Item = &'a str>) -> Self {
-        let mut unlocks = Self::new();
-        unlocks.dust = dust;
-        // A set, so an id listed twice counts once.
-        let ids: std::collections::BTreeSet<&str> = ids.into_iter().collect();
-        for id in ids {
-            if let Some(node) = node_index(id) {
-                unlocks.restore(node);
-            } else if let Some(retired) = retired_index(id) {
-                unlocks.refund(retired);
-            }
-        }
-        unlocks
-    }
-
     /// Gives back a retired node's cost, by its index in `RETIRED`, when
     /// loading a save that had it unlocked. The save must then be rewritten,
     /// which drops the retired id, so the refund happens once. Returns false
@@ -257,7 +226,8 @@ impl Unlocks {
     }
 
     /// Marks a node unlocked without spending anything, when loading a save.
-    /// Returns false if there's no such node.
+    /// Saves keep unlocks by id, so a node stays unlocked even if what it
+    /// requires changes. Returns false if there's no such node.
     pub fn restore(&mut self, node: usize) -> bool {
         match self.unlocked.get_mut(node) {
             Some(unlocked) => {
@@ -285,14 +255,6 @@ impl Unlocks {
     /// never are.
     pub fn theme_unlocked(&self, id: &str) -> bool {
         self.every_theme || node_index(id).is_some_and(|node| self.is_unlocked(node))
-    }
-
-    /// The theme ids unlocked, in tree order.
-    pub fn unlocked_ids(&self) -> impl Iterator<Item = &'static str> + '_ {
-        TREE.iter()
-            .zip(&self.unlocked)
-            .filter(|(_, unlocked)| **unlocked)
-            .map(|(node, _)| node.theme)
     }
 
     /// Whether every node this one requires is unlocked.
@@ -326,34 +288,12 @@ impl Unlocks {
             .filter(|&node| self.can_unlock(node))
             .min_by_key(|&node| TREE[node].cost)
     }
-
-    /// The terminal's save format: a version line, the stardust, then the
-    /// unlocked theme ids separated by spaces.
-    pub fn to_text(&self) -> String {
-        let ids: Vec<&str> = self.unlocked_ids().collect();
-        format!("{TEXT_HEADER}\n{}\n{}\n", self.dust, ids.join(" "))
-    }
-
-    /// Reads `to_text`'s format. Returns None if it's malformed or another
-    /// version, so the caller can start fresh.
-    pub fn from_text(text: &str) -> Option<Self> {
-        let mut lines = text.lines();
-        if lines.next()?.trim() != TEXT_HEADER {
-            return None;
-        }
-        let dust = lines.next()?.trim().parse().ok()?;
-        let ids = lines.next().unwrap_or("");
-        if lines.any(|line| !line.trim().is_empty()) {
-            return None;
-        }
-        Some(Self::from_parts(dust, ids.split_whitespace()))
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Board, Direction, slide};
+    use crate::{Board, Direction, THEMES, slide};
     use std::collections::HashSet;
 
     #[test]
@@ -377,7 +317,7 @@ mod tests {
         assert_eq!(unlocks.dust(), 0);
         assert!(unlocks.is_unlocked(0));
         assert!(unlocks.theme_unlocked("scale"));
-        assert_eq!(unlocks.unlocked_ids().collect::<Vec<_>>(), ["scale"]);
+        assert!((1..TREE.len()).all(|n| !unlocks.is_unlocked(n)));
     }
 
     #[test]
@@ -456,38 +396,6 @@ mod tests {
     }
 
     #[test]
-    fn text_round_trips_and_bad_text_is_rejected() {
-        let mut unlocks = Unlocks::new();
-        unlocks.earn(400);
-        unlocks.unlock(node_index("botany").unwrap());
-        let text = unlocks.to_text();
-        assert_eq!(text, "stardust-unlocks 1\n300\nscale botany\n");
-        assert_eq!(Unlocks::from_text(&text), Some(unlocks));
-        assert_eq!(
-            Unlocks::from_text("stardust-unlocks 1\n0\n"),
-            Some(Unlocks::new())
-        );
-        // Unknown ids are skipped, and the root is always unlocked.
-        let loaded = Unlocks::from_text("stardust-unlocks 1\n7\nfantasy gone\n").unwrap();
-        assert_eq!(loaded.dust(), 7);
-        assert_eq!(
-            loaded.unlocked_ids().collect::<Vec<_>>(),
-            ["scale", "fantasy"]
-        );
-        for bad in [
-            "",
-            "garbage",
-            "stardust-unlocks 2\n0\nscale\n",
-            "stardust-unlocks 1\n-4\nscale\n",
-            "stardust-unlocks 1\nlots\nscale\n",
-            "stardust-unlocks 1\n99999999999\n",
-            "stardust-unlocks 1\n0\nscale\nextra\n",
-        ] {
-            assert_eq!(Unlocks::from_text(bad), None, "{bad:?}");
-        }
-    }
-
-    #[test]
     fn retired_nodes_are_out_of_the_tree_and_were_never_free() {
         for (index, retired) in RETIRED.iter().enumerate() {
             assert_eq!(node_index(retired.theme), None, "{}", retired.theme);
@@ -500,47 +408,31 @@ mod tests {
     }
 
     #[test]
-    fn a_retired_unlock_is_refunded_once_and_dropped_from_the_save() {
-        let loaded = Unlocks::from_text("stardust-unlocks 1\n7\nscale notes fusion\n").unwrap();
-        assert_eq!(loaded.dust(), 7 + 100);
-        assert_eq!(
-            loaded.unlocked_ids().collect::<Vec<_>>(),
-            ["scale", "fusion"]
-        );
-        // Saving drops the retired id, so loading again refunds nothing more.
-        let text = loaded.to_text();
-        assert_eq!(text, "stardust-unlocks 1\n107\nscale fusion\n");
-        assert_eq!(Unlocks::from_text(&text), Some(loaded));
-        // A save that lists it twice is still refunded once.
-        let twice = Unlocks::from_parts(0, ["notes", "notes"]);
-        assert_eq!(twice.dust(), 100);
-        // The refund can't overflow.
-        assert_eq!(Unlocks::from_parts(u32::MAX, ["notes"]).dust(), u32::MAX);
+    fn a_retired_unlock_gives_back_its_cost() {
         let mut unlocks = Unlocks::new();
+        unlocks.earn(7);
         assert!(unlocks.refund(0));
         assert!(!unlocks.refund(RETIRED.len()));
-        assert_eq!(unlocks.dust(), RETIRED[0].cost);
+        assert_eq!(unlocks.dust(), 7 + RETIRED[0].cost);
+        // The refund can't overflow.
+        unlocks.earn(u32::MAX);
+        assert!(unlocks.refund(0));
+        assert_eq!(unlocks.dust(), u32::MAX);
     }
 
     #[test]
-    fn unlocks_are_kept_by_id_whatever_they_require_now() {
+    fn unlocks_are_restored_whatever_they_require_now() {
         // Theories needs Indo-Euro and Phonemes, but a save from before a
         // change to the tree keeps it unlocked on its own.
         let theories = node_index("theories").unwrap();
         assert!(requirements(theories).count() > 0);
-        let loaded = Unlocks::from_text("stardust-unlocks 1\n0\nscale theories\n").unwrap();
-        assert!(loaded.is_unlocked(theories));
-        assert!(!loaded.is_available(theories));
-        assert!(loaded.theme_unlocked("theories"));
-        assert_eq!(
-            Unlocks::from_text(&loaded.to_text()),
-            Some(loaded.clone()),
-            "and it stays unlocked when saved again"
-        );
-        // Fantasy needed Notes, which is retired. It stays unlocked too.
-        let old = Unlocks::from_text("stardust-unlocks 1\n0\nscale notes fantasy\n").unwrap();
-        assert!(old.theme_unlocked("fantasy"));
-        assert_eq!(old.dust(), 100);
+        let mut unlocks = Unlocks::new();
+        assert!(unlocks.restore(theories));
+        assert!(!unlocks.restore(TREE.len()));
+        assert!(unlocks.is_unlocked(theories));
+        assert!(!unlocks.is_available(theories));
+        assert!(unlocks.theme_unlocked("theories"));
+        assert_eq!(unlocks.dust(), 0, "restoring spends nothing");
     }
 
     #[test]

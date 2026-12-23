@@ -1,7 +1,5 @@
-//! Pixel art for the themes the web version draws as sprites, in the style of
-//! SNES-era sprites: 16x24 pixels and at most 15 colors plus transparency, as a
-//! SNES sprite had. Only the web version draws these. The terminal's tiles are
-//! too small, so it uses each tier's emoji instead.
+//! Pixel art for the themes drawn as sprites, in the style of SNES-era sprites:
+//! 16x24 pixels and at most 15 colors plus transparency, as a SNES sprite had.
 //!
 //! Each theme's sprites live in their own file. In each drawing, `.` is
 //! transparent and every other character is a palette entry.

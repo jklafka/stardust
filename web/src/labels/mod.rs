@@ -1,7 +1,5 @@
-//! Short text labels for the themes the web version draws as stylized text,
-//! such as a date or a word in its own script. Only the web version draws
-//! these. The terminal can't count on a font with these symbols, so it uses
-//! each tier's emoji instead. A theme is drawn with sprites or labels, never
+//! Short text labels for the themes drawn as stylized text, such as a date
+//! or a word in its own script. A theme is drawn with sprites or labels, never
 //! both.
 
 /// The longest label, in characters, so it fits on the smallest tile.
