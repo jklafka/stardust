@@ -1,7 +1,5 @@
-//! Pixel art for the themes the web version draws as sprites, in the style of
-//! SNES-era sprites: 16x24 pixels and at most 15 colors plus transparency, as a
-//! SNES sprite had. Only the web version draws these. The terminal's tiles are
-//! too small, so it uses each tier's emoji instead.
+//! Pixel art for the themes drawn as sprites, in the style of SNES-era sprites:
+//! 16x24 pixels and at most 15 colors plus transparency, as a SNES sprite had.
 //!
 //! Each theme's sprites live in their own file. In each drawing, `.` is
 //! transparent and every other character is a palette entry.
@@ -17,8 +15,10 @@ mod dynasties;
 mod empires;
 mod fantasy;
 mod fantasy_works;
+mod fossils;
 mod fusion;
 mod greek;
+mod hominins;
 mod indian;
 mod indo_european;
 mod logic;
@@ -57,7 +57,7 @@ impl Sprite {
 
 /// Every theme drawn with sprites, by theme id. Each list is in tier order,
 /// lowest first.
-const THEMED: [(&str, &[Sprite]); 26] = [
+const THEMED: [(&str, &[Sprite]); 28] = [
     ("scale", &scale::SCALE),
     ("fantasy", &fantasy::FANTASY),
     ("minerals", &minerals::MINERALS),
@@ -65,6 +65,8 @@ const THEMED: [(&str, &[Sprite]); 26] = [
     ("computing", &computing::COMPUTING),
     ("messages", &messages::MESSAGES),
     ("botany", &botany::BOTANY),
+    ("fossils", &fossils::FOSSILS),
+    ("hominins", &hominins::HOMININS),
     ("domestication", &domestication::DOMESTICATION),
     ("dynasties", &dynasties::DYNASTIES),
     ("scifi", &scifi::SCIFI),
@@ -143,6 +145,8 @@ mod tests {
         assert!(for_theme("computing").is_some());
         assert!(for_theme("messages").is_some());
         assert!(for_theme("botany").is_some());
+        assert!(for_theme("fossils").is_some());
+        assert!(for_theme("hominins").is_some());
         assert!(for_theme("domestication").is_some());
         assert!(for_theme("dynasties").is_some());
         assert!(for_theme("scifi").is_some());

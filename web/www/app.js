@@ -1,6 +1,8 @@
 // Connects the page to the game compiled from Rust. `web/src/lib.rs` is the
 // other side of this interface, so change the two together.
 
+const cloud = await import("./cloud.js" + new URL(import.meta.url).search);
+
 const SLIDE_MS = 200; // Keep in step with --slide-ms in style.css.
 const SWIPE_MIN_PX = 24;
 const BEST_KEY = "stardust-best"; // The first mode's. Other modes add their id.
@@ -9,6 +11,7 @@ const THEME_KEY = "stardust-theme";
 const UNLOCKS_KEY = "stardust-unlocks";
 const UNLOCKS_VERSION = 1;
 const COLORS_KEY = "stardust-colors"; // Also read by the script in index.html's head.
+const SOUND_KEY = "stardust-sound"; // "off" when muted. Sound is on by default.
 // Page color schemes. style.css defines each one, and web/src/colors.rs checks
 // their contrast. Auto follows the device: Stardust Night or Catppuccin Latte.
 const COLOR_SCHEMES = [
@@ -45,6 +48,7 @@ const themeTree = byId("theme-tree");
 const colorsButton = byId("colors-button");
 const boardButton = byId("board-button");
 const colorsDialog = byId("colors-dialog");
+const unlockDialog = byId("unlock-dialog");
 const lightDevice = matchMedia("(prefers-color-scheme: light)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -58,10 +62,13 @@ let settleTimer = null;
 let pendingEffects = null;
 let overlayKind = null;
 let currentColors = "auto";
+let soundOn = true;
+let audio = null; // The AudioContext, made on the first sound.
 let swipeEnded = false; // The last touch was a swipe, so the click that follows it isn't a tap.
 let highestTier = 0; // The highest rank on the board, 0 before the game starts.
 let chosenTier = null; // A tier index the player picked to read about, or null to follow the highest.
 let tetris = null; // Tetris's drawing and input. See tetris.js.
+let trackpad = null; // Reads two-finger swipes. See trackpad.js.
 let lastLevel = 0; // Tetris's level when the page last caught up, to announce new ones.
 
 const isTetris = () => modes[game.stardust_mode()].tetris;
@@ -71,7 +78,7 @@ const bestKey = (mode) => (mode === 0 ? BEST_KEY : `${BEST_KEY}-${modes[mode].id
 
 function loadBest(mode) {
   try {
-    return Number.parseInt(localStorage.getItem(bestKey(mode)), 10) || 0;
+    return Number.parseInt(cloud.getItem(bestKey(mode)), 10) || 0;
   } catch {
     return 0; // Storage can be blocked; the game still works without it.
   }
@@ -79,7 +86,7 @@ function loadBest(mode) {
 
 function saveBest(best) {
   try {
-    localStorage.setItem(bestKey(game.stardust_mode()), String(best));
+    cloud.setItem(bestKey(game.stardust_mode()), String(best));
   } catch {
     // A lost best score should never interrupt the game.
   }
@@ -94,11 +101,11 @@ function boardCells() {
 function saveGame() {
   try {
     if (isTetris()) {
-      localStorage.setItem(GAME_KEY, JSON.stringify({ v: GAME_VERSION, mode: TETRIS_ID }));
+      cloud.setItem(GAME_KEY, JSON.stringify({ v: GAME_VERSION, mode: TETRIS_ID }));
       return;
     }
     const cells = boardCells();
-    localStorage.setItem(
+    cloud.setItem(
       GAME_KEY,
       JSON.stringify({
         v: GAME_VERSION,
@@ -120,7 +127,7 @@ function saveGame() {
 // the board cells are checked in Rust; this only checks the shape and types.
 function restoreGame() {
   try {
-    const saved = JSON.parse(localStorage.getItem(GAME_KEY));
+    const saved = JSON.parse(cloud.getItem(GAME_KEY));
     if (!saved || ![1, 2, GAME_VERSION].includes(saved.v)) return false;
     if (saved.v === 3 && saved.mode === TETRIS_ID) {
       const mode = modes.findIndex((m) => m.tetris);
@@ -160,7 +167,7 @@ function restoreGame() {
 
 function loadTheme() {
   try {
-    const id = localStorage.getItem(THEME_KEY);
+    const id = cloud.getItem(THEME_KEY);
     const index = themes.findIndex((theme) => theme.id === id);
     return index < 0 ? 0 : index;
   } catch {
@@ -170,7 +177,7 @@ function loadTheme() {
 
 function saveTheme() {
   try {
-    localStorage.setItem(THEME_KEY, themes[currentTheme].id);
+    cloud.setItem(THEME_KEY, themes[currentTheme].id);
   } catch {
     // A forgotten theme should never interrupt the game.
   }
@@ -182,7 +189,7 @@ function saveTheme() {
 // the refund happens once.
 function loadUnlocks() {
   try {
-    const saved = JSON.parse(localStorage.getItem(UNLOCKS_KEY));
+    const saved = JSON.parse(cloud.getItem(UNLOCKS_KEY));
     if (!saved || saved.v !== UNLOCKS_VERSION) return;
     const { dust, unlocked } = saved;
     if (!Number.isInteger(dust) || dust < 0 || dust > 0xffffffff) return;
@@ -208,7 +215,7 @@ function loadUnlocks() {
 
 function saveUnlocks() {
   try {
-    localStorage.setItem(
+    cloud.setItem(
       UNLOCKS_KEY,
       JSON.stringify({
         v: UNLOCKS_VERSION,
@@ -254,7 +261,7 @@ function readThemes(memory) {
       label: game.stardust_tier_has_label(theme, tier)
         ? text(game.stardust_tier_label_ptr(theme, tier), game.stardust_tier_label_len(theme, tier))
         : null,
-      // The short name fits the terminal's tiles. Everything here shows the
+      // The short name fits the smallest tiles. Everything here shows the
       // full name, and tiles fall back to the short one when it's too wide.
       name: text(
         game.stardust_tier_name_ptr(theme, tier),
@@ -361,11 +368,13 @@ function ladder(theme = currentTheme) {
 // Themes with 11 tiers fit only boards with 11, such as 4×4.
 const themeFits = (theme, mode = game.stardust_mode()) => game.stardust_theme_fits(theme, mode) === 1;
 
+// The names of the boards a theme can be played on.
+const fittingBoards = (theme) => modes.filter((_, mode) => themeFits(theme, mode)).map((mode) => mode.name);
+
 // Where a theme can be played, such as "4×4 only", or "" if it fits this board.
 function fitNote(theme) {
   if (themeFits(theme)) return "";
-  const names = modes.filter((_, mode) => themeFits(theme, mode)).map((mode) => mode.name);
-  return `${names.join(", ")} only`;
+  return `${fittingBoards(theme).join(", ")} only`;
 }
 
 // Follows the game's theme, which falls back to the default when the board
@@ -581,8 +590,9 @@ function renderBoardControl() {
 }
 
 // Shows which theme is current, the stardust to spend, and whether the theme
-// can be changed now. The button always opens the theme tree, because themes
-// can be unlocked at any time, and the note says when they can be chosen.
+// can be changed now. The button always opens the theme tree, so players can
+// look at it mid-game, and the note says when themes can be chosen and
+// unlocked.
 function renderThemeControl() {
   const allowed = game.stardust_can_switch_theme() === 1;
   const theme = themes[currentTheme];
@@ -656,12 +666,16 @@ function buildThemeTree() {
 
 const nodeButtons = () => [...themeTree.querySelectorAll(".tree-node")];
 
-// A node's state: unlocked, affordable (can be unlocked now) or locked.
+// A node's state: unlocked, affordable (can be unlocked now), waiting
+// (affordable, but the game allows unlocking only when it ends) or locked.
 function nodeState(index) {
   if (game.stardust_node_unlocked(index)) return "unlocked";
   const affordable = game.stardust_node_available(index) && game.stardust_dust() >= tree[index].cost;
-  return affordable ? "affordable" : "locked";
+  if (!affordable) return "locked";
+  return game.stardust_can_unlock() === 1 ? "affordable" : "waiting";
 }
+
+const WAITING_NOTE = "Unlock it when this game ends.";
 
 // Why a locked node can't be unlocked yet, or null if it can.
 function lockedReason(index) {
@@ -687,6 +701,7 @@ function describeNode(index) {
       : `${about} Unlocked. Themes can be changed before the first move or when the game ends.`;
   }
   if (state === "affordable") return `${about} Press to unlock it for ${node.cost} stardust.`;
+  if (state === "waiting") return `${about} Costs ${node.cost} stardust, which you have. ${WAITING_NOTE}`;
   return `${about} Locked: costs ${node.cost} stardust. ${lockedReason(index)}`;
 }
 
@@ -711,8 +726,9 @@ function renderTree() {
     button.querySelector(".tree-node-fit").textContent = fit;
     if (current) button.setAttribute("aria-current", "true");
     else button.removeAttribute("aria-current");
+    const mark = { locked: "🔒", affordable: "✨", waiting: "⏳" }[state];
     button.querySelector(".tree-node-status").textContent =
-      state === "unlocked" ? (current ? "✓ In use" : "✓ Unlocked") : `${state === "locked" ? "🔒" : "✨"} ${node.cost}`;
+      state === "unlocked" ? (current ? "✓ In use" : "✓ Unlocked") : `${mark} ${node.cost}`;
     button.setAttribute("aria-label", describeNode(index));
   });
   drawTreeLines();
@@ -788,12 +804,14 @@ function pressNode(index) {
       say(`${name} is unlocked. Themes can be changed before the first move or when the game ends.`);
     }
   } else if (state === "affordable" && game.stardust_unlock(index) === 1) {
+    playChime(); // First, while the press still counts as a user gesture.
     saveUnlocks();
     renderTree();
     renderThemeControl();
-    const usable = game.stardust_can_switch_theme() === 1 && themeFits(node.theme);
-    const next = usable ? " Press it again to use it." : "";
-    say(`Unlocked ${name} for ${node.cost} stardust.${next}`);
+    say(`Unlocked ${name} for ${node.cost} stardust.`);
+    celebrateUnlock(index);
+  } else if (state === "waiting") {
+    say(`${name} costs ${node.cost} stardust, which you have. ${WAITING_NOTE} Themes unlock before the first move, after a win, or when the game is over.`);
   } else {
     say(`${name} is locked. ${lockedReason(index)}`);
   }
@@ -823,6 +841,144 @@ function onTreeKeyDown(event) {
   if (best !== null) nodeButtons()[best].focus();
 }
 
+// Celebrates a node just unlocked: a dialog over the tree with the theme's
+// picture, its branch and tiers, and an offer to switch to it. Motion stays
+// calm: the dialog, a halo and a few sparkles only fade and drift.
+function celebrateUnlock(index) {
+  const node = tree[index];
+  const theme = themes[node.theme];
+  const tiers = ladder(node.theme);
+  const fits = themeFits(node.theme);
+  const picture = byId("unlock-picture");
+  picture.dataset.theme = theme.id;
+  picture.replaceChildren(themePicture(theme));
+  byId("unlock-name").textContent = theme.name;
+  byId("unlock-branch").textContent = `${node.branch} branch`;
+  byId("unlock-tiers").textContent = `${tiers[0].fullName} to ${tiers[tiers.length - 1].fullName}`;
+  const fitText = byId("unlock-fit");
+  fitText.textContent = fits ? "" : `It doesn't fit this board. Play it on ${fittingBoards(node.theme).join(" or ")}.`;
+  fitText.hidden = fits;
+  const yes = byId("unlock-yes");
+  yes.textContent = `Switch to ${theme.name}`;
+  yes.hidden = !fits;
+  byId("unlock-no").textContent = fits ? "Not now" : "OK";
+  unlockDialog.dataset.node = index;
+  scatterSparkles();
+  unlockDialog.showModal();
+  (fits ? yes : byId("unlock-no")).focus();
+}
+
+// A handful of sparkles that drift slowly up and fade, once. None when the
+// player prefers less motion.
+function scatterSparkles() {
+  const field = byId("unlock-sparkles");
+  if (reducedMotion.matches) {
+    field.replaceChildren();
+    return;
+  }
+  const count = 12;
+  field.replaceChildren(
+    ...Array.from({ length: count }, (_, i) => {
+      const sparkle = createPart("unlock-sparkle", i % 3 === 0 ? "✦" : "·");
+      // Spread across the width, a little random, rising from the lower half.
+      sparkle.style.left = `${((i + 0.2 + Math.random() * 0.6) / count) * 100}%`;
+      sparkle.style.top = `${45 + Math.random() * 45}%`;
+      sparkle.style.animationDelay = `${Math.round(Math.random() * 900)}ms`;
+      sparkle.style.animationDuration = `${2200 + Math.round(Math.random() * 1200)}ms`;
+      return sparkle;
+    }),
+  );
+}
+
+// Closes the celebration. Yes switches to the theme and closes the tree too,
+// and No returns to the tree. Escape and the backdrop mean No.
+function finishUnlock(switchTo) {
+  const index = Number(unlockDialog.dataset.node);
+  unlockDialog.close();
+  if (switchTo && themeFits(tree[index].theme)) {
+    chooseTheme(tree[index].theme);
+    themeDialog.close();
+  }
+}
+
+function loadSound() {
+  try {
+    return localStorage.getItem(SOUND_KEY) !== "off";
+  } catch {
+    return true; // Blocked storage just means the default: sound on.
+  }
+}
+
+function saveSound() {
+  try {
+    if (soundOn) localStorage.removeItem(SOUND_KEY);
+    else localStorage.setItem(SOUND_KEY, "off");
+  } catch {
+    // A forgotten choice should never interrupt the game.
+  }
+}
+
+// Sound switches sit in the Colors dialog and on the unlock celebration.
+function renderSoundButtons() {
+  for (const button of document.querySelectorAll(".sound-button")) {
+    button.setAttribute("aria-pressed", String(soundOn));
+    button.title = soundOn ? "Sound on" : "Sound off";
+    button.classList.toggle("muted", !soundOn);
+    const state = button.querySelector(".sound-state");
+    if (state) state.textContent = soundOn ? "On" : "Off";
+  }
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  saveSound();
+  renderSoundButtons();
+  if (!soundOn) audio?.suspend().catch(() => {});
+}
+
+// Plays notes synthesized with the Web Audio API, unless sound is off. Each
+// note is { freq, at, length, gain, type }: Hz, seconds from now, seconds to
+// fade out, peak gain and oscillator type. Notes rise softly and decay
+// slowly. Call it from a click or key press the first time, because browsers
+// only start audio from a user gesture. Any failure is silent.
+function playNotes(notes) {
+  if (!soundOn) return;
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    audio ??= new AudioContext();
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+    const start = audio.currentTime + 0.03;
+    for (const { freq, at, length, gain, type = "sine" } of notes) {
+      const begin = start + at;
+      const oscillator = audio.createOscillator();
+      oscillator.type = type;
+      oscillator.frequency.value = freq;
+      const envelope = audio.createGain();
+      envelope.gain.setValueAtTime(0.0001, begin);
+      envelope.gain.exponentialRampToValueAtTime(gain, begin + 0.04);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, begin + length);
+      oscillator.connect(envelope).connect(audio.destination);
+      oscillator.start(begin);
+      oscillator.stop(begin + length + 0.05);
+    }
+  } catch {
+    // Sound is a nicety. It should never interrupt the game.
+  }
+}
+
+// A soft bell-like arpeggio up a major chord, C E G C, each note with a quiet
+// octave above it. Together they peak around 0.15.
+function playChime() {
+  const chord = [523.25, 659.25, 783.99, 1046.5];
+  playNotes(
+    chord.flatMap((freq, i) => [
+      { freq, at: i * 0.12, length: 2.2 + i * 0.3, gain: 0.05 },
+      { freq: freq * 2, at: i * 0.12, length: 1.2, gain: 0.012 },
+    ]),
+  );
+}
+
 // Changes the theme if the game allows it. Redraws everything at once.
 function chooseTheme(index) {
   if (index === currentTheme || game.stardust_set_theme(index) !== 1) return;
@@ -842,6 +998,8 @@ function chooseMode(index) {
   if (index === game.stardust_mode() || game.stardust_can_switch_mode() !== 1) return;
   settle(); // Finish any slide first, so nothing animates across the switch.
   if (game.stardust_set_mode(index, loadBest(index)) !== 1) return;
+  lastLocks = 0;
+  levelWon = false;
   pendingEffects = null;
   syncTheme();
   saveGame();
@@ -875,7 +1033,11 @@ function move(direction) {
   }
   const bestBefore = game.stardust_best();
   const dustBefore = game.stardust_dust();
+  const wonBefore = game.stardust_won();
   if (!game.stardust_try_move(direction)) return;
+  const rank = Math.max(...boardCells().map(([r, c]) => game.stardust_cell(r, c)));
+  cloud.recordMoves(modes[game.stardust_mode()].id, 1, game.stardust_moves() === 1,
+    !wonBefore && game.stardust_won() === 1, rank);
   saveGame();
   if (game.stardust_best() !== bestBefore) saveBest(game.stardust_best());
   if (game.stardust_dust() !== dustBefore) {
@@ -906,7 +1068,12 @@ function move(direction) {
   }
 }
 
+let lastLocks = 0;
+let levelWon = false;
+
 function newGame() {
+  lastLocks = 0;
+  levelWon = false;
   pendingEffects = null;
   game.stardust_new_game();
   saveGame();
@@ -945,6 +1112,14 @@ function renderPauseButton() {
 
 // Catches the page up with a Tetris game that moved on its own.
 function tetrisChanged() {
+  const locks = game.stardust_tetris_locks();
+  if (locks > lastLocks) {
+    const won = game.stardust_won() === 1;
+    cloud.recordMoves(TETRIS_ID, locks - lastLocks, lastLocks === 0,
+      won && !levelWon, game.stardust_tetris_level());
+    levelWon = won;
+  }
+  lastLocks = locks;
   if (game.stardust_best() > loadBest(game.stardust_mode())) saveBest(game.stardust_best());
   const level = game.stardust_tetris_level();
   if (level !== lastLevel) {
@@ -959,7 +1134,7 @@ function tetrisChanged() {
 
 function onKeyDown(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  if (themeDialog.open || colorsDialog.open) return; // Dialogs have their own keys, and the game waits behind them.
+  if (dialogOpen()) return; // Dialogs have their own keys, and the game waits behind them.
   if (isTetris()) {
     if (event.key === "p" || event.key === "P" || event.key === "Escape") {
       togglePause();
@@ -997,7 +1172,7 @@ function watchSwipes() {
   let start = null;
   app.addEventListener("pointerdown", (event) => {
     swipeEnded = false;
-    if (overlayKind || themeDialog.open || colorsDialog.open || isTetris()) return;
+    if (overlayKind || dialogOpen() || isTetris()) return;
     const onTier = event.target.closest(".tier");
     if (event.pointerType === "mouse") {
       if (event.button !== 0 || !board.contains(event.target)) return;
@@ -1028,6 +1203,47 @@ function watchSwipes() {
   });
 }
 
+// Two-finger trackpad swipes over the board move the tiles, and sideways ones
+// never go back or forward a page. style.css also stops that, except in Safari,
+// which decides from a gesture's first event, so every event counts here.
+function watchTrackpad() {
+  const tracker = trackpad.createSwipeTracker();
+  // A gesture belongs to where it began, so momentum from scrolling the page
+  // doesn't move the tiles when the board arrives under the pointer.
+  let onBoard = false;
+  window.addEventListener("wheel", (event) => {
+    // Leave pinches alone, and panning around a page that's zoomed in.
+    if (event.ctrlKey || (window.visualViewport?.scale ?? 1) > 1.01) return;
+    // Firefox changes the units to pixels if the deltas are read first.
+    const { deltaMode } = event;
+    const { deltaX, deltaY, wheelDeltaY } = event;
+    const blocked = Boolean(overlayKind) || dialogOpen() || isTetris();
+    const { dx, dy } = trackpad.fingerMovement(event, event.webkitDirectionInvertedFromDevice, navigator.maxTouchPoints > 0);
+    const { began, swipe } = tracker.feed(dx, dy, event.timeStamp, event.momentum === true);
+    if (began) {
+      onBoard = !blocked && !event.shiftKey && board.contains(event.target) &&
+        !trackpad.isMouseWheel({ deltaX, deltaY, deltaMode, wheelDeltaY });
+    }
+    const sideways = Math.abs(deltaX) >= Math.abs(deltaY) && !scrollsSideways(event.target, deltaX);
+    if (event.cancelable && (onBoard || sideways)) event.preventDefault();
+    if (swipe && onBoard && !blocked) move(DIRECTIONS[swipe]);
+  }, { passive: false });
+}
+
+// Whether something under the pointer, such as the theme tree, can still
+// scroll sideways the way a wheel event asks.
+function scrollsSideways(target, deltaX) {
+  for (let element = target; element instanceof Element; element = element.parentElement) {
+    const room = element.scrollWidth - element.clientWidth;
+    if (room < 1 || !/auto|scroll/.test(getComputedStyle(element).overflowX)) continue;
+    // Positions can be fractions, so the end may be just under `room`.
+    if (deltaX > 0 ? element.scrollLeft < room - 1 : element.scrollLeft > 0) return true;
+  }
+  return false;
+}
+
+const dialogOpen = () => themeDialog.open || colorsDialog.open || unlockDialog.open || accountDialog.open;
+
 // A click on the backdrop lands on the dialog itself, outside its content box.
 function closeOnBackdrop(dialog) {
   dialog.addEventListener("click", (event) => {
@@ -1041,7 +1257,7 @@ function closeOnBackdrop(dialog) {
 
 function loadColors() {
   try {
-    const id = localStorage.getItem(COLORS_KEY);
+    const id = cloud.getItem(COLORS_KEY);
     if (COLOR_SCHEMES.some((scheme) => scheme.id === id)) return id;
   } catch {
     // Blocked storage just means the default colors.
@@ -1051,7 +1267,7 @@ function loadColors() {
 
 function saveColors() {
   try {
-    localStorage.setItem(COLORS_KEY, currentColors);
+    cloud.setItem(COLORS_KEY, currentColors);
   } catch {
     // Forgotten colors should never interrupt the game.
   }
@@ -1114,6 +1330,112 @@ function openColors() {
   checked.focus();
 }
 
+const accountDialog = byId("account-dialog");
+
+function showStatistics() {
+  const rows = byId("statistics");
+  rows.replaceChildren();
+  let games = 0;
+  let moves = 0;
+  let wins = 0;
+  modes.forEach((mode, index) => {
+    const stats = cloud.totals(mode.id);
+    games += stats.games;
+    moves += stats.moves;
+    wins += stats.wins;
+    const row = rows.insertRow();
+    const name = document.createElement("th");
+    name.scope = "row";
+    name.textContent = mode.name;
+    row.append(name);
+    for (const value of [stats.games, stats.moves, stats.wins, stats.highest || "–", loadBest(index)]) {
+      row.insertCell().textContent = value.toLocaleString();
+    }
+  });
+  const count = (n, label) => n.toLocaleString() + " " + label + (n === 1 ? "" : "s");
+  byId("totals").textContent = [count(games, "game"), count(moves, "move"), count(wins, "win")].join(" · ");
+}
+
+function setupAccount() {
+  const status = byId("account-status");
+  const signin = byId("signin");
+  const controls = byId("signed-in");
+  const local = "Games and scores stay in this browser.";
+  let pending = false;
+  let user;
+
+  async function update(action = "session") {
+    if (pending) return;
+    pending = true;
+    controls.hidden = signin.hidden = byId("save-choices").hidden = true;
+    status.textContent = "Checking account…";
+    try {
+      if (action === "logout") {
+        await cloud.flush();
+        if (!cloud.canLeave()) {
+          controls.hidden = false;
+          status.textContent = "Sign-out canceled. Changes are still pending.";
+          return;
+        }
+      }
+      const response = await fetch("/api/auth/" + action, {
+        method: action === "session" ? "GET" : "POST",
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw new Error();
+      const account = await response.json();
+      controls.hidden = !account.signedIn;
+      signin.hidden = account.signedIn || !account.enabled;
+      status.textContent = (account.signedIn ? "Signed in with Google. " :
+        account.enabled ? "Playing as a guest. " : "Sign-in is unavailable here. ") + local;
+      if (account.signedIn) {
+        user = account.user;
+        const keys = [cloud.statsKey, GAME_KEY, THEME_KEY, COLORS_KEY, UNLOCKS_KEY, ...modes.map((_, i) => bestKey(i))];
+        await cloud.choices(account.user, keys, status);
+      } else if (action !== "session") {
+        cloud.disconnect(action === "delete" ? user : null);
+      }
+    } catch {
+      status.textContent = "Couldn’t reach your account. Reopen this menu to try again.";
+    } finally {
+      pending = false;
+    }
+  }
+
+  function open() {
+    if (isTetris()) tetris.setPaused(true);
+    showStatistics();
+    accountDialog.showModal();
+  }
+  byId("account-button").onclick = () => {
+    open();
+    update();
+  };
+  byId("guest").onclick = () => cloud.disconnect();
+  closeOnBackdrop(accountDialog);
+  signin.onsubmit = () => {
+    // The falling-block mode saves the chosen board but not an active round.
+    if (isTetris() && game.stardust_tetris_started() && !game.stardust_over()) {
+      return confirm("Going to Google ends this round. Continue?");
+    }
+    return true;
+  };
+  byId("signout").onclick = () => update("logout");
+  byId("delete-account").onclick = () => {
+    if (confirm("Permanently delete your Stardust account and sign out on all devices? This removes your cloud save. Your guest game stays on this device.")) {
+      update("delete");
+    }
+  };
+  const result = new URLSearchParams(location.search).get("login");
+  if (result) {
+    history.replaceState(null, "", location.pathname);
+    open();
+    if (result === "success") update();
+    else status.textContent = "Google sign-in didn’t finish. Close and reopen Account to try again.";
+  }
+}
+
 function buildPage() {
   board.tabIndex = -1;
 
@@ -1126,7 +1448,20 @@ function buildPage() {
   // Hand the keyboard back to the button that opened the tree.
   themeDialog.addEventListener("close", () => themeButton.focus());
 
+  byId("unlock-yes").addEventListener("click", () => finishUnlock(true));
+  byId("unlock-no").addEventListener("click", () => finishUnlock(false));
+  // Escape and the backdrop mean "Not now", which returns to the tree.
+  closeOnBackdrop(unlockDialog);
+  unlockDialog.addEventListener("close", () => {
+    byId("unlock-sparkles").replaceChildren();
+    if (themeDialog.open) nodeButtons()[Number(unlockDialog.dataset.node)]?.focus();
+  });
+
   boardButton.addEventListener("click", () => chooseMode(nextMode()));
+
+  soundOn = loadSound();
+  renderSoundButtons();
+  for (const button of document.querySelectorAll(".sound-button")) button.addEventListener("click", toggleSound);
 
   buildColorsList();
   colorsButton.addEventListener("click", openColors);
@@ -1150,6 +1485,7 @@ function buildPage() {
   });
   window.addEventListener("blur", pauseAway);
   watchSwipes();
+  watchTrackpad();
 }
 
 async function start() {
@@ -1157,10 +1493,12 @@ async function start() {
   const release = new URL(import.meta.url).search;
   const response = await fetch(new URL(`stardust.wasm${release}`, import.meta.url));
   if (!response.ok) throw new Error(`Could not load the game (HTTP ${response.status}).`);
-  const [{ instance }, { createTetris }] = await Promise.all([
+  const [{ instance }, { createTetris }, trackpadModule] = await Promise.all([
     response.arrayBuffer().then((bytes) => WebAssembly.instantiate(bytes)),
     import(`./tetris.js${release}`),
+    import(`./trackpad.js${release}`),
   ]);
+  trackpad = trackpadModule;
   game = instance.exports;
 
   const [seed] = crypto.getRandomValues(new Uint32Array(1));
@@ -1188,12 +1526,14 @@ async function start() {
     canvas: byId("well"),
     themes: () => themes,
     onChange: tetrisChanged,
-    isBlocked: () => Boolean(overlayKind) || themeDialog.open || colorsDialog.open,
+    isBlocked: () => Boolean(overlayKind) || dialogOpen(),
     onSwipe: () => {
       swipeEnded = true;
     },
   });
   buildPage();
+  cloud.startCloud();
+  setupAccount();
   renderCells();
   settle();
 }

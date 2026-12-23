@@ -1,58 +1,47 @@
-//! The rules of the game, independent of the terminal.
+//! The rules of the game, independent of the page that shows it.
 
-mod facts;
+pub mod facts;
 pub mod tetris;
 pub mod tree;
 
 use tree::Unlocks;
 
 pub struct Tier {
-    /// Short enough for the terminal's tiles: at most `MAX_NAME_LEN` bytes.
+    /// Short enough for the smallest tiles: at most `MAX_NAME_LEN` bytes.
     pub name: &'static str,
-    /// The whole name, for places with more room: the web page and the
-    /// terminal's panel. The same as `name` unless the name is abbreviated,
-    /// such as "Schopen." for "Schopenhauer". At most `MAX_FULL_NAME_CHARS`.
+    /// The whole name, shown wherever it fits. The same as `name` unless the
+    /// name is abbreviated, such as "Schopen." for "Schopenhauer". At most
+    /// `MAX_FULL_NAME_CHARS`.
     pub full_name: &'static str,
     pub glyph: char,
-    /// xterm-256 background.
-    pub bg: u8,
-    /// xterm-256 foreground.
-    pub fg: u8,
 }
 
-const fn tier(name: &'static str, glyph: char, bg: u8, fg: u8) -> Tier {
-    abbreviated_tier(name, name, glyph, bg, fg)
+const fn tier(name: &'static str, glyph: char) -> Tier {
+    abbreviated_tier(name, name, glyph)
 }
 
-/// A tier whose name is too long for the terminal's tiles, so they show `name`
-/// and roomier places show `full_name`.
-const fn abbreviated_tier(
-    name: &'static str,
-    full_name: &'static str,
-    glyph: char,
-    bg: u8,
-    fg: u8,
-) -> Tier {
+/// A tier whose name is too long for small tiles, so they show `name` and
+/// roomier places show `full_name`.
+const fn abbreviated_tier(name: &'static str, full_name: &'static str, glyph: char) -> Tier {
     Tier {
         name,
         full_name,
         glyph,
-        bg,
-        fg,
     }
 }
 
-/// The longest tier name, in bytes, so it fits the terminal's 4x4 tiles.
+/// The longest tier name, in bytes, so it fits the smallest tiles.
 pub const MAX_NAME_LEN: usize = 10;
 
-/// The longest full tier name, in characters, so it fits the terminal's panel.
+/// The longest full tier name, in characters, so it fits the tier list.
 pub const MAX_FULL_NAME_CHARS: usize = 13;
 
 /// No theme has more tiers than this, and no board's top rank is higher.
 pub const MAX_RANK: u8 = 12;
 
-/// A set of names, glyphs and colors for the tiles. Themes change only how the
-/// game looks: rules, scoring and tile ranks are the same in every theme.
+/// A set of names, glyphs and facts for the tiles, whose colors are in
+/// `web/www/style.css`. Themes change only how the game looks: rules, scoring
+/// and tile ranks are the same in every theme.
 pub struct Theme {
     /// Stable identifier, used when saving the choice.
     pub id: &'static str,
@@ -67,8 +56,9 @@ pub struct Theme {
     /// 11 or 12 tiers, lowest first. Two tiles of one tier merge into the next
     /// tier the board uses. See `Theme::tier_index`.
     pub tiers: &'static [Tier],
-    /// One short, true fact about each tier, in tier order. The web version
-    /// shows them so a theme can teach something.
+    /// One true paragraph about each tier, in tier order, from the theme's
+    /// file in `facts`. The page shows them so a theme can teach
+    /// something.
     pub facts: &'static [&'static str],
 }
 
@@ -104,89 +94,59 @@ impl Theme {
     pub fn fact(&self, rank: u8, top_rank: u8) -> &'static str {
         self.facts[self.tier_index(rank, top_rank)]
     }
-
-    /// The tiers a board with this top rank uses, lowest first.
-    pub fn tiers_for(&self, top_rank: u8) -> impl Iterator<Item = &Tier> {
-        (1..=top_rank).map(move |rank| self.tier(rank, top_rank))
-    }
 }
 
-/// The longest fact, in characters, so it fits in two or three lines on a phone.
-pub const MAX_FACT_CHARS: usize = 90;
+/// The longest fact, in characters. Each fact is a full paragraph in a literary
+/// tone, and this keeps it to a comfortable read under the tier list.
+pub const MAX_FACT_CHARS: usize = 700;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 26] = [
-    // The web version draws these tiers as sprites. See web/src/sprites/.
+pub const THEMES: [Theme; 28] = [
+    // The page draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
         name: "Scale",
         win_message: "You made a Universe!",
         extra_tier: Some(1),
         tiers: &[
-            tier("Atom", '🔬', 252, 16),
-            tier("Virus", '🧬', 193, 16),
-            tier("Cell", '🦠', 225, 16),
-            tier("Flea", '🦗', 223, 16),
-            tier("Mouse", '🐁', 151, 16),
-            tier("Human", '🧍', 117, 16),
-            tier("Whale", '🐋', 30, 231),
-            tier("Mountain", '🗻', 209, 16),
-            tier("Planet", '🌍', 17, 231),
-            tier("Star", '⭐', 54, 231),
-            tier("Galaxy", '🌀', 61, 231),
-            tier("Universe", '🌌', 220, 16),
+            tier("Atom", '🔬'),
+            tier("Virus", '🧬'),
+            tier("Cell", '🦠'),
+            tier("Flea", '🦗'),
+            tier("Mouse", '🐁'),
+            tier("Human", '🧍'),
+            tier("Whale", '🐋'),
+            tier("Mountain", '🗻'),
+            tier("Planet", '🌍'),
+            tier("Star", '⭐'),
+            tier("Galaxy", '🌀'),
+            tier("Universe", '🌌'),
         ],
-        facts: &[
-            "Typical atoms are 0.1 to 0.5 nanometers wide, too small to see with a light microscope.",
-            "Most are 20 to 300 nanometers wide, small enough to pass filters that stop bacteria.",
-            "A human red blood cell is about 7 to 8 micrometers across, a tenth the width of a hair.",
-            "Only a few millimeters long, it can jump many times its own body length.",
-            "It weighs about 20 grams yet can squeeze through a gap about a centimeter wide.",
-            "You're made of roughly 30 trillion cells, and you host about as many bacteria.",
-            "Blue whales reach about 30 meters long, the largest animals known to have ever lived.",
-            "Mount Everest rises 8,849 meters above sea level, higher than any other summit on Earth.",
-            "Earth is about 12,700 km wide, and Jupiter, the largest planet, is about 11 times wider.",
-            "About 109 Earths would fit side by side across the Sun, which is a fairly average star.",
-            "Light takes about 100,000 years to cross the Milky Way, home to over 100 billion stars.",
-            "The observable universe is about 93 billion light-years across, and it is still expanding.",
-        ],
+        facts: facts::scale::FACTS,
     },
-    // The web version draws these tiers as sprites. See web/src/sprites/.
+    // The page draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "fantasy",
         name: "Fantasy",
         win_message: "You trained a Wizard!",
         extra_tier: Some(9),
         tiers: &[
-            tier("Bard", '🎻', 187, 16),
-            tier("Rogue", '🥷', 109, 16),
-            tier("Fighter", '🤺', 60, 231),
-            tier("Ranger", '🏹', 180, 16),
-            tier("Monk", '🥋', 30, 231),
-            tier("Barbarian", '🪓', 24, 231),
-            tier("Druid", '🌿', 222, 16),
-            tier("Cleric", '📿', 132, 231),
-            tier("Warlock", '💀', 139, 16),
-            tier("Sorcerer", '🔮', 189, 16),
-            tier("Paladin", '🏰', 88, 231),
-            tier("Wizard", '🧙', 229, 16),
+            tier("Bard", '🎻'),
+            tier("Rogue", '🥷'),
+            tier("Fighter", '🤺'),
+            tier("Ranger", '🏹'),
+            tier("Monk", '🥋'),
+            tier("Barbarian", '🪓'),
+            tier("Druid", '🌿'),
+            tier("Cleric", '📿'),
+            tier("Warlock", '💀'),
+            tier("Sorcerer", '🔮'),
+            tier("Paladin", '🏰'),
+            tier("Wizard", '🧙'),
         ],
-        facts: &[
-            "In Celtic lands, they trained for years to keep history and family lines in verse.",
-            "Tudor laws named vagrants this; they could be whipped or burned through the ear.",
-            "The oldest known European fencing manual, Royal Armouries Ms. I.33, dates to about 1300.",
-            "In medieval England, they patrolled the edges of royal forests, guarding the king's game.",
-            "China's Shaolin Temple, founded around 495 CE, became famous for its martial arts.",
-            "Ancient Greeks called non-Greek speakers barbaroi, as their speech sounded like 'bar-bar'.",
-            "Julius Caesar wrote that Celtic priests trained up to 20 years, learning verse by heart.",
-            "It shares a Latin root with 'clerk', since medieval clergy were often the literate few.",
-            "From Old English wærloga, meaning 'oath-breaker', not from any word for magic.",
-            "From Old French sorcier, from Latin sors, 'lot' or 'fate': once, someone who cast lots.",
-            "The word first meant Charlemagne's twelve legendary peers, like Roland, in medieval epics.",
-            "The word first meant a wise man or sage, from Middle English 'wys', meaning wise.",
-        ],
+        facts: facts::fantasy::FACTS,
     },
-    // The web version draws these tiers as sprites too. The middle tiers are
+    // The page draws these tiers as sprites too. The middle tiers are
     // the Mohs hardness scale, between the softest and hardest forms of carbon.
     Theme {
         id: "minerals",
@@ -194,141 +154,89 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You made a Diamond!",
         extra_tier: Some(10),
         tiers: &[
-            tier("Graphite", '🪨', 247, 16),
-            tier("Talc", '🧼', 194, 16),
-            tier("Gypsum", '🪟', 255, 16),
-            tier("Calcite", '🟧', 94, 231),
-            tier("Fluorite", '🟪', 151, 16),
-            tier("Apatite", '🦷', 30, 231),
-            tier("Feldspar", '🧱', 217, 16),
-            tier("Quartz", '🔮', 153, 16),
-            tier("Topaz", '🟡', 130, 231),
-            tier("Corundum", '🔴', 24, 231),
-            tier("Moissanite", '🌠', 53, 231),
-            tier("Diamond", '💎', 231, 16),
+            tier("Graphite", '🪨'),
+            tier("Talc", '🧼'),
+            tier("Gypsum", '🪟'),
+            tier("Calcite", '🟧'),
+            tier("Fluorite", '🟪'),
+            tier("Apatite", '🦷'),
+            tier("Feldspar", '🧱'),
+            tier("Quartz", '🔮'),
+            tier("Topaz", '🟡'),
+            tier("Corundum", '🔴'),
+            tier("Moissanite", '🌠'),
+            tier("Diamond", '💎'),
         ],
-        facts: &[
-            "Mohs 1 to 2. It's the 'lead' in pencils, and unlike most minerals it conducts electricity.",
-            "Mohs 1, the softest mineral. A fingernail scratches it, and it's ground into baby powder.",
-            "Mohs 2, so a fingernail scratches it. Heated, it makes plaster of Paris and drywall.",
-            "Mohs 3. It fizzes in weak acid, and it makes up limestone and marble.",
-            "Mohs 4. It often glows under ultraviolet light, and fluorescence was named after it.",
-            "Mohs 5. A form of it makes up tooth enamel, and it's mined for phosphate fertilizer.",
-            "Mohs 6. The most common mineral group in Earth's crust, it's used in glass and ceramics.",
-            "Mohs 7. Its crystals vibrate at a steady rate under voltage, which keeps time in watches.",
-            "Mohs 8. Pure stones are colorless, and nearly all blue ones sold are irradiated.",
-            "Mohs 9. Red crystals of it are rubies, and other colors are sapphires.",
-            "Mohs 9.5. Henri Moissan found it in 1893 in a meteor crater; nearly all sold is lab-made.",
-            "Mohs 10, the hardest natural mineral, yet it's pure carbon, just like soft graphite.",
-        ],
+        facts: facts::minerals::FACTS,
     },
-    // The web version draws these tiers as sprites too. See web/src/sprites/.
+    // The page draws these tiers as sprites too. See web/src/sprites/.
     Theme {
         id: "fusion",
         name: "Fusion",
         win_message: "You forged Uranium!",
         extra_tier: Some(8),
         tiers: &[
-            tier("Quark", '✨', 54, 231),
-            tier("Proton", '🔴', 217, 16),
-            tier("Hydrogen", '💧', 153, 16),
-            tier("Helium", '🎈', 229, 16),
-            tier("Carbon", '💎', 240, 231),
-            tier("Oxygen", '💨', 39, 16),
-            tier("Neon", '🏮', 202, 16),
-            tier("Silicon", '💻', 60, 231),
-            tier("Nickel", '🧲', 183, 16),
-            tier("Iron", '🔩', 130, 231),
-            tier("Gold", '🪙', 220, 16),
-            tier("Uranium", '🟢', 22, 231),
+            tier("Quark", '✨'),
+            tier("Proton", '🔴'),
+            tier("Hydrogen", '💧'),
+            tier("Helium", '🎈'),
+            tier("Carbon", '💎'),
+            tier("Oxygen", '💨'),
+            tier("Neon", '🏮'),
+            tier("Silicon", '💻'),
+            tier("Nickel", '🧲'),
+            tier("Iron", '🔩'),
+            tier("Gold", '🪙'),
+            tier("Uranium", '🟢'),
         ],
-        facts: &[
-            "In the first few millionths of a second after the Big Bang, they roamed free in a plasma.",
-            "Quarks joined in threes to make these about a millionth of a second after the Big Bang.",
-            "Its atoms formed about 380,000 years after the Big Bang, when nuclei captured electrons.",
-            "Most formed in the Big Bang's first few minutes, and stars like the Sun still make more.",
-            "Aging stars make it by fusing three helium nuclei at once, in the triple-alpha process.",
-            "Stars make it by adding a helium nucleus to carbon. It's the third most common element.",
-            "Stars over about eight times the Sun's mass make it by fusing carbon late in their lives.",
-            "Massive stars make it by fusing oxygen, then fuse it into iron in about their last day.",
-            "Silicon burning makes it as an unstable isotope, which decays through cobalt into iron.",
-            "Fusing it yields no energy, so a massive star's core collapses once it fills with it.",
-            "Much of it likely forms when neutron stars collide, as a merger seen in 2017 showed.",
-            "Neutron star mergers or rare supernovae make it by rapid neutron capture.",
-        ],
+        facts: facts::fusion::FACTS,
     },
-    // The web version draws these tiers as sprites too. See web/src/sprites/.
+    // The page draws these tiers as sprites too. See web/src/sprites/.
     Theme {
         id: "computing",
         name: "Computing",
         win_message: "You built the Internet!",
         extra_tier: Some(2),
         tiers: &[
-            tier("Transistor", '🔌', 28, 231),
-            tier("Logic gate", '🚪', 71, 16),
-            tier("Flip-flop", '🩴', 65, 231),
-            tier("Adder", '🧮', 37, 16),
-            tier("ALU", '🔣', 30, 231),
-            tier("CPU", '🧠', 24, 231),
-            tier("Opcode", '🔢', 17, 231),
-            tier("Assembly", '📝', 60, 231),
-            tier("Compiler", '🏭', 130, 231),
-            tier("OS", '💻', 33, 16),
-            tier("App", '📱', 177, 16),
-            tier("Internet", '🌐', 214, 16),
+            tier("Transistor", '🔌'),
+            tier("Logic gate", '🚪'),
+            tier("Flip-flop", '🩴'),
+            tier("Adder", '🧮'),
+            tier("ALU", '🔣'),
+            tier("CPU", '🧠'),
+            tier("Opcode", '🔢'),
+            tier("Assembly", '📝'),
+            tier("Compiler", '🏭'),
+            tier("OS", '💻'),
+            tier("App", '📱'),
+            tier("Internet", '🌐'),
         ],
-        facts: &[
-            "A switch with no moving parts, made at Bell Labs in 1947. Chips now hold billions.",
-            "Turns on/off inputs into an output. NAND alone can build every other gate.",
-            "Holds one bit. Eccles and Jordan patented the first in 1918, built from vacuum tubes.",
-            "A few gates add two binary digits, carrying a 1 just like long addition.",
-            "Arithmetic logic unit: adds, compares, does logic. Von Neumann proposed it in 1945.",
-            "Runs program instructions. Intel's 4004 (1971) was the first commercial microprocessor.",
-            "Picks an instruction, like add or jump, in machine code: the only language chips run.",
-            "Names like ADD and JMP for opcodes. Kathleen Booth is credited with inventing it in 1947.",
-            "Turns code people write into machine code. Grace Hopper wrote an early one, A-0, in 1952.",
-            "Shares the CPU, memory and files among programs. Unix began at Bell Labs in 1969.",
-            "VisiCalc (1979), the first PC spreadsheet, made people buy Apple IIs just to run it.",
-            "Links networks worldwide. ARPANET switched to the TCP/IP protocols on 1 January 1983.",
-        ],
+        facts: facts::computing::FACTS,
     },
     // The history of communication, in the order each way first appeared. The
-    // web version draws these tiers as sprites too. See web/src/sprites/.
+    // page draws these tiers as sprites too. See web/src/sprites/.
     Theme {
         id: "messages",
         name: "Messages",
         win_message: "You built a Smartphone!",
         extra_tier: Some(10),
         tiers: &[
-            tier("Cave art", '🦬', 94, 231),
-            tier("Cuneiform", '🧱', 109, 16),
-            tier("Alphabet", '🔤', 179, 16),
-            tier("Paper", '📜', 131, 231),
-            tier("Printing", '📰', 189, 16),
-            tier("Telegraph", '📨', 29, 231),
-            tier("Telephone", '📞', 223, 16),
-            tier("Radio", '📻', 152, 16),
-            tier("Television", '📺', 61, 231),
-            tier("Satellite", '📡', 217, 16),
-            tier("Email", '📧', 24, 231),
-            tier("Smartphone", '📱', 220, 16),
+            tier("Cave art", '🦬'),
+            tier("Cuneiform", '🧱'),
+            tier("Alphabet", '🔤'),
+            tier("Paper", '📜'),
+            tier("Printing", '📰'),
+            tier("Telegraph", '📨'),
+            tier("Telephone", '📞'),
+            tier("Radio", '📻'),
+            tier("Television", '📺'),
+            tier("Satellite", '📡'),
+            tier("Email", '📧'),
+            tier("Smartphone", '📱'),
         ],
-        facts: &[
-            "Muna, Indonesia: a hand stencil at least 67,800 years old, the oldest dated so far",
-            "Sumer, about 3200 BCE: reed wedges pressed into wet clay, at first to keep accounts",
-            "Phoenicia, about 1000 BCE: 22 letters for sounds, ancestor of the Greek and Latin ones",
-            "China, 105 CE: Cai Lun made sheets from bark, hemp, rags and fishnets; older scraps exist",
-            "Mainz, about 1440: Gutenberg's press and metal type made books cheaper and spread ideas",
-            "1844: Samuel Morse sent \"What hath God wrought\" from Washington to Baltimore",
-            "1876: Alexander Graham Bell patented it, and days later said \"Mr. Watson, come here\"",
-            "1901: Marconi reported hearing Morse \"S\" sent across the Atlantic to Newfoundland",
-            "London, 1926: John Logie Baird showed moving faces to Royal Institution members",
-            "1962: Telstar 1 relayed the first live TV pictures across the Atlantic",
-            "1971: Ray Tomlinson sent mail between networked computers, choosing @ for user@host",
-            "IBM's Simon came first, in 1994; Apple's iPhone in 2007 made touchscreen phones the norm",
-        ],
+        facts: facts::messages::FACTS,
     },
-    // The web version draws these tiers as sprites too. See web/src/sprites/.
+    // The page draws these tiers as sprites too. See web/src/sprites/.
     // Tiers follow the order the groups first appear in the fossil record. Mosses
     // come late because their oldest certain fossils are only about 330 million
     // years old, though their lineage is much older.
@@ -338,33 +246,86 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You grew a Flower!",
         extra_tier: Some(6),
         tiers: &[
-            tier("Algae", '🌊', 31, 231),
-            tier("Liverwort", '🍀', 180, 16),
-            tier("Clubmoss", '🪴', 229, 16),
-            tier("Fern", '🌿', 189, 16),
-            tier("Horsetail", '🎋', 223, 16),
-            tier("Seed fern", '🌰', 66, 231),
-            tier("Scale tree", '🪵', 194, 16),
-            tier("Moss", '🌱', 145, 16),
-            tier("Conifer", '🌲', 153, 16),
-            tier("Cycad", '🌴', 222, 16),
-            tier("Ginkgo", '🍂', 60, 231),
-            tier("Flower", '🌸', 24, 231),
+            tier("Algae", '🌊'),
+            tier("Liverwort", '🍀'),
+            tier("Clubmoss", '🪴'),
+            tier("Fern", '🌿'),
+            tier("Horsetail", '🎋'),
+            tier("Seed fern", '🌰'),
+            tier("Scale tree", '🪵'),
+            tier("Moss", '🌱'),
+            tier("Conifer", '🌲'),
+            tier("Cycad", '🌴'),
+            tier("Ginkgo", '🍂'),
+            tier("Flower", '🌸'),
         ],
-        facts: &[
-            "Green seaweeds left fossils about a billion years ago. Land plants evolved from their kin.",
-            "Spores like its own, about 470 million years old, are the oldest known land plant fossils.",
-            "Among the first plants with veins to carry water, over 420 million years ago.",
-            "Around for at least 380 million years. Its new leaves unroll from coiled fiddleheads.",
-            "Known since the Late Devonian. Its stems are gritty with silica, once used to scrub pots.",
-            "Bore the first seeds, over 360 million years ago, letting plants spread away from water.",
-            "Kin of clubmosses up to 40 m tall. Its Carboniferous swamp forests left much of our coal.",
-            "An old line, but fragile: its first sure fossils are only about 330 million years old.",
-            "Appeared about 310 million years ago. Its seeds sit bare on cone scales, not in a fruit.",
-            "Known from about 280 million years ago. Its sperm cells swim to the egg, like a fern's.",
-            "Only one species is left, its fan leaves much like those in Jurassic fossils.",
-            "Pollen first appears about 135 million years ago. Now about 9 in 10 plant species flower.",
+        facts: facts::botany::FACTS,
+    },
+    // Prehistoric animals in the order their genus, species or group first
+    // appears in the fossil record (dates from Wikipedia's articles and their
+    // sources): trilobites about 521 million years ago (Ma), Anomalocaris about
+    // 520 Ma, eurypterids (sea scorpions) about 480 Ma, placoderms about 439 Ma,
+    // Tiktaalik about 375 Ma, Dimetrodon about 294 Ma, ichthyosaurs about 250
+    // Ma, stegosaurs in the Middle Jurassic, over 165 Ma, Archaeopteryx about
+    // 151 Ma, Tyrannosaurus about 69 Ma, Smilodon about 2.5 Ma, and the woolly
+    // mammoth about 400,000 years ago. The mammoth genus is older, about 5 Ma,
+    // so the top tier is the woolly mammoth. The sea scorpion is the extra tier.
+    // The page draws these tiers as sprites too. See web/src/sprites/.
+    Theme {
+        id: "fossils",
+        name: "Fossils",
+        win_message: "You raised a Mammoth!",
+        extra_tier: Some(2),
+        tiers: &[
+            tier("Trilobite", '🪲'),
+            abbreviated_tier("Anomalo.", "Anomalocaris", '🦑'),
+            abbreviated_tier("Sea scorp.", "Sea scorpion", '🦂'),
+            tier("Placoderm", '🦈'),
+            tier("Tiktaalik", '🐟'),
+            tier("Dimetrodon", '🦎'),
+            abbreviated_tier("Ichthyo.", "Ichthyosaur", '🐬'),
+            tier("Stegosaur", '🦕'),
+            abbreviated_tier("Archaeop.", "Archaeopteryx", '🪶'),
+            abbreviated_tier("Tyranno.", "Tyrannosaurus", '🦖'),
+            tier("Smilodon", '🐅'),
+            tier("Mammoth", '🦣'),
         ],
+        facts: facts::fossils::FACTS,
+    },
+    // Our lineage and its relatives, in the order they first appear in the
+    // fossil record, by the age of the oldest fossils widely assigned to each
+    // (Smithsonian Human Origins dates where it gives them): Sahelanthropus
+    // (Toumaï, 7-6 million years ago), Orrorin (6), Ardipithecus (5.8),
+    // Australopithecus (4.2), Kenyanthropus (3.5), Paranthropus (2.7), Homo
+    // habilis (2.4), Homo erectus (1.9), Homo antecessor (over 0.8),
+    // Neanderthals (0.43, Sima de los Huesos), Homo naledi (0.335) and Homo
+    // sapiens (about 0.3, Jebel Irhoud). Sahelanthropus goes by its skull's
+    // nickname, because its genus name is too long for the panel. The order
+    // leaves out Denisovans and Homo floresiensis: their own fossils are younger
+    // than the oldest Homo sapiens, so they'd have to come after the top tier.
+    // Kenyanthropus, whose only skull is too distorted to settle whether it's
+    // its own genus, is the extra tier. The page draws these tiers as sprites.
+    // See web/src/sprites/.
+    Theme {
+        id: "hominins",
+        name: "Hominins",
+        win_message: "You became human!",
+        extra_tier: Some(4),
+        tiers: &[
+            tier("Toumaï", '💀'),
+            tier("Orrorin", '🦴'),
+            abbreviated_tier("Ardipith.", "Ardipithecus", '🌳'),
+            abbreviated_tier("Australop.", "Australopith", '👣'),
+            abbreviated_tier("Kenyanth.", "Kenyanthropus", '🪨'),
+            abbreviated_tier("Paranth.", "Paranthropus", '🥜'),
+            tier("H. habilis", '🔨'),
+            tier("H. erectus", '🔥'),
+            abbreviated_tier("H. antec.", "H. antecessor", '🧭'),
+            abbreviated_tier("Neandert.", "Neanderthal", '🦣'),
+            tier("H. naledi", '⭐'),
+            tier("H. sapiens", '🧍'),
+        ],
+        facts: facts::hominins::FACTS,
     },
     // Animals in the order people first domesticated them, by the earliest
     // well-supported evidence, archaeological or genetic:
@@ -392,32 +353,32 @@ pub const THEMES: [Theme; 26] = [
     // - Goldfish: bred from crucian carp in China, kept at the Song court
     //   about 1,000 years ago (Chen et al. 2020).
     // The donkey is the extra tier, so only 12-tier boards show it: the horse
-    // already stands for the equids. The web version draws these tiers as
-    // sprites too. See web/src/sprites/.
+    // already stands for the equids. The page draws these tiers as sprites
+    // too. See web/src/sprites/.
     Theme {
         id: "domestication",
         name: "Tamed",
         win_message: "You bred a Goldfish!",
         extra_tier: Some(5),
         tiers: &[
-            tier("Dog", '🐕', 60, 231),
-            tier("Sheep", '🐑', 107, 16),
-            tier("Cattle", '🐄', 186, 16),
-            tier("Pig", '🐖', 65, 231),
-            tier("Cat", '🐈', 146, 16),
-            tier("Donkey", '🫏', 223, 16),
-            tier("Llama", '🦙', 67, 16),
-            tier("Silkworm", '🐛', 182, 16),
-            tier("Horse", '🐎', 193, 16),
-            tier("Chicken", '🐓', 117, 16),
-            tier("Dromedary", '🐪', 131, 231),
-            tier("Goldfish", '🐠', 24, 231),
+            tier("Dog", '🐕'),
+            tier("Sheep", '🐑'),
+            tier("Cattle", '🐄'),
+            tier("Pig", '🐖'),
+            tier("Cat", '🐈'),
+            tier("Donkey", '🫏'),
+            tier("Llama", '🦙'),
+            tier("Silkworm", '🐛'),
+            tier("Horse", '🐎'),
+            tier("Chicken", '🐓'),
+            tier("Dromedary", '🐪'),
+            tier("Goldfish", '🐠'),
         ],
         facts: facts::domestication::FACTS,
     },
     // Chinese dynasties in order, skipping the periods of division between
     // them. Xia, which archaeology hasn't confirmed, is the extra tier, so only
-    // 12-tier boards show it. The web version draws these tiers as sprites too.
+    // 12-tier boards show it. The page draws these tiers as sprites too.
     // See web/src/sprites/.
     Theme {
         id: "dynasties",
@@ -425,38 +386,25 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You reached the Qing!",
         extra_tier: Some(0),
         tiers: &[
-            tier("Xia", '🌊', 222, 16),
-            tier("Shang", '🐢', 60, 231),
-            tier("Zhou", '🔔', 223, 16),
-            tier("Qin", '🧱', 109, 16),
-            tier("Han", '🐫', 31, 231),
-            tier("Jin", '📜', 95, 231),
-            tier("Sui", '🛶', 152, 16),
-            tier("Tang", '🐎', 23, 231),
-            tier("Song", '🧭', 65, 231),
-            tier("Yuan", '🏹', 143, 16),
-            tier("Ming", '🏺', 174, 16),
-            tier("Qing", '🐉', 220, 16),
+            tier("Xia", '🌊'),
+            tier("Shang", '🐢'),
+            tier("Zhou", '🔔'),
+            tier("Qin", '🧱'),
+            tier("Han", '🐫'),
+            tier("Jin", '📜'),
+            tier("Sui", '🛶'),
+            tier("Tang", '🐎'),
+            tier("Song", '🧭'),
+            tier("Yuan", '🏹'),
+            tier("Ming", '🏺'),
+            tier("Qing", '🐉'),
         ],
-        facts: &[
-            "c. 2070–1600 BCE in tradition, begun by Yu the Great, who tamed floods. Still unproven.",
-            "c. 1600–1046 BCE, the first proven dynasty. Its oracle bones hold China's oldest writing.",
-            "1046–256 BCE, the longest dynasty. It claimed the Mandate of Heaven. Confucius lived then.",
-            "221–206 BCE. The first unified empire, with one script, one coinage, one set of weights.",
-            "206 BCE–220 CE. Opened the Silk Road and invented paper. The Three Kingdoms followed.",
-            "266–420. Wang Xizhi, the Sage of Calligraphy, wrote the Orchid Pavilion Preface in 353.",
-            "581–618. Ended the Northern and Southern dynasties' split and built the Grand Canal.",
-            "618–907. A golden age of Li Bai's and Du Fu's poems, and of the oldest dated printed book.",
-            "960–1279. After the Five Dynasties came movable type, the sea compass and paper money.",
-            "1271–1368. The Mongol dynasty of Kublai Khan, who made Dadu, now Beijing, his capital.",
-            "1368–1644. Zheng He's fleets sailed to East Africa, and the Forbidden City was built.",
-            "1644–1912. The Manchus' last dynasty, which ended when the child emperor Puyi abdicated.",
-        ],
+        facts: facts::dynasties::FACTS,
     },
     // Consonants by place of articulation, from the lips to the throat. Names
-    // stay short enough for a terminal tile, so labiodental is "Lip-teeth" and
-    // postalveolar is "Post-ridge", the ridge being the alveolar ridge. The web
-    // version draws these tiers as sprites. See web/src/sprites/.
+    // stay short enough for a small tile, so labiodental is "Lip-teeth" and
+    // postalveolar is "Post-ridge", the ridge being the alveolar ridge. The
+    // page draws these tiers as sprites. See web/src/sprites/.
     // Epiglottal is the extra tier, so only 12-tier boards show it: it's the
     // rarest place here, and some phoneticians (Esling) count it as part of
     // the pharyngeal place, telling the two apart by manner instead.
@@ -466,38 +414,25 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You reached the glottis!",
         extra_tier: Some(10),
         tiers: &[
-            tier("Bilabial", '👄', 217, 16),
-            tier("Lip-teeth", '🫦', 210, 16),
-            tier("Dental", '🦷', 223, 16),
-            tier("Alveolar", '👅', 222, 16),
-            tier("Post-ridge", '🤫', 193, 16),
-            tier("Retroflex", '🌀', 151, 16),
-            tier("Palatal", '🦴', 116, 16),
-            tier("Velar", '👃', 110, 16),
-            tier("Uvular", '🍇', 67, 16),
-            tier("Pharyngeal", '🧣', 61, 231),
-            tier("Epiglottal", '🚪', 96, 231),
-            tier("Glottal", '🎤', 53, 231),
+            tier("Bilabial", '👄'),
+            tier("Lip-teeth", '🫦'),
+            tier("Dental", '🦷'),
+            tier("Alveolar", '👅'),
+            tier("Post-ridge", '🤫'),
+            tier("Retroflex", '🌀'),
+            tier("Palatal", '🦴'),
+            tier("Velar", '👃'),
+            tier("Uvular", '🍇'),
+            tier("Pharyngeal", '🧣'),
+            tier("Epiglottal", '🚪'),
+            tier("Glottal", '🎤'),
         ],
-        facts: &[
-            "Made by closing both lips. Most languages have /p/, but Standard Arabic lacks it.",
-            "Lower lip on upper teeth. A 2019 study argued it spread as farming softened food.",
-            "The th of English thin, also heard in Greek, Castilian Spanish and Arabic.",
-            "Tongue tip on the gum ridge. English t is made there, French and Spanish t on the teeth.",
-            "The sh of English ship. Its symbol, esh, grew out of the old long s, ſ.",
-            "Tongue tip curled back toward the roof of the mouth. Common in India, as in Hindi.",
-            "The y of English yes. Its IPA letter comes from German and others that spell it j.",
-            "Back of the tongue on the soft palate. About 9 in 10 languages have /k/.",
-            "Tongue back meets the uvula, Latin for little grape. Arabic qaf, as in Qatar, says it.",
-            "Tongue root squeezes the throat. It's the Arabic ḥa in Muhammad.",
-            "A rasp low in the throat, often trilled. Agul, spoken in Dagestan, uses it.",
-            "The catch in uh-oh: the vocal folds shut off the air, then let it go.",
-        ],
+        facts: facts::phonemes::FACTS,
     },
     // Databases in the order they appeared, from the punched cards of the
     // 1890 US census through the first database systems (GE's IDS in use by
     // 1964, then IBM's IMS in 1968) and SQL's start in System R, to Google's
-    // Spanner. The web version draws each tier as a pixel-art sprite of its
+    // Spanner. The page draws each tier as a pixel-art sprite of its
     // era's hardware or a plain symbol of it, never a product's logo. See
     // web/src/sprites/. dBase (dBASE II, 1980) is the extra tier, so only
     // 12-tier boards show it: it's the one desktop product on a ladder of
@@ -508,33 +443,20 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You built Spanner!",
         extra_tier: Some(5),
         tiers: &[
-            tier("Punch card", '🎫', 223, 16),
-            tier("IDS", '🔗', 180, 16),
-            tier("IMS", '🚀', 67, 16),
-            tier("System R", '🔬', 25, 231),
-            tier("Oracle", '🔮', 160, 231),
-            tier("dBase", '💾', 109, 16),
-            tier("Postgres", '🐘', 24, 231),
-            tier("MySQL", '🐬', 173, 16),
-            tier("SQLite", '📱', 117, 16),
-            tier("Bigtable", '🌍', 71, 16),
-            tier("MongoDB", '🍃', 22, 231),
-            tier("Spanner", '🌐', 220, 16),
+            tier("Punch card", '🎫'),
+            tier("IDS", '🔗'),
+            tier("IMS", '🚀'),
+            tier("System R", '🔬'),
+            tier("Oracle", '🔮'),
+            tier("dBase", '💾'),
+            tier("Postgres", '🐘'),
+            tier("MySQL", '🐬'),
+            tier("SQLite", '📱'),
+            tier("Bigtable", '🌍'),
+            tier("MongoDB", '🍃'),
+            tier("Spanner", '🌐'),
         ],
-        facts: &[
-            "Pins through holes tallied the 1890 US census in six months. The 1880 one took 8 years.",
-            "Charles Bachman's GE system, in use by 1964, is called the first DBMS. Turing Award 1973.",
-            "IBM and North American Aviation built it to track Apollo parts. First said READY in 1968.",
-            "IBM's 1970s prototype of Codd's relational model. Its language, SEQUEL, was renamed SQL.",
-            "The first SQL database for sale, June 1979. Its first release was called Version 2.",
-            "Began as Vulcan, written at JPL in 1978 to win a football pool. Launched as II, never I.",
-            "Michael Stonebraker began it at Berkeley in 1986. It learned SQL in 1994.",
-            "Named after co-founder Monty Widenius's daughter, My. Its dolphin is called Sakila.",
-            "In every phone and browser. Probably used more than all other databases combined.",
-            "Google's 2006 design for petabytes on thousands of servers. Google Earth kept data in it.",
-            "Short for \"humongous\". Built by ex-DoubleClick engineers and launched in 2009.",
-            "Google's planet-wide database. GPS receivers and atomic clocks keep its time.",
-        ],
+        facts: facts::databases::FACTS,
     },
     // Indo-European languages, one per branch, from the most recently written
     // down to the earliest attested, with reconstructed Proto-Indo-European on
@@ -542,7 +464,7 @@ pub const THEMES: [Theme; 26] = [
     // another language's text: Indo-Aryan by the gods' names in a Mitanni
     // treaty, since the Rigveda was handed down orally, Greek by Linear B, and
     // Hittite by names in Old Assyrian tablets from Kanesh. Irish counts from
-    // Primitive Irish in Ogham. The web version draws these tiers as sprites
+    // Primitive Irish in Ogham. The page draws these tiers as sprites
     // of the objects that hold that evidence. See web/src/sprites/.
     // Lithuanian, whose first text is the youngest, is the extra tier, so only
     // 12-tier boards show it.
@@ -552,38 +474,25 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You reconstructed PIE!",
         extra_tier: Some(0),
         tiers: &[
-            tier("Lithuanian", '📖', 230, 16),
-            tier("Albanian", '🦅', 224, 16),
-            tier("Slavonic", '🔤', 223, 16),
-            tier("Tocharian", '🐫', 222, 16),
-            tier("Armenian", '🍇', 186, 16),
-            tier("Irish", '🪨', 151, 16),
-            tier("Gothic", '🪶', 152, 16),
-            tier("Latin", '🐺', 174, 16),
-            tier("Indo-Aryan", '🐎', 137, 16),
-            tier("Greek", '🏺', 166, 16),
-            tier("Hittite", '🧱', 94, 231),
-            tier("PIE", '🐑', 214, 16),
+            tier("Lithuanian", '📖'),
+            tier("Albanian", '🦅'),
+            tier("Slavonic", '🔤'),
+            tier("Tocharian", '🐫'),
+            tier("Armenian", '🍇'),
+            tier("Irish", '🪨'),
+            tier("Gothic", '🪶'),
+            tier("Latin", '🐺'),
+            tier("Indo-Aryan", '🐎'),
+            tier("Greek", '🏺'),
+            tier("Hittite", '🧱'),
+            tier("PIE", '🐑'),
         ],
-        facts: &[
-            "Its oldest text, prayers handwritten into a book printed in 1503, was found only in 1962.",
-            "Its oldest known text is a baptism formula, recorded at a church synod in Mat in 1462.",
-            "The brothers Cyril and Methodius devised its first alphabet, Glagolitic, in the 800s.",
-            "Known from Silk Road manuscripts in western China, mostly Buddhist texts of the 500s–700s.",
-            "The priest Mesrop Mashtots devised its alphabet in 406 or 407, presumably for the Bible.",
-            "First written in Ogham, strokes and notches cut along a stone's edge, from about the 300s.",
-            "Bishop Wulfila put the Bible into it in the mid-300s. Only runes are older in Germanic.",
-            "An inscription of about 560 BCE under the Lapis Niger in Rome's Forum is among its oldest.",
-            "Mitanni's king swore by its gods Mitra, Varuna and Indra in a treaty of about 1350 BCE.",
-            "Written in Linear B from about 1400 BCE, on clay tablets that are mostly palace records.",
-            "The oldest recorded Indo-European language. Bedřich Hrozný proved its kinship in 1915.",
-            "No text survives. In 1868 August Schleicher wrote a fable in it about a sheep and horses.",
-        ],
+        facts: facts::indo_european::FACTS,
     },
     // Theories of language in the order they were put forward, each dated by
     // its founding work or event, so the order is strictly chronological. The
     // relativity tier is Sapir's, dated by his 1929 essay: Whorf's essays came
-    // after Bloomfield's Language (1933). The web version draws each tier as a
+    // after Bloomfield's Language (1933). The page draws each tier as a
     // pixel-art sprite of one object that stands for it. See web/src/sprites/.
     // Alexandrian philology is the extra tier, so only 12-tier boards show it:
     // it's textual criticism of Homer more than a theory of language, and
@@ -594,33 +503,20 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You reached Optimality!",
         extra_tier: Some(1),
         tiers: &[
-            tier("Panini", '🪷', 222, 16),
-            tier("Alexandria", '📜', 223, 16),
-            tier("Comparison", '🌳', 151, 16),
-            tier("Grimm", '🐺', 181, 16),
-            tier("Neogrammar", '📏', 180, 16),
-            tier("Saussure", '📄', 188, 16),
-            tier("Prague", '🏰', 174, 16),
-            tier("Sapir", '👓', 110, 16),
-            tier("Bloomfield", '🔬', 23, 231),
-            tier("Generative", '🧠', 61, 231),
-            tier("Labov", '🏬', 96, 231),
-            tier("Optimality", '👉', 220, 16),
+            tier("Panini", '🪷'),
+            tier("Alexandria", '📜'),
+            tier("Comparison", '🌳'),
+            tier("Grimm", '🐺'),
+            tier("Neogrammar", '📏'),
+            tier("Saussure", '📄'),
+            tier("Prague", '🏰'),
+            tier("Sapir", '👓'),
+            tier("Bloomfield", '🔬'),
+            tier("Generative", '🧠'),
+            tier("Labov", '🏬'),
+            tier("Optimality", '👉'),
         ],
-        facts: &[
-            "c. 500 BCE. About 4,000 brief rules in eight chapters describe the Sanskrit of his day.",
-            "c. 150 BCE. Aristarchus marked doubtful Homer lines; harsh critics are still \"aristarchs.\"",
-            "1786. Jones found Sanskrit, Greek and Latin \"sprung from some common source.\"",
-            "1822. Germanic p, t, k became f, th, h: Latin pater, tres, cornu, but father, three, horn.",
-            "1878. Osthoff and Brugmann, in Leipzig: sound laws apply to every word, without exception.",
-            "1916. Notes on his Geneva lectures, published after his death, split langue from parole.",
-            "1926. Mathesius's circle. In 1931 it called a phoneme a sound unit that can't be split.",
-            "1929. The \"real world\" is \"unconsciously built up on the language habits of the group.\"",
-            "1933. His book Language called stating meanings \"the weak point in language-study.\"",
-            "1957. Chomsky: \"Colorless green ideas sleep furiously\" is grammatical but means nothing.",
-            "1966. Asked for the \"fourth floor,\" 62% of Saks staff said an r, and 20% at S. Klein.",
-            "1993. Prince and Smolensky: the output is the candidate that best fits ranked constraints.",
-        ],
+        facts: facts::theories::FACTS,
     },
     // Grammatical features of the world's languages, from the most common to
     // the rarest, by the share of languages with each in the World Atlas of
@@ -629,7 +525,7 @@ pub const THEMES: [Theme; 26] = [
     // sample different languages, so tiers compare shares, not counts. The
     // climb ends on the three rarest word orders, and OSV, the dominant order
     // in only 4 of 1,376 languages, is the top. With 11 tiers, it fits only
-    // the 4x4 board. The web version draws these tiers as sprites, small
+    // the 4x4 board. The page draws these tiers as sprites, small
     // diagrams of word blocks. See web/src/sprites/syntax.rs.
     Theme {
         id: "syntax",
@@ -637,38 +533,26 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You found OSV!",
         extra_tier: None,
         tiers: &[
-            tier("SubjAffix", '🧩', 230, 16),
-            tier("QParticle", '💬', 229, 16),
-            tier("Evidential", '👀', 222, 16),
-            tier("SOV", '🗾', 216, 16),
-            tier("Clusivity", '🫂', 174, 16),
-            tier("Ergative", '🧊', 152, 16),
-            tier("NoProDrop", '👤', 110, 16),
-            tier("NounClass", '🦁', 67, 16),
-            tier("VOS", '🌴', 23, 231),
-            tier("OVS", '🐆', 61, 231),
-            tier("OSV", '💎', 54, 231),
+            tier("SubjAffix", '🧩'),
+            tier("QParticle", '💬'),
+            tier("Evidential", '👀'),
+            tier("SOV", '🗾'),
+            tier("Clusivity", '🫂'),
+            tier("Ergative", '🧊'),
+            tier("NoProDrop", '👤'),
+            tier("NounClass", '🦁'),
+            tier("VOS", '🌴'),
+            tier("OVS", '🐆'),
+            tier("OSV", '💎'),
         ],
-        facts: &[
-            "Spanish 'hablo' means 'I speak': the ending names the subject, so 'yo' is optional.",
-            "Japanese turns a statement into a yes/no question by adding 'ka' at the very end.",
-            "Turkish 'Ahmet geldi' is 'Ahmet came' as seen; 'Ahmet gelmiş' is 'Ahmet came', unseen.",
-            "The commonest word order: Japanese 'John ga tegami o yonda' is 'John letter read'.",
-            "Tagalog has two words for 'we': tayo includes the listener, kami leaves them out.",
-            "West Greenlandic marks the subject of 'see' with a case the subject of 'sleep' lacks.",
-            "English needs the 'I' in 'I was singing'; this type clusters in N. Europe and W. Africa.",
-            "Swahili sorts nouns by prefix: m-tu 'person', wa-tu 'people', ki-tabu 'book'.",
-            "Malagasy puts the subject last. WALS finds none on the mainland of Africa or Eurasia.",
-            "Hixkaryana 'toto yahosɨye kamara', 'man grabbed jaguar', means the jaguar grabbed the man.",
-            "Only 4 WALS languages use it, such as Nadëb of Brazil and Warao of Venezuela.",
-        ],
+        facts: facts::syntax::FACTS,
     },
     // Philosophers of the 19th and 20th centuries, from Hegel to Sartre, the
     // line-up of a standard survey course, in order of birth. Wittgenstein
     // and Heidegger were both born in 1889, Wittgenstein first, in April.
-    // Three names are too long for the terminal's tiles, so the tiles shorten
-    // them where the word divides, and the panel and the web show them whole.
-    // The web version draws these tiers as pixel-art portraits. See
+    // Three names are too long for small tiles, so those shorten them where
+    // the word divides, and everywhere else shows them whole.
+    // The page draws these tiers as pixel-art portraits. See
     // web/src/sprites/philosophers.rs.
     // Mill is the extra tier, so only 12-tier boards show him: the course
     // follows two lines, idealism to existentialism and Frege to
@@ -679,40 +563,27 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You reached Sartre!",
         extra_tier: Some(2),
         tiers: &[
-            tier("Hegel", '🦉', 230, 16),
-            abbreviated_tier("Schopen.", "Schopenhauer", '🐩', 223, 16),
-            tier("Mill", '🗽', 194, 16),
-            abbreviated_tier("Kierke.", "Kierkegaard", '🎭', 217, 16),
-            tier("Marx", '🏭', 167, 16),
-            tier("Nietzsche", '🔨', 179, 16),
-            tier("Frege", '⭐', 152, 16),
-            tier("Husserl", '🔍', 146, 16),
-            tier("Russell", '💈', 67, 16),
-            abbreviated_tier("Wittgen.", "Wittgenstein", '🪜', 60, 231),
-            tier("Heidegger", '🌲', 22, 231),
-            tier("Sartre", '🚪', 53, 231),
+            tier("Hegel", '🦉'),
+            abbreviated_tier("Schopen.", "Schopenhauer", '🐩'),
+            tier("Mill", '🗽'),
+            abbreviated_tier("Kierke.", "Kierkegaard", '🎭'),
+            tier("Marx", '🏭'),
+            tier("Nietzsche", '🔨'),
+            tier("Frege", '⭐'),
+            tier("Husserl", '🔍'),
+            tier("Russell", '💈'),
+            abbreviated_tier("Wittgen.", "Wittgenstein", '🪜'),
+            tier("Heidegger", '🌲'),
+            tier("Sartre", '🚪'),
         ],
-        facts: &[
-            "Was finishing The Phenomenology of Spirit in late 1806 as Napoleon's troops occupied Jena.",
-            "In 1820 he timed his Berlin lectures to clash with Hegel's. Few students came to his.",
-            "Began Greek at three and Latin at eight. As an MP from 1865, he urged votes for women.",
-            "Broke off his engagement in 1841, then wrote as Johannes Climacus and other pseudonyms.",
-            "Wrote much of Capital (1867) in the British Museum's Round Reading Room in London.",
-            "Made a professor of classical philology at Basel in 1869, aged 24, the youngest ever.",
-            "Russell's 1902 letter found a contradiction in his Basic Laws as volume 2 was in proof.",
-            "Did a doctorate in mathematics. In 1938 his manuscripts were smuggled out of Nazi Germany.",
-            "Jailed for anti-war writing in 1918, and at 89 for an anti-nuclear protest. Nobel in 1950.",
-            "The Tractatus (1921) says its reader must throw away its ladder after climbing up it.",
-            "Being and Time (1927) stayed unfinished. Only about a third of the planned book appeared.",
-            "Declined the 1964 Nobel in Literature, saying a writer shouldn't become an institution.",
-        ],
+        facts: facts::philosophers::FACTS,
     },
     // Greek philosophers, from Thales to Epicurus, the line-up of a standard
     // ancient philosophy survey, in order of birth. Dates before Socrates are
     // ancient estimates. Zeno and Empedocles were born about the same time,
     // and Zeno comes first because Apollodorus put his prime twenty years
     // earlier. Democritus, though counted among the pre-Socratics, was born
-    // after Socrates. The web version draws these tiers as pixel-art
+    // after Socrates. The page draws these tiers as pixel-art
     // portraits. See web/src/sprites/greek.rs.
     // Empedocles is the extra tier, so only 12-tier boards show him: the
     // course carries Democritus's answer to Parmenides on to Epicurus.
@@ -722,37 +593,24 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You reached Epicurus!",
         extra_tier: Some(6),
         tiers: &[
-            tier("Thales", '💧', 195, 16),
-            abbreviated_tier("Anaximan.", "Anaximander", '🐟', 223, 16),
-            tier("Pythagoras", '📐', 187, 16),
-            tier("Heraclitus", '🔥', 209, 16),
-            tier("Parmenides", '🌙', 189, 16),
-            tier("Zeno", '🐢', 151, 16),
-            tier("Empedocles", '🌋', 166, 16),
-            tier("Socrates", '🪰', 137, 16),
-            tier("Democritus", '😄', 110, 16),
-            tier("Plato", '🏫', 67, 16),
-            tier("Aristotle", '🐙', 24, 231),
-            tier("Epicurus", '🏡', 22, 231),
+            tier("Thales", '💧'),
+            abbreviated_tier("Anaximan.", "Anaximander", '🐟'),
+            tier("Pythagoras", '📐'),
+            tier("Heraclitus", '🔥'),
+            tier("Parmenides", '🌙'),
+            tier("Zeno", '🐢'),
+            tier("Empedocles", '🌋'),
+            tier("Socrates", '🪰'),
+            tier("Democritus", '😄'),
+            tier("Plato", '🏫'),
+            tier("Aristotle", '🐙'),
+            tier("Epicurus", '🏡'),
         ],
-        facts: &[
-            "Herodotus says he foretold an eclipse that halted a battle. It came on 28 May 585 BC.",
-            "Drew the first map of the world, and said the first humans were born from fish.",
-            "Wrote nothing. Xenophanes mocked him for hearing a dead friend's soul in a beaten puppy.",
-            "Called the world order an ever-living fire, kindling and quenched in measures.",
-            "Wrote in epic hexameter verse, and saw that the moon shines by light from the sun.",
-            "Argued that a runner can never overtake a slower one, nor can a flying arrow move.",
-            "Called fire, air, earth and water the four roots of all, joined by Love, split by Strife.",
-            "Wrote nothing. Sentenced to death in 399 BC for impiety and corrupting the young.",
-            "Wrote that sweet and bitter, hot and cold exist by convention: in reality, atoms and void.",
-            "Founded the Academy in Athens after a trip to Sicily, his base for the rest of his life.",
-            "Joined Plato's Academy at about 17 and stayed 20 years. Tutored Alexander from 343 BC.",
-            "Taught in a garden he bought in Athens, and held that death is nothing to us.",
-        ],
+        facts: facts::greek::FACTS,
     },
     // Milestones of the French Revolution in order, from the Estates-General of
     // May 1789 to Bonaparte's coup of 18 Brumaire, November 1799, where most
-    // histories end it. The web version draws each tier as a pixel-art sprite
+    // histories end it. The page draws each tier as a pixel-art sprite
     // of an emblem of its event. See web/src/sprites/. The Women's March on
     // Versailles is the extra tier, so only 12-tier boards show it: of the
     // twelve, it's the one a short course most often folds into another.
@@ -762,37 +620,24 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You reached 18 Brumaire!",
         extra_tier: Some(4),
         tiers: &[
-            tier("Estates", '🪶', 230, 16),
-            abbreviated_tier("Tennis.", "Tennis Oath", '🎾', 187, 16),
-            tier("Bastille", '🏰', 248, 16),
-            abbreviated_tier("Rights.", "Rights of Man", '📜', 223, 16),
-            abbreviated_tier("Women's M.", "Women's March", '🥖', 180, 16),
-            tier("Varennes", '🐎', 137, 16),
-            tier("Republic", '🐓', 75, 16),
-            tier("Regicide", '👑', 220, 16),
-            tier("Terror", '🔪', 160, 231),
-            tier("Thermidor", '🦞', 209, 16),
-            tier("Directory", '🎩', 54, 231),
-            tier("Brumaire", '🌁', 19, 231),
+            tier("Estates", '🪶'),
+            abbreviated_tier("Tennis.", "Tennis Oath", '🎾'),
+            tier("Bastille", '🏰'),
+            abbreviated_tier("Rights.", "Rights of Man", '📜'),
+            abbreviated_tier("Women's M.", "Women's March", '🥖'),
+            tier("Varennes", '🐎'),
+            tier("Republic", '🐓'),
+            tier("Regicide", '👑'),
+            tier("Terror", '🔪'),
+            tier("Thermidor", '🦞'),
+            tier("Directory", '🎩'),
+            tier("Brumaire", '🌁'),
         ],
-        facts: &[
-            "Met in May 1789 for the first time since 1614, with about 1,200 deputies at Versailles.",
-            "Locked out of their hall, deputies swore never to part until France had a constitution.",
-            "Stormed on 14 July 1789, it held just seven prisoners. Tearing it down took 18 months.",
-            "Article 1, adopted 26 August 1789: \"Men are born and remain free and equal in rights.\"",
-            "Marching for bread, they brought the king to Paris. He never lived at Versailles again.",
-            "The king fled in June 1791. A postmaster recognized him and had his carriage stopped.",
-            "Proclaimed at the autumn equinox, 22 September 1792. Its calendar counted years from then.",
-            "Louis XVI was guillotined on 21 January 1793, a day after his sentence was announced.",
-            "Made \"the order of the day\" in Sept. 1793. Over 16,000 were officially condemned to death.",
-            "The president's bell drowned out Robespierre. Arrested, he was guillotined the next day.",
-            "Five directors, each at least forty years old, shared power. One was replaced every year.",
-            "Grenadiers cleared out the Five Hundred, and three consuls, Bonaparte one, took power.",
-        ],
+        facts: facts::revolution::FACTS,
     },
     // Ciphers in the order they appear in the record, from the letter swaps
     // of the Hebrew Bible to the post-quantum standard NIST approved in 2024.
-    // The web version draws each tier as a pixel-art sprite of its device or
+    // The page draws each tier as a pixel-art sprite of its device or
     // a symbol of it. See web/src/sprites/.
     // The scytale is the extra tier, so only 12-tier boards show it: it's the
     // least certain, since some historians doubt it ever hid a message.
@@ -802,33 +647,20 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You went post-quantum!",
         extra_tier: Some(1),
         tiers: &[
-            tier("Atbash", '📜', 230, 16),
-            tier("Scytale", '🪵', 223, 16),
-            tier("Caesar", '🦅', 174, 16),
-            tier("al-Kindi", '📊', 179, 16),
-            tier("Alberti", '🧭', 108, 16),
-            tier("Vigenère", '🔑', 109, 16),
-            abbreviated_tier("One-time.", "One-time pad", '📓', 137, 16),
-            tier("Enigma", '💡', 101, 16),
-            tier("DES", '🧱', 66, 16),
-            tier("RSA", '🔐', 24, 231),
-            tier("AES", '🔒', 22, 231),
-            tier("ML-KEM", '💠', 54, 231),
+            tier("Atbash", '📜'),
+            tier("Scytale", '🪵'),
+            tier("Caesar", '🦅'),
+            tier("al-Kindi", '📊'),
+            tier("Alberti", '🧭'),
+            tier("Vigenère", '🔑'),
+            abbreviated_tier("One-time.", "One-time pad", '📓'),
+            tier("Enigma", '💡'),
+            tier("DES", '🧱'),
+            tier("RSA", '🔐'),
+            tier("AES", '🔒'),
+            tier("ML-KEM", '💠'),
         ],
-        facts: &[
-            "Pairs the alphabet's first and last letters. Jeremiah writes Babel as Sheshach this way.",
-            "Plutarch says Spartan orders went on a strip that only a matching staff made readable.",
-            "Suetonius says the dictator's private letters put D for A, shifting each letter by three.",
-            "His 9th-century treatise is the oldest known guide to cracking ciphers by letter counts.",
-            "His 1467 two-ring disk let a message change alphabets as it went, a polyalphabetic first.",
-            "Giovan Battista Bellaso published it in 1553. The 19th century credited the wrong man.",
-            "Banker Frank Miller described it in 1882, 35 years before Vernam's teleprinter version.",
-            "Patented in 1918. In late 1932 Poland's Marian Rejewski worked out its rotor wiring.",
-            "Its 56-bit key fell in 56 hours in 1998 to a machine EFF built for under $250,000.",
-            "GCHQ's Clifford Cocks found the same scheme in 1973. It stayed secret until 1997.",
-            "Belgians Joan Daemen and Vincent Rijmen designed it. NIST picked it from 15 in 2000.",
-            "First called CRYSTALS-Kyber. A NIST standard since 2024, made to resist quantum computers.",
-        ],
+        facts: facts::cryptography::FACTS,
     },
     // Empires from around the world, in order of their largest land area as
     // Rein Taagepera estimated it (1978, 1979 and 1997), the figures that
@@ -836,7 +668,7 @@ pub const THEMES: [Theme; 26] = [
     // Empire. The estimates are measured on atlas maps, so close pairs such as
     // Rome (5.0 million km²) and the Achaemenids (5.5) could swap under other
     // estimates. Qing and Han are left out, since Dynasties has them.
-    // The web version draws these tiers as sprites, each an object or building
+    // The page draws these tiers as sprites, each an object or building
     // the empire is known for. See web/src/sprites/.
     // Assyria is the extra tier, so only 12-tier boards show it: Akkad already
     // stands for Mesopotamia, and the boards without it keep every continent.
@@ -846,77 +678,51 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You built the British Empire!",
         extra_tier: Some(2),
         tiers: &[
-            tier("Akkadian", '👑', 223, 16),
-            tier("Mali", '🪙', 220, 16),
-            tier("Assyrian", '🦁', 187, 16),
-            tier("Inca", '🦙', 173, 16),
-            tier("Mughal", '🐘', 115, 16),
-            tier("Roman", '🦅', 167, 16),
-            tier("Achaemenid", '🐎', 74, 16),
-            tier("Umayyad", '🕌', 22, 231),
-            tier("Spanish", '🚢', 136, 16),
-            tier("Russian", '🚂', 67, 16),
-            tier("Mongol", '🏹', 94, 231),
-            tier("British", '🌍', 54, 231),
+            tier("Akkadian", '👑'),
+            tier("Mali", '🪙'),
+            tier("Assyrian", '🦁'),
+            tier("Inca", '🦙'),
+            tier("Mughal", '🐘'),
+            tier("Roman", '🦅'),
+            tier("Achaemenid", '🐎'),
+            tier("Umayyad", '🕌'),
+            tier("Spanish", '🚢'),
+            tier("Russian", '🚂'),
+            tier("Mongol", '🏹'),
+            tier("British", '🌍'),
         ],
-        facts: &[
-            "Founded by Sargon about 2340 BC, often called the first empire. Its capital is still lost.",
-            "Mansa Musa spent so much gold in Cairo in 1324 that its value there fell, al-Umari wrote.",
-            "Ashurbanipal's library at Nineveh left over 30,000 clay tablets and fragments.",
-            "Its roads ran about 40,000 km through six of today's countries, with no wheeled transport.",
-            "Shah Jahan built the Taj Mahal from 1632 to 1653 as a tomb for his wife, Mumtaz Mahal.",
-            "Widest in AD 117 under Trajan, about 5 million km², from Britain to Mesopotamia.",
-            "Herodotus's praise of its mounted couriers is carved on New York's Farley Post Office.",
-            "Ruled from Damascus, it reached from Spain to the Indus, about 11 million km² by 720.",
-            "Its Manila galleons crossed the Pacific from 1565 to 1815, taking American silver to Asia.",
-            "Its Trans-Siberian Railway, begun in 1891, runs 9,289 km from Moscow to Vladivostok.",
-            "Founded in 1206, it became the largest contiguous empire, about 24 million km² by 1270.",
-            "By 1920 it covered 35.5 million km², nearly a quarter of the land on Earth.",
-        ],
+        facts: facts::empires::FACTS,
     },
     // A starship's crew, from the newest cadet to the captain, as generic
     // science-fiction roles rather than any one story's. Each fact is real
-    // history: where the word came from, or someone who did the job. The web
-    // version draws these tiers as sprites.
+    // history: where the word came from, or someone who did the job. The
+    // page draws these tiers as sprites.
     Theme {
         id: "scifi",
         name: "Sci-Fi",
         win_message: "You made Captain!",
         extra_tier: Some(1),
         tiers: &[
-            tier("Cadet", '🔰', 188, 16),
-            tier("Mechanic", '🔧', 223, 16),
-            tier("Medic", '🩺', 217, 16),
-            tier("Marine", '🪖', 180, 16),
-            tier("Pilot", '🚀', 110, 16),
-            tier("Scientist", '🧪', 140, 16),
-            tier("Engineer", '🔩', 60, 231),
-            tier("Navigator", '🧭', 23, 231),
-            tier("Robot", '🤖', 172, 16),
-            tier("Android", '🦾', 18, 231),
-            tier("Commander", '🏅', 124, 231),
-            tier("Captain", '🌟', 220, 16),
+            tier("Cadet", '🔰'),
+            tier("Mechanic", '🔧'),
+            tier("Medic", '🩺'),
+            tier("Marine", '🪖'),
+            tier("Pilot", '🚀'),
+            tier("Scientist", '🧪'),
+            tier("Engineer", '🔩'),
+            tier("Navigator", '🧭'),
+            tier("Robot", '🤖'),
+            tier("Android", '🦾'),
+            tier("Commander", '🏅'),
+            tier("Captain", '🌟'),
         ],
-        facts: &[
-            "In old France, younger sons of nobles joined the army unpaid to earn an officer's rank.",
-            "Charlie Taylor built the Wright brothers' 12-horsepower engine for 1903 in six weeks.",
-            "Unarmed, Desmond Doss saved 75 men on Okinawa in 1945 and won the Medal of Honor.",
-            "England raised its first corps in 1664: 1,200 soldiers known as the Admiral's Regiment.",
-            "Old English called a ship's guide a ládman, 'the man who leads the way'.",
-            "William Whewell coined the word in an unsigned 1834 review, along with 'physicist'.",
-            "For centuries the title went only to men who built engines of war for armies.",
-            "In 1976, Mau Piailug guided a canoe from Hawaii to Tahiti with no instruments at all.",
-            "Karel Čapek's 1920 play R.U.R. introduced the word, from Czech robota, 'drudgery'.",
-            "By 1657, English used it for a man of flesh and bone that Albertus Magnus supposedly made.",
-            "Created in 1674, the Royal Navy rank had 'master and' in front of its name until 1794.",
-            "From Latin caput, 'head', like 'cadet', from a Late Latin word for 'little head'.",
-        ],
+        facts: facts::scifi::FACTS,
     },
     // Chinese philosophers, from Laozi to Wang Yangming, the line-up of a
     // standard Chinese philosophy survey, in order of birth. Laozi's dates are
     // the Shiji's tradition, which makes him an older contemporary of
     // Confucius, and some scholars doubt he lived at all. Early dates are
-    // estimates. The web version draws these tiers as pixel-art portraits. See
+    // estimates. The page draws these tiers as pixel-art portraits. See
     // web/src/sprites/chinese.rs.
     // Yang Zhu is the extra tier, so only 12-tier boards show him: no book of
     // his survives, and he's known mostly through Mencius's attacks on him.
@@ -926,33 +732,20 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You reached Wang Yangming!",
         extra_tier: Some(3),
         tiers: &[
-            tier("Laozi", '🐂', 230, 16),
-            tier("Confucius", '🎵', 223, 16),
-            tier("Mozi", '🏯', 187, 16),
-            tier("Yang Zhu", '👤', 158, 16),
-            tier("Mencius", '🌱', 150, 16),
-            tier("Zhuangzi", '🦋', 153, 16),
-            tier("Xunzi", '🪵', 180, 16),
-            tier("Han Feizi", '🐇', 209, 16),
-            abbreviated_tier("Dong Zh.", "Dong Zhongshu", '🌗', 72, 16),
-            tier("Wang Bi", '🌑', 103, 16),
-            tier("Zhu Xi", '📖', 124, 231),
-            abbreviated_tier("Wang Yang.", "Wang Yangming", '🎍', 17, 231),
+            tier("Laozi", '🐂'),
+            tier("Confucius", '🎵'),
+            tier("Mozi", '🏯'),
+            tier("Yang Zhu", '👤'),
+            tier("Mencius", '🌱'),
+            tier("Zhuangzi", '🦋'),
+            tier("Xunzi", '🪵'),
+            tier("Han Feizi", '🐇'),
+            abbreviated_tier("Dong Zh.", "Dong Zhongshu", '🌗'),
+            tier("Wang Bi", '🌑'),
+            tier("Zhu Xi", '📖'),
+            abbreviated_tier("Wang Yang.", "Wang Yangming", '🎍'),
         ],
-        facts: &[
-            "Said to have left 5,000 characters with a border official, then vanished. May be a legend.",
-            "Held office in his home state of Lu, then wandered the states seeking a ruler to serve.",
-            "Taught care for all alike. His school condemned wars of aggression and defended cities.",
-            "Wouldn't pluck one hair to benefit the world, Mencius says. No book of his survives.",
-            "Held human nature good: anyone who sees a child about to fall into a well feels alarm.",
-            "Dreamed he was a butterfly, then woke unsure if a butterfly was dreaming it was him.",
-            "Held that human nature is bad, and goodness is artifice. Taught Han Fei and Li Si.",
-            "A prince of Han who died in Qin custody in 233 BC, allegedly through his rival Li Si.",
-            "Read disasters and strange omens as Heaven's warnings to a ruler who governs badly.",
-            "Wrote commentaries on the Daodejing and Yijing that became standard. Died young, in 249.",
-            "Grouped the Four Books. The Yuan later made his edition the basis of the civil exams.",
-            "Stared at bamboo for days to grasp its principle and fell ill. Knowing and acting are one.",
-        ],
+        facts: facts::chinese::FACTS,
     },
     // Indian philosophers, from Yajnavalkya to Ramanuja, the line-up of a
     // standard Indian philosophy survey across the schools: Vedanta, Samkhya,
@@ -960,7 +753,7 @@ pub const THEMES: [Theme; 26] = [
     // uncertain by centuries, so the order follows the usual estimates:
     // Kapila is known only from legend, Ajita was an elder of the Buddha's,
     // Kanada's sutra is put about 100 BC, and Gautama's and Patanjali's in the
-    // first centuries AD, before Nagarjuna. The web version draws these tiers
+    // first centuries AD, before Nagarjuna. The page draws these tiers
     // as sprites in each tradition's iconography. See web/src/sprites/.
     // Patanjali is the extra tier, so only 12-tier boards
     // show him: Yoga shares Samkhya's metaphysics, which Kapila stands for.
@@ -970,33 +763,20 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You reached Ramanuja!",
         extra_tier: Some(7),
         tiers: &[
-            abbreviated_tier("Yajnaval.", "Yajnavalkya", '🐄', 230, 16),
-            tier("Kapila", '🔢', 194, 16),
-            tier("Mahavira", '🐜', 223, 16),
-            tier("Ajita", '🧶', 187, 16),
-            tier("Buddha", '🪷', 218, 16),
-            tier("Kanada", '🌾', 221, 16),
-            tier("Gautama", '🔍', 215, 16),
-            tier("Patanjali", '🧘', 208, 16),
-            tier("Nagarjuna", '🐍', 108, 16),
-            tier("Vasubandhu", '💭', 166, 16),
-            tier("Shankara", '🧭', 88, 231),
-            tier("Ramanuja", '🙏', 54, 231),
+            abbreviated_tier("Yajnaval.", "Yajnavalkya", '🐄'),
+            tier("Kapila", '🔢'),
+            tier("Mahavira", '🐜'),
+            tier("Ajita", '🧶'),
+            tier("Buddha", '🪷'),
+            tier("Kanada", '🌾'),
+            tier("Gautama", '🔍'),
+            tier("Patanjali", '🧘'),
+            tier("Nagarjuna", '🐍'),
+            tier("Vasubandhu", '💭'),
+            tier("Shankara", '🧭'),
+            tier("Ramanuja", '🙏'),
         ],
-        facts: &[
-            "Claimed King Janaka's prize of 1,000 cows with gold on their horns, then won the debate.",
-            "Known only from legend. His school, Samkhya, counts 25 realities, spirit and matter first.",
-            "Made non-harming of all living beings the cardinal rule, and is said to have died fasting.",
-            "Held that people are four elements, and that death annihilates fool and sage alike.",
-            "Said to have lived to 80. Taught four truths: suffering, its origin, its end and the path.",
-            "Sorted all that is into six categories, and held that matter is built of eternal atoms.",
-            "Named four ways of knowing: perception, inference, analogy and testimony.",
-            "Defined yoga as the stilling of the mind's fluctuations, in 195 terse sutras.",
-            "Argued that nothing has an intrinsic nature of its own, so all things are empty.",
-            "Tutored a Gupta crown prince, then took up Yogacara at his elder half-brother's urging.",
-            "Hagiographies say he was born in Kerala, founded monasteries across India and died at 32.",
-            "Tradition says he lived 120 years. Taught that souls and the world are the body of God.",
-        ],
+        facts: facts::indian::FACTS,
     },
     // The history of logic told through its systems, results and ideas rather
     // than its logicians, in historical order: from Aristotle's syllogism
@@ -1004,7 +784,7 @@ pub const THEMES: [Theme; 26] = [
     // in the foundations of mathematics and its answers in Gödel's
     // incompleteness and Turing's machine. Turing's machine settled Hilbert's
     // decision problem, the heir of Leibniz's dream of deciding any question by
-    // calculation, so it closes the story. The web version draws these tiers
+    // calculation, so it closes the story. The page draws these tiers
     // as pixel-art objects. See web/src/sprites/logic.rs. Modal logic is
     // the extra tier, so only 12-tier boards show it: it branches off the main
     // line from Aristotle to Turing.
@@ -1014,40 +794,27 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You built a Turing machine!",
         extra_tier: Some(9),
         tiers: &[
-            tier("Syllogism", '📜', 230, 16),
-            abbreviated_tier("Stoic.", "Stoic logic", '🔗', 223, 16),
-            abbreviated_tier("Supposit.", "Supposition", '💬', 181, 16),
-            tier("Calculemus", '🧮', 186, 16),
-            tier("Boolean", '💡', 153, 16),
-            tier("Quantifier", '🌐', 116, 16),
-            abbreviated_tier("Peano ax.", "Peano axioms", '🪜', 150, 16),
-            tier("Paradox", '💈', 209, 16),
-            tier("Principia", '📚', 131, 231),
-            tier("Modal", '🎲', 98, 231),
-            tier("Incomplete", '🧩', 24, 231),
-            tier("Computable", '💻', 22, 231),
+            tier("Syllogism", '📜'),
+            abbreviated_tier("Stoic.", "Stoic logic", '🔗'),
+            abbreviated_tier("Supposit.", "Supposition", '💬'),
+            tier("Calculemus", '🧮'),
+            tier("Boolean", '💡'),
+            tier("Quantifier", '🌐'),
+            abbreviated_tier("Peano ax.", "Peano axioms", '🪜'),
+            tier("Paradox", '💈'),
+            tier("Principia", '📚'),
+            tier("Modal", '🎲'),
+            tier("Incomplete", '🧩'),
+            tier("Computable", '💻'),
         ],
-        facts: &[
-            "Aristotle's Prior Analytics, the earliest formal logic we have: two premises, one result.",
-            "Chrysippus wrote over 300 books on logic. Its variables were numbers: if the 1st, the 2nd.",
-            "Medieval theory of what words stand for. In \"man is a monosyllable\", man is just the word.",
-            "In 1679 Leibniz gave concepts numbers: if animal is 2 and rational is 3, then man is 6.",
-            "A self-taught schoolmaster's algebra of logic, 1847. By 1854, 1 was all and 0 was Nothing.",
-            "Frege's 1879 Begriffsschrift wrote \"for every\" as a dip in a line. Few understood it.",
-            "Set out in Latin in 1889, with ε, the first letter of Greek for \"is\", for set membership.",
-            "Russell wrote to Frege on 16 June 1902, while Frege's second volume was in press.",
-            "Its publisher expected to lose £600, so Whitehead and Russell paid £50 each to print it.",
-            "C. I. Lewis built it from 1912 to fix \"implies\". In 1932 he and Langford set out S1 to S5.",
-            "Gödel, 1931: any consistent system with enough arithmetic has claims it can't settle.",
-            "Turing's 1936 machine reads a tape of squares. It proved no method can decide all logic.",
-        ],
+        facts: facts::logic::FACTS,
     },
     // Landmark works of fantasy, in the order they were published, from the
     // Old English Beowulf to Harry Potter. Each tier is a work, or a series
     // named for its first book, and its year is that of the edition its fact
     // is about: Beowulf's only manuscript, the Shidetang printing of Journey
     // to the West, and Galland's French Nights, the edition that brought them
-    // to Europe. The web version draws each tier as a pixel-art sprite of a
+    // to Europe. The page draws each tier as a pixel-art sprite of a
     // motif from the work or its tradition. See web/src/sprites/.
     // Conan is the extra tier, so only 12-tier boards show it: pulp short
     // stories are the most niche of the twelve, and the boards without it keep
@@ -1058,43 +825,29 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You reached Hogwarts!",
         extra_tier: Some(7),
         tiers: &[
-            tier("Beowulf", '🐉', 230, 16),
-            abbreviated_tier("Morte.", "Morte Darthur", '🏰', 222, 16),
-            tier("Xiyouji", '🐒', 115, 16),
-            tier("Les Contes", '🧚', 183, 16),
-            tier("Nights", '🪔', 215, 16),
-            tier("Grimm", '🐺', 150, 16),
-            tier("Alice", '🐇', 217, 16),
-            tier("Conan", '🪓', 173, 16),
-            tier("The Hobbit", '💍', 65, 16),
-            tier("Fellowship", '🌋', 88, 231),
-            tier("Earthsea", '🌊', 24, 231),
-            abbreviated_tier("Harry P.", "Harry Potter", '🪄', 53, 231),
+            tier("Beowulf", '🐉'),
+            abbreviated_tier("Morte.", "Morte Darthur", '🏰'),
+            tier("Xiyouji", '🐒'),
+            tier("Les Contes", '🧚'),
+            tier("Nights", '🪔'),
+            tier("Grimm", '🐺'),
+            tier("Alice", '🐇'),
+            tier("Conan", '🪓'),
+            tier("The Hobbit", '💍'),
+            tier("Fellowship", '🌋'),
+            tier("Earthsea", '🌊'),
+            abbreviated_tier("Harry P.", "Harry Potter", '🪄'),
         ],
-        facts: &[
-            "Survives in one manuscript, made about 1000 and scorched in a 1731 fire in London.",
-            "William Caxton printed it in 1485. A manuscript turned up at Winchester College in 1934.",
-            "A monk and the Monkey King go to India for sutras. Its 1592 edition survives in 4 copies.",
-            "Madame d'Aulnoy's 1697 tales of the fairies are credited with giving the genre its name.",
-            "Antoine Galland's French version added Aladdin, told to him in 1709 by Syrian Hanna Diyab.",
-            "The first volume, in 1812, held 86 tales. The 1857 edition had 200, plus 10 legends.",
-            "Recalled in 1865 because Tenniel disliked the printing. Only about 22 copies survive.",
-            "Robert E. Howard's barbarian first appeared in the pulp Weird Tales in December 1932.",
-            "Its reader's report came from the publisher's son Rayner Unwin, aged 10, paid a shilling.",
-            "Part one of The Lord of the Rings, 1954. The book's length split it into three volumes.",
-            "Ursula K. Le Guin deliberately gave its wizard hero, Ged, red-brown skin.",
-            "Bloomsbury's first hardback printing, in 1997, was 500 copies, about 300 for libraries.",
-        ],
+        facts: facts::fantasy_works::FACTS,
     },
     // Philosophy written in Arabic in the Islamic world, from al-Kindi in
     // 9th-century Baghdad to Mulla Sadra in Safavid Shiraz, the line-up of a
     // standard course, in order of birth. Several were Persian, and
     // Maimonides was Jewish, but each wrote his major works in Arabic (the
     // Guide in Arabic set in Hebrew letters). Falsafa is Arabic for
-    // philosophy. Two names are too long for the terminal's tiles, so the
-    // tiles shorten them and the panel and the web show them whole. The web
-    // version draws these tiers as pixel-art portraits. See
-    // web/src/sprites/arabic.rs.
+    // philosophy. Two names are too long for small tiles, so those shorten
+    // them and everywhere else shows them whole. The page draws these tiers
+    // as pixel-art portraits. See web/src/sprites/arabic.rs.
     // Al-Razi is the extra tier, so only 12-tier boards show him: most of his
     // philosophy is lost, and he stands outside the line from al-Kindi
     // through al-Farabi and Ibn Sina to Ibn Rushd that the course follows.
@@ -1104,38 +857,25 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You reached Mulla Sadra!",
         extra_tier: Some(1),
         tiers: &[
-            tier("al-Kindi", '🔦', 230, 16),
-            tier("al-Razi", '🧪', 223, 16),
-            tier("al-Farabi", '🎵', 187, 16),
-            tier("Ibn Sina", '💊', 180, 16),
-            tier("al-Ghazali", '🔥', 216, 16),
-            tier("Ibn Tufayl", '🦌', 151, 16),
-            tier("Ibn Rushd", '📜', 109, 16),
-            tier("Maimonides", '🧭', 179, 16),
-            tier("Suhrawardi", '🌅', 173, 16),
-            tier("Ibn Arabi", '🕋', 30, 231),
-            abbreviated_tier("Ibn Khald.", "Ibn Khaldun", '👑', 25, 231),
-            abbreviated_tier("Mulla Sad.", "Mulla Sadra", '🌀', 54, 231),
+            tier("al-Kindi", '🔦'),
+            tier("al-Razi", '🧪'),
+            tier("al-Farabi", '🎵'),
+            tier("Ibn Sina", '💊'),
+            tier("al-Ghazali", '🔥'),
+            tier("Ibn Tufayl", '🦌'),
+            tier("Ibn Rushd", '📜'),
+            tier("Maimonides", '🧭'),
+            tier("Suhrawardi", '🌅'),
+            tier("Ibn Arabi", '🕋'),
+            abbreviated_tier("Ibn Khald.", "Ibn Khaldun", '👑'),
+            abbreviated_tier("Mulla Sad.", "Mulla Sadra", '🌀'),
         ],
-        facts: &[
-            "Later writers called him the philosopher of the Arabs. He wrote widely on optics, too.",
-            "A Persian physician who held that five things are eternal: God, soul, matter, time, place.",
-            "Called the second master, after Aristotle. He also wrote a Great Book of Music.",
-            "Imagined a man made in mid-air, blind and touching nothing, who still knows he exists.",
-            "Argued that God, not fire, makes cotton burn. Gave up his Baghdad post in 1095.",
-            "Wrote a tale of a boy, nursed by a gazelle on an island, who reasons his way to God.",
-            "Known in Latin Europe simply as the Commentator, for his commentaries on Aristotle.",
-            "A Jewish thinker who wrote The Guide of the Perplexed in Arabic, completed in 1190.",
-            "Called the Master of Illumination. Executed in Aleppo around 1191, accused of heresy.",
-            "Born in Murcia, died in Damascus. Wrote that imagination is the widest known thing.",
-            "Called group feeling a driving force of history. Born in Tunis, he met Timur.",
-            "Held that existence, not essence, is what is real, and that substance itself moves.",
-        ],
+        facts: facts::arabic::FACTS,
     },
     // Landmark works of science fiction in the order they were published,
     // from Lucian's voyage to the Moon to Liu Cixin's first contact, across
-    // Greek, Latin, English, French, Russian, Polish and Chinese. The web
-    // version draws each tier as a pixel-art sprite of a motif from its story.
+    // Greek, Latin, English, French, Russian, Polish and Chinese. The
+    // page draws each tier as a pixel-art sprite of a motif from its story.
     // See web/src/sprites/.
     // Somnium is the extra tier, so only 12-tier boards show it: True History
     // already makes the trip to the Moon, and the boards without it keep both
@@ -1146,33 +886,20 @@ pub const THEMES: [Theme; 26] = [
         win_message: "You made first contact!",
         extra_tier: Some(1),
         tiers: &[
-            abbreviated_tier("True Hist.", "True History", '🌙', 230, 16),
-            tier("Somnium", '🔭', 189, 16),
-            abbreviated_tier("Blazing W.", "Blazing World", '🔥', 215, 16),
-            abbreviated_tier("Frankenst.", "Frankenstein", '🧟', 108, 16),
-            abbreviated_tier("20000 L.", "20000 Leagues", '🦑', 67, 16),
-            abbreviated_tier("Time Mach.", "Time Machine", '🕐', 180, 16),
-            tier("We", '🔢', 152, 16),
-            tier("Foundation", '🌌', 61, 231),
-            tier("Solaris", '🌊', 30, 231),
-            tier("Dune", '🐛', 172, 16),
-            abbreviated_tier("Neuroman.", "Neuromancer", '💾', 22, 231),
-            tier("Three-Body", '🌞', 88, 231),
+            abbreviated_tier("True Hist.", "True History", '🌙'),
+            tier("Somnium", '🔭'),
+            abbreviated_tier("Blazing W.", "Blazing World", '🔥'),
+            abbreviated_tier("Frankenst.", "Frankenstein", '🧟'),
+            abbreviated_tier("20000 L.", "20000 Leagues", '🦑'),
+            abbreviated_tier("Time Mach.", "Time Machine", '🕐'),
+            tier("We", '🔢'),
+            tier("Foundation", '🌌'),
+            tier("Solaris", '🌊'),
+            tier("Dune", '🐛'),
+            abbreviated_tier("Neuroman.", "Neuromancer", '💾'),
+            tier("Three-Body", '🌞'),
         ],
-        facts: &[
-            "Lucian swears it's all lies, his one true claim. A whirlwind carries his ship to the Moon.",
-            "Drafted in 1609. A copy stolen in 1611 may have fed the witch trial of Kepler's mother.",
-            "Margaret Cavendish's tale. In 1667 she became the first woman to visit the Royal Society.",
-            "Came out anonymously on 1 January 1818. Mary Shelley was first named on the 1823 edition.",
-            "Jules Verne's novel, serialized from 1869. Its electric submarine visits sunken Atlantis.",
-            "Wells's first major fiction. Its traveller stops in AD 802,701, among Eloi and Morlocks.",
-            "Written in 1920 and blocked in Soviet Russia, it first came out in English, in New York.",
-            "Isaac Asimov's stories, from 1942, retold the fall of Rome as a galactic empire's.",
-            "Stanisław Lem's novel reached English in 1970, translated from the French translation.",
-            "Won the first Nebula for best novel, and shared the 1966 Hugo with a Roger Zelazny novel.",
-            "William Gibson's first novel. It won the Hugo, the Nebula and the Philip K. Dick Award.",
-            "Serialized in 2006. In 2015, the first translated novel to win the Hugo for best novel.",
-        ],
+        facts: facts::scifi_works::FACTS,
     },
 ];
 
@@ -1231,11 +958,6 @@ pub const MODES: [Mode; 3] = [
         top_rank: 12,
     },
 ];
-
-/// The index of the mode with this id.
-pub fn mode_index(id: &str) -> Option<usize> {
-    MODES.iter().position(|mode| mode.id == id)
-}
 
 /// (row, column)
 pub type Cell = (usize, usize);
@@ -1604,30 +1326,23 @@ impl Game {
         self.can_switch_theme()
     }
 
+    /// Themes in the theme tree may be unlocked when themes may be switched,
+    /// so stardust is spent between games, when a new theme can be played.
+    pub fn can_unlock(&self) -> bool {
+        self.can_switch_theme()
+    }
+
+    /// Unlocks a node of the theme tree, spending its cost, if the game allows
+    /// unlocking now and the node can be unlocked. Returns whether it was.
+    pub fn unlock(&self, unlocks: &mut Unlocks, node: usize) -> bool {
+        self.can_unlock() && unlocks.unlock(node)
+    }
+
     /// Whether a theme, by its index, may be chosen now that the board is
     /// this one: it fits the board and it's unlocked in the theme tree. This
     /// is the one place that decides which themes a player can choose.
     pub fn theme_available(&self, index: usize, unlocks: &Unlocks) -> bool {
         self.theme_fits(index) && unlocks.theme_unlocked(self.themes[index].id)
-    }
-
-    /// Moves to the next available theme if switching is allowed. Returns true
-    /// if it changed. The board and score are never touched.
-    pub fn cycle_theme(&mut self, unlocks: &Unlocks) -> bool {
-        if !self.can_switch_theme() {
-            return false;
-        }
-        let count = self.themes.len();
-        let next = (1..count)
-            .map(|step| (self.theme + step) % count)
-            .find(|&index| self.theme_available(index, unlocks));
-        match next {
-            Some(index) => {
-                self.theme = index;
-                true
-            }
-            None => false,
-        }
     }
 
     /// Adds a tile of one of the two lowest ranks to a random empty cell.
@@ -1775,21 +1490,28 @@ mod tests {
     ];
 
     static TWELVE_TIERS: [Tier; 12] = [
-        tier("A", 'A', 1, 0),
-        tier("B", 'B', 2, 0),
-        tier("C", 'C', 3, 0),
-        tier("D", 'D', 4, 0),
-        tier("E", 'E', 5, 0),
-        tier("F", 'F', 6, 0),
-        tier("G", 'G', 7, 0),
-        tier("H", 'H', 8, 0),
-        tier("I", 'I', 9, 0),
-        tier("J", 'J', 10, 0),
-        tier("K", 'K', 11, 0),
-        tier("L", 'L', 12, 0),
+        tier("A", 'A'),
+        tier("B", 'B'),
+        tier("C", 'C'),
+        tier("D", 'D'),
+        tier("E", 'E'),
+        tier("F", 'F'),
+        tier("G", 'G'),
+        tier("H", 'H'),
+        tier("I", 'I'),
+        tier("J", 'J'),
+        tier("K", 'K'),
+        tier("L", 'L'),
     ];
 
     const ELEVEN: usize = 1;
+
+    /// The names of the tiers a board with this top rank uses, lowest first.
+    fn tier_names(theme: &Theme, top_rank: u8) -> Vec<&'static str> {
+        (1..=top_rank)
+            .map(|rank| theme.tier(rank, top_rank).name)
+            .collect()
+    }
 
     #[test]
     fn every_theme_has_eleven_or_twelve_unique_tiers_that_fit() {
@@ -1800,25 +1522,27 @@ mod tests {
         assert_eq!(THEMES[4].id, "computing");
         assert_eq!(THEMES[5].id, "messages");
         assert_eq!(THEMES[6].id, "botany");
-        assert_eq!(THEMES[7].id, "domestication");
-        assert_eq!(THEMES[8].id, "dynasties");
-        assert_eq!(THEMES[9].id, "phonemes");
-        assert_eq!(THEMES[10].id, "databases");
-        assert_eq!(THEMES[11].id, "indo-european");
-        assert_eq!(THEMES[12].id, "theories");
-        assert_eq!(THEMES[13].id, "syntax");
-        assert_eq!(THEMES[14].id, "philosophers");
-        assert_eq!(THEMES[15].id, "greek");
-        assert_eq!(THEMES[16].id, "revolution");
-        assert_eq!(THEMES[17].id, "cryptography");
-        assert_eq!(THEMES[18].id, "empires");
-        assert_eq!(THEMES[19].id, "scifi");
-        assert_eq!(THEMES[20].id, "chinese");
-        assert_eq!(THEMES[21].id, "indian");
-        assert_eq!(THEMES[22].id, "logic");
-        assert_eq!(THEMES[23].id, "fantasy-works");
-        assert_eq!(THEMES[24].id, "arabic");
-        assert_eq!(THEMES[25].id, "scifi-works");
+        assert_eq!(THEMES[7].id, "fossils");
+        assert_eq!(THEMES[8].id, "hominins");
+        assert_eq!(THEMES[9].id, "domestication");
+        assert_eq!(THEMES[10].id, "dynasties");
+        assert_eq!(THEMES[11].id, "phonemes");
+        assert_eq!(THEMES[12].id, "databases");
+        assert_eq!(THEMES[13].id, "indo-european");
+        assert_eq!(THEMES[14].id, "theories");
+        assert_eq!(THEMES[15].id, "syntax");
+        assert_eq!(THEMES[16].id, "philosophers");
+        assert_eq!(THEMES[17].id, "greek");
+        assert_eq!(THEMES[18].id, "revolution");
+        assert_eq!(THEMES[19].id, "cryptography");
+        assert_eq!(THEMES[20].id, "empires");
+        assert_eq!(THEMES[21].id, "scifi");
+        assert_eq!(THEMES[22].id, "chinese");
+        assert_eq!(THEMES[23].id, "indian");
+        assert_eq!(THEMES[24].id, "logic");
+        assert_eq!(THEMES[25].id, "fantasy-works");
+        assert_eq!(THEMES[26].id, "arabic");
+        assert_eq!(THEMES[27].id, "scifi-works");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1830,16 +1554,9 @@ mod tests {
                 theme.tiers.iter().map(|t| t.full_name).collect();
             let glyphs: std::collections::HashSet<_> =
                 theme.tiers.iter().map(|t| t.glyph).collect();
-            let backgrounds: std::collections::HashSet<_> =
-                theme.tiers.iter().map(|t| t.bg).collect();
             assert_eq!(
-                (
-                    names.len(),
-                    full_names.len(),
-                    glyphs.len(),
-                    backgrounds.len()
-                ),
-                (count, count, count, count)
+                (names.len(), full_names.len(), glyphs.len()),
+                (count, count, count)
             );
             if let Some(extra) = theme.extra_tier {
                 assert!(extra < count - 1, "{}", theme.id);
@@ -1851,7 +1568,6 @@ mod tests {
                     "{}",
                     tier.full_name
                 );
-                assert_ne!(tier.fg, tier.bg);
             }
             for fact in theme.facts {
                 assert!(!fact.is_empty(), "{} has an empty fact", theme.id);
@@ -1874,7 +1590,7 @@ mod tests {
             }
             assert!(theme.fits(&MODES[0]), "{}", theme.id);
         }
-        assert_eq!(THEMES[13].tiers.len(), 11); // Syntax
+        assert_eq!(THEMES[15].tiers.len(), 11); // Syntax
         let ids: std::collections::HashSet<_> = THEMES.iter().map(|t| t.id).collect();
         assert_eq!(ids.len(), THEMES.len());
         assert_eq!(THEMES[0].win_message, "You made a Universe!");
@@ -1884,25 +1600,27 @@ mod tests {
         assert_eq!(THEMES[4].win_message, "You built the Internet!");
         assert_eq!(THEMES[5].win_message, "You built a Smartphone!");
         assert_eq!(THEMES[6].win_message, "You grew a Flower!");
-        assert_eq!(THEMES[7].win_message, "You bred a Goldfish!");
-        assert_eq!(THEMES[8].win_message, "You reached the Qing!");
-        assert_eq!(THEMES[9].win_message, "You reached the glottis!");
-        assert_eq!(THEMES[10].win_message, "You built Spanner!");
-        assert_eq!(THEMES[11].win_message, "You reconstructed PIE!");
-        assert_eq!(THEMES[12].win_message, "You reached Optimality!");
-        assert_eq!(THEMES[13].win_message, "You found OSV!");
-        assert_eq!(THEMES[14].win_message, "You reached Sartre!");
-        assert_eq!(THEMES[15].win_message, "You reached Epicurus!");
-        assert_eq!(THEMES[16].win_message, "You reached 18 Brumaire!");
-        assert_eq!(THEMES[17].win_message, "You went post-quantum!");
-        assert_eq!(THEMES[18].win_message, "You built the British Empire!");
-        assert_eq!(THEMES[19].win_message, "You made Captain!");
-        assert_eq!(THEMES[20].win_message, "You reached Wang Yangming!");
-        assert_eq!(THEMES[21].win_message, "You reached Ramanuja!");
-        assert_eq!(THEMES[22].win_message, "You built a Turing machine!");
-        assert_eq!(THEMES[23].win_message, "You reached Hogwarts!");
-        assert_eq!(THEMES[24].win_message, "You reached Mulla Sadra!");
-        assert_eq!(THEMES[25].win_message, "You made first contact!");
+        assert_eq!(THEMES[7].win_message, "You raised a Mammoth!");
+        assert_eq!(THEMES[8].win_message, "You became human!");
+        assert_eq!(THEMES[9].win_message, "You bred a Goldfish!");
+        assert_eq!(THEMES[10].win_message, "You reached the Qing!");
+        assert_eq!(THEMES[11].win_message, "You reached the glottis!");
+        assert_eq!(THEMES[12].win_message, "You built Spanner!");
+        assert_eq!(THEMES[13].win_message, "You reconstructed PIE!");
+        assert_eq!(THEMES[14].win_message, "You reached Optimality!");
+        assert_eq!(THEMES[15].win_message, "You found OSV!");
+        assert_eq!(THEMES[16].win_message, "You reached Sartre!");
+        assert_eq!(THEMES[17].win_message, "You reached Epicurus!");
+        assert_eq!(THEMES[18].win_message, "You reached 18 Brumaire!");
+        assert_eq!(THEMES[19].win_message, "You went post-quantum!");
+        assert_eq!(THEMES[20].win_message, "You built the British Empire!");
+        assert_eq!(THEMES[21].win_message, "You made Captain!");
+        assert_eq!(THEMES[22].win_message, "You reached Wang Yangming!");
+        assert_eq!(THEMES[23].win_message, "You reached Ramanuja!");
+        assert_eq!(THEMES[24].win_message, "You built a Turing machine!");
+        assert_eq!(THEMES[25].win_message, "You reached Hogwarts!");
+        assert_eq!(THEMES[26].win_message, "You reached Mulla Sadra!");
+        assert_eq!(THEMES[27].win_message, "You made first contact!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1910,25 +1628,27 @@ mod tests {
         assert_eq!(theme_index("computing"), Some(4));
         assert_eq!(theme_index("messages"), Some(5));
         assert_eq!(theme_index("botany"), Some(6));
-        assert_eq!(theme_index("domestication"), Some(7));
-        assert_eq!(theme_index("dynasties"), Some(8));
-        assert_eq!(theme_index("phonemes"), Some(9));
-        assert_eq!(theme_index("databases"), Some(10));
-        assert_eq!(theme_index("indo-european"), Some(11));
-        assert_eq!(theme_index("theories"), Some(12));
-        assert_eq!(theme_index("syntax"), Some(13));
-        assert_eq!(theme_index("philosophers"), Some(14));
-        assert_eq!(theme_index("greek"), Some(15));
-        assert_eq!(theme_index("revolution"), Some(16));
-        assert_eq!(theme_index("cryptography"), Some(17));
-        assert_eq!(theme_index("empires"), Some(18));
-        assert_eq!(theme_index("scifi"), Some(19));
-        assert_eq!(theme_index("chinese"), Some(20));
-        assert_eq!(theme_index("indian"), Some(21));
-        assert_eq!(theme_index("logic"), Some(22));
-        assert_eq!(theme_index("fantasy-works"), Some(23));
-        assert_eq!(theme_index("arabic"), Some(24));
-        assert_eq!(theme_index("scifi-works"), Some(25));
+        assert_eq!(theme_index("fossils"), Some(7));
+        assert_eq!(theme_index("hominins"), Some(8));
+        assert_eq!(theme_index("domestication"), Some(9));
+        assert_eq!(theme_index("dynasties"), Some(10));
+        assert_eq!(theme_index("phonemes"), Some(11));
+        assert_eq!(theme_index("databases"), Some(12));
+        assert_eq!(theme_index("indo-european"), Some(13));
+        assert_eq!(theme_index("theories"), Some(14));
+        assert_eq!(theme_index("syntax"), Some(15));
+        assert_eq!(theme_index("philosophers"), Some(16));
+        assert_eq!(theme_index("greek"), Some(17));
+        assert_eq!(theme_index("revolution"), Some(18));
+        assert_eq!(theme_index("cryptography"), Some(19));
+        assert_eq!(theme_index("empires"), Some(20));
+        assert_eq!(theme_index("scifi"), Some(21));
+        assert_eq!(theme_index("chinese"), Some(22));
+        assert_eq!(theme_index("indian"), Some(23));
+        assert_eq!(theme_index("logic"), Some(24));
+        assert_eq!(theme_index("fantasy-works"), Some(25));
+        assert_eq!(theme_index("arabic"), Some(26));
+        assert_eq!(theme_index("scifi-works"), Some(27));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1970,6 +1690,8 @@ mod tests {
             "Transistor|Logic gate|Adder|ALU|CPU|Opcode|Assembly|Compiler|OS|App|Internet",
             "Cave art|Cuneiform|Alphabet|Paper|Printing|Telegraph|Telephone|Radio|Television|Satellite|Smartphone",
             "Algae|Liverwort|Clubmoss|Fern|Horsetail|Seed fern|Moss|Conifer|Cycad|Ginkgo|Flower",
+            "Trilobite|Anomalo.|Placoderm|Tiktaalik|Dimetrodon|Ichthyo.|Stegosaur|Archaeop.|Tyranno.|Smilodon|Mammoth",
+            "Toumaï|Orrorin|Ardipith.|Australop.|Paranth.|H. habilis|H. erectus|H. antec.|Neandert.|H. naledi|H. sapiens",
             "Dog|Sheep|Cattle|Pig|Cat|Llama|Silkworm|Horse|Chicken|Dromedary|Goldfish",
             "Shang|Zhou|Qin|Han|Jin|Sui|Tang|Song|Yuan|Ming|Qing",
             "Bilabial|Lip-teeth|Dental|Alveolar|Post-ridge|Retroflex|Palatal|Velar|Uvular|Pharyngeal|Glottal",
@@ -1992,14 +1714,14 @@ mod tests {
         ];
         assert_eq!(before.len(), THEMES.len()); // zip would skip a missing theme
         for (theme, before) in THEMES.iter().zip(before) {
-            let names: Vec<_> = theme.tiers_for(11).map(|t| t.name).collect();
+            let names = tier_names(theme, 11);
             assert_eq!(names.join("|"), before, "{}", theme.id);
             // An 11-tier theme has no tier to skip and no 12-tier boards.
             let Some(extra) = theme.extra_tier else {
                 assert_eq!(theme.tiers.len(), 11, "{}", theme.id);
                 continue;
             };
-            let all: Vec<_> = theme.tiers_for(12).map(|t| t.name).collect();
+            let all = tier_names(theme, 12);
             assert_eq!(all, theme.tiers.iter().map(|t| t.name).collect::<Vec<_>>());
             assert!(!names.contains(&theme.tiers[extra].name), "{}", theme.id);
         }
@@ -2023,8 +1745,7 @@ mod tests {
             assert_eq!(eleven.tier_index(rank, 11), rank as usize - 1);
             assert_eq!(eleven.fact(rank, 11), eleven.facts[rank as usize - 1]);
         }
-        let names: Vec<_> = eleven.tiers_for(11).map(|t| t.name).collect();
-        assert_eq!(names.join(""), "ABCDEFGHIJK");
+        assert_eq!(tier_names(eleven, 11).join(""), "ABCDEFGHIJK");
         assert_eq!(eleven.tier(11, 11).name, "K");
     }
 
@@ -2054,35 +1775,17 @@ mod tests {
             assert!(!game.theme_fits(MIXED.len()));
             game.set_theme(ELEVEN);
             assert_eq!(game.theme, 0);
-            // Cycling skips it, both from the theme before it and after it.
-            assert!(game.cycle_theme(&Unlocks::every_theme()));
-            assert_eq!(game.theme, 2);
-            assert!(game.cycle_theme(&Unlocks::every_theme()));
-            assert_eq!(game.theme, 0);
+            // Unlocking it doesn't make it available.
+            assert!(!game.theme_available(ELEVEN, &Unlocks::every_theme()));
+            assert!(game.theme_available(2, &Unlocks::every_theme()));
         }
         // On a 4x4 board it can.
         let mut game = Game::new(1, 0).with_themes(&MIXED);
         assert!(game.theme_fits(ELEVEN));
-        assert!(game.cycle_theme(&Unlocks::every_theme()));
-        assert_eq!(game.theme().id, "eleven");
+        assert!(game.theme_available(ELEVEN, &Unlocks::every_theme()));
         game.set_theme(2);
         game.set_theme(ELEVEN);
-        assert_eq!(game.theme, ELEVEN);
-    }
-
-    #[test]
-    fn cycling_with_no_other_theme_that_fits_changes_nothing() {
-        static ALONE: Mode = Mode {
-            id: "alone",
-            name: "Alone",
-            size: 5,
-            blocked: 0,
-            spawns: 1,
-            top_rank: 12,
-        };
-        let mut game = Game::with_mode(1, 0, &ALONE).with_themes(&MIXED[..2]);
-        assert!(!game.cycle_theme(&Unlocks::every_theme()));
-        assert_eq!(game.theme, 0);
+        assert_eq!(game.theme().id, "eleven");
     }
 
     #[test]
@@ -2104,11 +1807,11 @@ mod tests {
 
     #[test]
     fn loading_a_theme_that_doesnt_fit_the_saved_board_falls_back() {
-        // The terminal loads the board, then the theme.
+        // Loading the board, then the theme.
         let mut game = Game::with_mode(1, 0, &MODES[2]).with_themes(&MIXED);
         game.set_theme(ELEVEN);
         assert_eq!(game.theme, 0);
-        // The web page sets the theme on the default board, then restores the board.
+        // The page sets the theme on the default board, then restores the board.
         let mut game = Game::new(1, 0).with_themes(&MIXED);
         game.set_theme(ELEVEN);
         game.set_mode(&MODES[1], 0);
@@ -2134,24 +1837,21 @@ mod tests {
             assert!(mode.blocked + 4 <= mode.size * mode.size, "{}", mode.id);
             // Themes have tiers for 11- and 12-tier boards.
             assert!((11..=MAX_RANK).contains(&mode.top_rank), "{}", mode.id);
-            assert_eq!(mode_index(mode.id), MODES.iter().position(|m| m == mode));
         }
         let ids: std::collections::HashSet<_> = MODES.iter().map(|m| m.id).collect();
         assert_eq!(ids.len(), MODES.len());
-        assert_eq!(mode_index("4x4"), Some(0));
-        assert_eq!(mode_index("5x5"), Some(1));
         let five = &MODES[1];
+        assert_eq!(five.id, "5x5");
         assert_eq!(
             (five.size, five.blocked, five.spawns, five.top_rank),
             (5, 1, 2, 12)
         );
-        assert_eq!(mode_index("6x6"), Some(2));
         let six = &MODES[2];
+        assert_eq!(six.id, "6x6");
         assert_eq!(
             (six.size, six.blocked, six.spawns, six.top_rank),
             (6, 2, 2, 12)
         );
-        assert_eq!(mode_index("nope"), None);
     }
 
     #[test]
@@ -2162,8 +1862,6 @@ mod tests {
         game.try_move(Left);
         assert_eq!(game.moves, 1);
         assert!(!game.can_switch_theme()); // mid-game
-        assert!(!game.cycle_theme(&everything()));
-        assert_eq!(game.theme, 0);
 
         game.board = Board::from_rows(FULL); // game over
         assert!(game.can_switch_theme());
@@ -2180,14 +1878,48 @@ mod tests {
         assert!(game.can_switch_theme());
     }
 
-    /// A player who has unlocked every node in the theme tree.
-    fn everything() -> Unlocks {
-        let mut unlocks = Unlocks::new();
-        unlocks.earn(u32::MAX);
-        while let Some(node) = unlocks.cheapest_affordable() {
-            unlocks.unlock(node);
-        }
-        unlocks
+    #[test]
+    fn themes_unlock_only_when_they_can_be_switched() {
+        let fusion = tree::node_index("fusion").unwrap();
+        let rich = || {
+            let mut unlocks = Unlocks::new();
+            unlocks.earn(1000);
+            unlocks
+        };
+        let mut game = Game::new(1, 0);
+        // Before the first move.
+        assert!(game.can_unlock());
+        let mut unlocks = rich();
+        assert!(game.unlock(&mut unlocks, fusion));
+        assert!(unlocks.is_unlocked(fusion));
+        assert!(!game.unlock(&mut unlocks, fusion), "already unlocked");
+
+        // Mid-game, nothing is spent.
+        game.board = row([1, 1, 0, 0]);
+        game.try_move(Left);
+        assert!(!game.can_unlock());
+        let mut unlocks = rich();
+        assert!(!game.unlock(&mut unlocks, fusion));
+        assert!(!unlocks.is_unlocked(fusion));
+        assert_eq!(unlocks.dust(), 1000);
+
+        // Game over.
+        game.board = Board::from_rows(FULL);
+        assert!(game.can_unlock());
+        assert!(game.unlock(&mut rich(), fusion));
+
+        // While the win message shows, but not once play continues.
+        game.board = row([T - 1, T - 1, 0, 0]);
+        game.try_move(Left);
+        assert!(game.showing_win());
+        assert!(game.unlock(&mut rich(), fusion));
+        game.continued = true;
+        assert!(!game.can_unlock());
+        assert!(!game.unlock(&mut rich(), fusion));
+
+        // The rule is always the theme switching rule.
+        game.reset();
+        assert_eq!(game.can_unlock(), game.can_switch_theme());
     }
 
     #[test]
@@ -2196,14 +1928,8 @@ mod tests {
         game.board = row([3, 2, 0, 0]);
         game.score = 77;
         let board = game.board;
-        // Cycling visits every theme in the tree in order, then wraps back to
-        // the first.
-        let unlocks = everything();
-        let available: Vec<_> = (0..THEMES.len())
-            .filter(|&i| game.theme_available(i, &unlocks))
-            .collect();
-        for &theme in available.iter().skip(1).chain(&available[..1]) {
-            assert!(game.cycle_theme(&unlocks));
+        for theme in (0..THEMES.len()).rev() {
+            game.set_theme(theme);
             assert_eq!(game.theme, theme);
         }
         assert_eq!((game.board, game.score), (board, 77));
@@ -2212,22 +1938,18 @@ mod tests {
     }
 
     #[test]
-    fn cycling_skips_locked_themes() {
-        let mut game = Game::new(1, 0);
+    fn locked_themes_are_not_available() {
+        let game = Game::new(1, 0);
         let mut unlocks = Unlocks::new();
-        assert!(!game.cycle_theme(&unlocks), "only the root is unlocked");
-        assert_eq!(game.theme, 0);
+        for theme in 0..THEMES.len() {
+            assert_eq!(game.theme_available(theme, &unlocks), theme == 0);
+        }
         unlocks.earn(1000);
         let fantasy = tree::node_index("fantasy").unwrap();
         assert!(unlocks.unlock(fantasy));
-        let fantasy_theme = theme_index("fantasy").unwrap();
-        assert!(game.theme_available(fantasy_theme, &unlocks));
+        assert!(game.theme_available(theme_index("fantasy").unwrap(), &unlocks));
         assert!(!game.theme_available(theme_index("minerals").unwrap(), &unlocks));
         assert!(!game.theme_available(THEMES.len(), &unlocks));
-        assert!(game.cycle_theme(&unlocks));
-        assert_eq!(game.theme, fantasy_theme);
-        assert!(game.cycle_theme(&unlocks));
-        assert_eq!(game.theme, 0);
     }
 
     #[test]

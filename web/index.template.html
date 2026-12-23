@@ -18,7 +18,9 @@
     // Applies the saved page colors before anything is drawn, so the page
     // never flashes the default ones first. app.js checks and manages them.
     try {
-      const colors = localStorage.getItem("stardust-colors");
+      const user = localStorage.getItem("stardust-active");
+      const colors = user ? JSON.parse(localStorage.getItem("stardust-player-" + user)).data["stardust-colors"]
+        : localStorage.getItem("stardust-colors");
       if (colors && colors !== "auto") document.documentElement.dataset.colors = colors;
     } catch {
       // Blocked storage just means the default colors.
@@ -69,15 +71,15 @@
           <span id="board-label" class="theme-label">Board</span>
           <button id="board-button" class="board-button" type="button" aria-labelledby="board-label board-button" aria-describedby="board-rules"></button>
           <span id="board-rules" class="visually-hidden"></span>
-          <button id="colors-button" class="colors-button" type="button" aria-haspopup="dialog" aria-label="Colors" title="Colors">
+          <button id="colors-button" class="colors-button" type="button" aria-haspopup="dialog" aria-label="Colors and sound" title="Colors and sound">
             <span class="colors-icon" aria-hidden="true"></span>
           </button>
         </div>
-        <p id="theme-note" class="theme-note" hidden>Themes and boards can be changed before the first move or when the game ends.</p>
+        <p id="theme-note" class="theme-note" hidden>Themes and boards can be changed, and themes unlocked, before the first move or when the game ends.</p>
       </div>
 
       <p id="help" class="help">
-        <span class="key-help">Use the arrow keys, <kbd>WASD</kbd> or <kbd>IJKL</kbd>, or drag, to move. Press <kbd>n</kbd> for a new game, <kbd>t</kbd> for the theme tree and <kbd>b</kbd> to change board.</span>
+        <span class="key-help">Use the arrow keys, <kbd>WASD</kbd> or <kbd>IJKL</kbd>, drag, or swipe with two fingers, to move. Press <kbd>n</kbd> for a new game, <kbd>t</kbd> for the theme tree and <kbd>b</kbd> to change board.</span>
         <span class="touch-help">Swipe anywhere to move.</span>
         <span class="tetris-key-help">Use <kbd>←</kbd> <kbd>→</kbd> to move, <kbd>↑</kbd> or <kbd>x</kbd> to turn, <kbd>z</kbd> to turn back, <kbd>↓</kbd> to drop faster, <kbd>Space</kbd> to drop, <kbd>c</kbd> to hold and <kbd>p</kbd> to pause.</span>
         <span class="tetris-touch-help">Drag to move, tap to turn, flick down to drop and swipe up to hold.</span>
@@ -86,8 +88,10 @@
       <aside class="tiers">
         <h2>Lowest to highest</h2>
         <ol id="tier-list"></ol>
-        <p id="tier-fact" class="tier-fact" aria-live="polite" hidden></p>
       </aside>
+
+      <!-- Last, so a fact of any length never moves what's above it. -->
+      <p id="tier-fact" class="tier-fact" aria-live="polite" hidden></p>
     </div>
 
     <!-- The theme tree. app.js places a button for each theme and draws the
@@ -106,13 +110,79 @@
       <button id="theme-close" class="theme-close" type="button">Close</button>
     </dialog>
 
+    <!-- Opens over the theme tree when a theme is unlocked. app.js fills it
+         in and scatters the sparkles. -->
+    <dialog id="unlock-dialog" class="theme-dialog unlock-dialog" aria-labelledby="unlock-title unlock-name" aria-describedby="unlock-details unlock-fit">
+      <div id="unlock-sparkles" class="unlock-sparkles" aria-hidden="true"></div>
+      <button id="unlock-sound" class="sound-button sound-corner" type="button" aria-label="Sound" aria-pressed="true">
+        <svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="sound-speaker" d="M4 9h4l5-4v14l-5-4H4z"/>
+          <path class="sound-waves" d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/>
+          <path class="sound-cross" d="M16 9.5l5 5M21 9.5l-5 5"/>
+        </svg>
+      </button>
+      <h2 id="unlock-title" class="theme-dialog-title">Theme unlocked</h2>
+      <div class="unlock-halo" aria-hidden="true">
+        <span id="unlock-picture" class="unlock-picture"></span>
+      </div>
+      <p id="unlock-name" class="unlock-name"></p>
+      <p id="unlock-details" class="unlock-details"><span id="unlock-branch"></span><span aria-hidden="true"> · </span><span class="visually-hidden">, </span><span id="unlock-tiers"></span></p>
+      <p id="unlock-fit" class="unlock-fit" hidden></p>
+      <div class="unlock-actions">
+        <button id="unlock-yes" type="button"></button>
+        <button id="unlock-no" class="theme-close" type="button">Not now</button>
+      </div>
+    </dialog>
+
     <dialog id="colors-dialog" class="theme-dialog colors-dialog" aria-labelledby="colors-dialog-title">
       <h2 id="colors-dialog-title" class="theme-dialog-title">Colors</h2>
       <div id="colors-list" class="colors-list" role="radiogroup" aria-labelledby="colors-dialog-title"></div>
+      <!-- Pressed while sound is on. So far only unlocking a theme makes a sound. -->
+      <button id="sound-button" class="sound-button sound-setting" type="button" aria-pressed="true">
+        <svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="sound-speaker" d="M4 9h4l5-4v14l-5-4H4z"/>
+          <path class="sound-waves" d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/>
+          <path class="sound-cross" d="M16 9.5l5 5M21 9.5l-5 5"/>
+        </svg>
+        <span>Sound</span>
+        <span class="sound-state" aria-hidden="true">On</span>
+      </button>
       <button id="colors-close" class="theme-close" type="button">Close</button>
     </dialog>
 
     <div id="status" class="visually-hidden" role="status"></div>
+    <footer class="account">
+      <button id="account-button" type="button" aria-haspopup="dialog">Account</button>
+      <a href="/privacy.html?v=__VERSION__" target="_blank" rel="noopener">Privacy</a>
+    </footer>
+    <dialog id="account-dialog" class="theme-dialog" aria-labelledby="account-title">
+      <h2 id="account-title" class="theme-dialog-title">Account</h2>
+      <p id="account-status" role="status"></p>
+      <form id="signin" action="/api/auth/login" method="post" hidden>
+        <button>Sign in with Google</button>
+      </form>
+      <div id="save-choices" hidden>
+        <button id="use-device" type="button"></button>
+        <button id="use-cloud" type="button"></button>
+      </div>
+      <button id="guest" type="button" hidden>Return to guest game</button>
+      <div id="signed-in" hidden>
+        <button id="signout" type="button">Sign out</button>
+        <button id="delete-account" type="button">Delete account</button>
+      </div>
+      <details class="statistics">
+        <summary>Player statistics</summary>
+        <p id="totals"></p>
+        <div class="statistics-table">
+          <table>
+            <thead><tr><th>Board</th><th>Games</th><th>Moves</th><th>Wins</th><th>Top</th><th>Best</th></tr></thead>
+            <tbody id="statistics"></tbody>
+          </table>
+        </div>
+        <p>Games count from the first move. Top shows the highest tile rank. For Tetris, each locked piece counts as a move and Top shows the highest level. Earlier best scores carry over.</p>
+      </details>
+      <form method="dialog"><button class="theme-close">Close</button></form>
+    </dialog>
   </main>
   <noscript><p class="fatal">Stardust needs JavaScript and WebAssembly to run.</p></noscript>
 </body>
