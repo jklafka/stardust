@@ -68,6 +68,7 @@ let swipeEnded = false; // The last touch was a swipe, so the click that follows
 let highestTier = 0; // The highest rank on the board, 0 before the game starts.
 let chosenTier = null; // A tier index the player picked to read about, or null to follow the highest.
 let tetris = null; // Tetris's drawing and input. See tetris.js.
+let trackpad = null; // Reads two-finger swipes. See trackpad.js.
 let lastLevel = 0; // Tetris's level when the page last caught up, to announce new ones.
 
 const isTetris = () => modes[game.stardust_mode()].tetris;
@@ -1202,6 +1203,45 @@ function watchSwipes() {
   });
 }
 
+// Two-finger trackpad swipes over the board move the tiles, and sideways ones
+// never go back or forward a page. style.css also stops that, except in Safari,
+// which decides from a gesture's first event, so every event counts here.
+function watchTrackpad() {
+  const tracker = trackpad.createSwipeTracker();
+  // A gesture belongs to where it began, so momentum from scrolling the page
+  // doesn't move the tiles when the board arrives under the pointer.
+  let onBoard = false;
+  window.addEventListener("wheel", (event) => {
+    // Leave pinches alone, and panning around a page that's zoomed in.
+    if (event.ctrlKey || (window.visualViewport?.scale ?? 1) > 1.01) return;
+    // Firefox changes the units to pixels if the deltas are read first.
+    const { deltaMode } = event;
+    const { deltaX, deltaY, wheelDeltaY } = event;
+    const blocked = Boolean(overlayKind) || dialogOpen() || isTetris();
+    const { dx, dy } = trackpad.fingerMovement(event, event.webkitDirectionInvertedFromDevice, navigator.maxTouchPoints > 0);
+    const { began, swipe } = tracker.feed(dx, dy, event.timeStamp, event.momentum === true);
+    if (began) {
+      onBoard = !blocked && !event.shiftKey && board.contains(event.target) &&
+        !trackpad.isMouseWheel({ deltaX, deltaY, deltaMode, wheelDeltaY });
+    }
+    const sideways = Math.abs(deltaX) >= Math.abs(deltaY) && !scrollsSideways(event.target, deltaX);
+    if (event.cancelable && (onBoard || sideways)) event.preventDefault();
+    if (swipe && onBoard && !blocked) move(DIRECTIONS[swipe]);
+  }, { passive: false });
+}
+
+// Whether something under the pointer, such as the theme tree, can still
+// scroll sideways the way a wheel event asks.
+function scrollsSideways(target, deltaX) {
+  for (let element = target; element instanceof Element; element = element.parentElement) {
+    const room = element.scrollWidth - element.clientWidth;
+    if (room < 1 || !/auto|scroll/.test(getComputedStyle(element).overflowX)) continue;
+    // Positions can be fractions, so the end may be just under `room`.
+    if (deltaX > 0 ? element.scrollLeft < room - 1 : element.scrollLeft > 0) return true;
+  }
+  return false;
+}
+
 const dialogOpen = () => themeDialog.open || colorsDialog.open || unlockDialog.open || accountDialog.open;
 
 // A click on the backdrop lands on the dialog itself, outside its content box.
@@ -1445,6 +1485,7 @@ function buildPage() {
   });
   window.addEventListener("blur", pauseAway);
   watchSwipes();
+  watchTrackpad();
 }
 
 async function start() {
@@ -1452,10 +1493,12 @@ async function start() {
   const release = new URL(import.meta.url).search;
   const response = await fetch(new URL(`stardust.wasm${release}`, import.meta.url));
   if (!response.ok) throw new Error(`Could not load the game (HTTP ${response.status}).`);
-  const [{ instance }, { createTetris }] = await Promise.all([
+  const [{ instance }, { createTetris }, trackpadModule] = await Promise.all([
     response.arrayBuffer().then((bytes) => WebAssembly.instantiate(bytes)),
     import(`./tetris.js${release}`),
+    import(`./trackpad.js${release}`),
   ]);
+  trackpad = trackpadModule;
   game = instance.exports;
 
   const [seed] = crypto.getRandomValues(new Uint32Array(1));

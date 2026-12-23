@@ -32,6 +32,7 @@ Make the top tile (a Universe in the Scale theme) to win, then keep playing for 
 |---|---|
 | Arrow keys, `w` `a` `s` `d`, or `i` `j` `k` `l` (either case) | Move tiles: `w`/`i` up, `s`/`k` down, `a`/`j` left, `d`/`l` right |
 | Mouse drag or swipe | Move tiles in the direction of the drag |
+| Two-finger trackpad swipe over the board | Move tiles the way your fingers move, once per swipe. A mouse wheel still scrolls the page |
 | `n` | Start a new game immediately |
 | `c` | Keep playing after winning |
 | `t` | Open the theme tree |
@@ -574,6 +575,7 @@ The repo is a Cargo workspace, with the game rules apart from the page:
 | `web/src/labels/` | Text labels, such as dates, for the themes drawn with labels |
 | `web/www/app.js` | Page logic: rendering, animation, keys, swipes, saved game, best score, theme and theme tree |
 | `web/www/tetris.js` | Tetris on the page: drawing the well, keys and touch gestures |
+| `web/www/trackpad.js` | Two-finger trackpad swipes |
 | `web/index.template.html`, `web/www/style.css` | The page itself, including the theme colors |
 | `web/www/404.html` | The page shown for unknown addresses |
 | `web/build.sh` | Compiles the game and generates `web/www/stardust.wasm` and `web/www/index.html` |

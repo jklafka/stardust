@@ -557,6 +557,7 @@
 
 html {
   background: var(--space);
+  overscroll-behavior-x: none; /* No back or forward from sideways swipes. Safari needs watchTrackpad in app.js. */
 }
 
 body {

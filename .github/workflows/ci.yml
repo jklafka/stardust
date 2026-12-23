@@ -43,7 +43,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --ignore-scripts
-      - run: node --test tests/backend.mjs
+      - run: node --test tests/backend.mjs tests/trackpad.mjs
 
   web:
     name: Web build
