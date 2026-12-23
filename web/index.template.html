@@ -71,11 +71,11 @@
           <span id="board-label" class="theme-label">Board</span>
           <button id="board-button" class="board-button" type="button" aria-labelledby="board-label board-button" aria-describedby="board-rules"></button>
           <span id="board-rules" class="visually-hidden"></span>
-          <button id="colors-button" class="colors-button" type="button" aria-haspopup="dialog" aria-label="Colors" title="Colors">
+          <button id="colors-button" class="colors-button" type="button" aria-haspopup="dialog" aria-label="Colors and sound" title="Colors and sound">
             <span class="colors-icon" aria-hidden="true"></span>
           </button>
         </div>
-        <p id="theme-note" class="theme-note" hidden>Themes and boards can be changed before the first move or when the game ends.</p>
+        <p id="theme-note" class="theme-note" hidden>Themes and boards can be changed, and themes unlocked, before the first move or when the game ends.</p>
       </div>
 
       <p id="help" class="help">
@@ -110,9 +110,43 @@
       <button id="theme-close" class="theme-close" type="button">Close</button>
     </dialog>
 
+    <!-- Opens over the theme tree when a theme is unlocked. app.js fills it
+         in and scatters the sparkles. -->
+    <dialog id="unlock-dialog" class="theme-dialog unlock-dialog" aria-labelledby="unlock-title unlock-name" aria-describedby="unlock-details unlock-fit">
+      <div id="unlock-sparkles" class="unlock-sparkles" aria-hidden="true"></div>
+      <button id="unlock-sound" class="sound-button sound-corner" type="button" aria-label="Sound" aria-pressed="true">
+        <svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="sound-speaker" d="M4 9h4l5-4v14l-5-4H4z"/>
+          <path class="sound-waves" d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/>
+          <path class="sound-cross" d="M16 9.5l5 5M21 9.5l-5 5"/>
+        </svg>
+      </button>
+      <h2 id="unlock-title" class="theme-dialog-title">Theme unlocked</h2>
+      <div class="unlock-halo" aria-hidden="true">
+        <span id="unlock-picture" class="unlock-picture"></span>
+      </div>
+      <p id="unlock-name" class="unlock-name"></p>
+      <p id="unlock-details" class="unlock-details"><span id="unlock-branch"></span><span aria-hidden="true"> · </span><span class="visually-hidden">, </span><span id="unlock-tiers"></span></p>
+      <p id="unlock-fit" class="unlock-fit" hidden></p>
+      <div class="unlock-actions">
+        <button id="unlock-yes" type="button"></button>
+        <button id="unlock-no" class="theme-close" type="button">Not now</button>
+      </div>
+    </dialog>
+
     <dialog id="colors-dialog" class="theme-dialog colors-dialog" aria-labelledby="colors-dialog-title">
       <h2 id="colors-dialog-title" class="theme-dialog-title">Colors</h2>
       <div id="colors-list" class="colors-list" role="radiogroup" aria-labelledby="colors-dialog-title"></div>
+      <!-- Pressed while sound is on. So far only unlocking a theme makes a sound. -->
+      <button id="sound-button" class="sound-button sound-setting" type="button" aria-pressed="true">
+        <svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="sound-speaker" d="M4 9h4l5-4v14l-5-4H4z"/>
+          <path class="sound-waves" d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/>
+          <path class="sound-cross" d="M16 9.5l5 5M21 9.5l-5 5"/>
+        </svg>
+        <span>Sound</span>
+        <span class="sound-state" aria-hidden="true">On</span>
+      </button>
       <button id="colors-close" class="theme-close" type="button">Close</button>
     </dialog>
 

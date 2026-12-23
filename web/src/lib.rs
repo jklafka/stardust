@@ -1,4 +1,4 @@
-//! WebAssembly exports for the web version. `web/www/app.js` is the other side
+//! WebAssembly exports for the page. `web/www/app.js` is the other side
 //! of this interface, so change the two together.
 //!
 //! These are plain exported functions rather than wasm-bindgen bindings, so
@@ -69,6 +69,24 @@ impl Session {
             self.tetris.can_switch_theme()
         } else {
             self.game.can_switch_theme()
+        }
+    }
+
+    /// Whether the current game allows unlocking themes now.
+    fn can_unlock(&self) -> bool {
+        if self.playing_tetris {
+            self.tetris.can_unlock()
+        } else {
+            self.game.can_unlock()
+        }
+    }
+
+    /// Unlocks a node if the current game allows it now. See `Game::unlock`.
+    fn unlock(&mut self, node: usize) -> bool {
+        if self.playing_tetris {
+            self.tetris.unlock(&mut self.unlocks, node)
+        } else {
+            self.game.unlock(&mut self.unlocks, node)
         }
     }
 
@@ -750,12 +768,19 @@ pub extern "C" fn stardust_node_available(node: u32) -> u32 {
     with_session(|session| session.unlocks.is_available(node as usize) as u32)
 }
 
+/// Whether the current game allows unlocking themes now: before the first
+/// move, while the win message shows, or when the game is over.
+#[unsafe(no_mangle)]
+pub extern "C" fn stardust_can_unlock() -> u32 {
+    with_session(|session| session.can_unlock() as u32)
+}
+
 /// Unlocks a node and spends its cost. Returns 1 if it was unlocked now, and 0
-/// if it was already, isn't available yet or costs more than the stardust.
-/// Allowed at any time, even mid-game.
+/// if it was already, isn't available yet, costs more than the stardust, or
+/// the game doesn't allow unlocking now (see `stardust_can_unlock`).
 #[unsafe(no_mangle)]
 pub extern "C" fn stardust_unlock(node: u32) -> u32 {
-    with_session(|session| session.unlocks.unlock(node as usize) as u32)
+    with_session(|session| session.unlock(node as usize) as u32)
 }
 
 fn stardust_theme_of(session: &Session) -> u32 {
@@ -1446,6 +1471,38 @@ mod tests {
         assert_eq!(stardust_unlocks_refund(0), 1);
         assert_eq!(stardust_unlocks_refund(stardust_retired_count()), 0);
         assert_eq!(stardust_dust(), 5 + tree::RETIRED[0].cost);
+    }
+
+    #[test]
+    fn unlocking_waits_until_themes_can_switch() {
+        let _turn = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
+        stardust_init(1, 0);
+        let fusion = tree::node_index("fusion").unwrap() as u32;
+        let botany = tree::node_index("botany").unwrap() as u32;
+        with_session(|session| {
+            session.unlocks.earn(1000);
+            session.game.board = Board::from_rows([[1, 1, 0, 0], [0; 4], [0; 4], [0; 4]]);
+        });
+        assert_eq!(stardust_can_unlock(), 1);
+        assert_eq!(stardust_try_move(2), 1);
+        // Mid-game, an affordable node stays locked and nothing is spent.
+        assert_eq!(stardust_can_unlock(), 0);
+        assert_eq!(stardust_unlock(fusion), 0);
+        assert_eq!(stardust_node_unlocked(fusion), 0);
+        assert_eq!(stardust_dust(), 1000);
+        // A new game allows it again.
+        stardust_new_game();
+        assert_eq!(stardust_can_unlock(), 1);
+        assert_eq!(stardust_unlock(fusion), 1);
+
+        // Tetris follows its own switching rule.
+        assert_eq!(stardust_set_mode(TETRIS_MODE as u32, 0), 1);
+        assert_eq!(stardust_can_unlock(), 1);
+        lock_a_piece();
+        assert_eq!(stardust_can_unlock(), 0);
+        assert_eq!(stardust_unlock(botany), 0);
+        stardust_new_game();
+        assert_eq!(stardust_unlock(botany), 1);
     }
 
     #[test]
