@@ -1466,11 +1466,12 @@ mod tests {
         assert_eq!(stardust_tier_glyph(5, 11), '📱' as u32);
         assert_eq!(stardust_tier_glyph(6, 11), '🌸' as u32);
         assert_eq!(stardust_tier_glyph(7, 11), '🦣' as u32);
-        assert_eq!(stardust_tier_glyph(8, 11), '🐉' as u32);
-        assert_eq!(stardust_tier_glyph(9, 11), '🎤' as u32);
-        assert_eq!(stardust_tier_count(13), 11); // Syntax has no extra tier.
-        assert_eq!(stardust_tier_glyph(13, 10), '💎' as u32);
-        assert_eq!(stardust_tier_glyph(13, 11), 0);
+        assert_eq!(stardust_tier_glyph(8, 11), '🧍' as u32);
+        assert_eq!(stardust_tier_glyph(9, 11), '🐉' as u32);
+        assert_eq!(stardust_tier_glyph(10, 11), '🎤' as u32);
+        assert_eq!(stardust_tier_count(14), 11); // Syntax has no extra tier.
+        assert_eq!(stardust_tier_glyph(14, 10), '💎' as u32);
+        assert_eq!(stardust_tier_glyph(14, 11), 0);
         assert_eq!(stardust_tier_glyph(past, 0), 0);
         assert_eq!(stardust_tier_name_len(0, 12), 0);
         assert!(stardust_tier_name_ptr(0, 12).is_null());

@@ -217,6 +217,24 @@
   --tile-12: #d7ffff; --ink-12: #000;
 }
 
+/* The hominins theme only swaps the tile colors, from desert sand through
+   woodland, savanna and campfire night to Ice Age frost and a cave of stars.
+   Each background sets off the tier's sprite, and the ink is readable on it. */
+:root[data-theme="hominins"] {
+  --tile-1: #d7af87; --ink-1: #000;
+  --tile-2: #afaf5f; --ink-2: #000;
+  --tile-3: #5f875f; --ink-3: #fff;
+  --tile-4: #d7af5f; --ink-4: #000;
+  --tile-5: #d7d7af; --ink-5: #000;
+  --tile-6: #875f5f; --ink-6: #fff;
+  --tile-7: #afaf87; --ink-7: #000;
+  --tile-8: #005f5f; --ink-8: #fff;
+  --tile-9: #5f8787; --ink-9: #fff;
+  --tile-10: #afd7d7; --ink-10: #000;
+  --tile-11: #5f5f87; --ink-11: #fff;
+  --tile-12: #ffd700; --ink-12: #000;
+}
+
 /* The dynasties theme only swaps the tile colors. Each background sets off the
    dynasty's sprite, and the ink is readable on it. */
 :root[data-theme="dynasties"] {
