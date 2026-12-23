@@ -1,6 +1,7 @@
 /target/
 /web/www/stardust.wasm
 /web/www/index.html
+/web/www/themes/
 /.wrangler/
 /.dev.vars*
 /.env*

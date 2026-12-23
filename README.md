@@ -20,7 +20,7 @@ rustup toolchain install stable --target wasm32-unknown-unknown
 python3 -m http.server -d web/www 8000
 ```
 
-Then open <http://localhost:8000>. After building, `web/www` is a complete static site that any web host can serve.
+Then open <http://localhost:8000>. After building, `web/www` is a complete static site that any web host can serve. Each theme's pictures and facts are in their own file under `web/www/themes`, which the page loads only when you use that theme.
 
 ## How to play
 

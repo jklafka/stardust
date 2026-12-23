@@ -10,6 +10,10 @@ const BEST_KEY = "stardust-best"; // The first mode's. Other modes add their id.
 const GAME_KEY = "stardust-game";
 const THEME_KEY = "stardust-theme";
 const COLORS_KEY = "stardust-colors"; // Also read by the script in index.html's head.
+const DEFAULT_THEME = "scale"; // The first theme in core's THEMES.
+const TOP_TILES = "top-tiles"; // The file with every theme's top tile, for the theme tree.
+const THEME_FILE_TIMEOUT_MS = 30000;
+const THEME_FILE_RETRY_MS = 5000; // At least this long between tries while playing.
 const SOUND_KEY = "stardust-sound"; // "off" when muted. Sound is on by default.
 // Page color schemes. style.css defines each one, and web/src/colors.rs checks
 // their contrast. Auto follows the device: Stardust Night or Catppuccin Latte.
@@ -78,6 +82,10 @@ let chosenTier = null; // A tier index the player picked to read about, or null 
 let tetris = null; // Tetris's drawing and input. See tetris.js.
 let trackpad = null; // Reads two-finger swipes. See trackpad.js.
 let lastLevel = 0; // Tetris's level when the page last caught up, to announce new ones.
+
+const themeFiles = new Map(); // Requests for theme files, running or done, by file name.
+const themeFilesUsed = new Set(); // Names of the files being waited for or already in `themes`.
+const themeFilesFailed = new Map(); // When each file last failed, by name.
 
 const isTetris = () => modes[game.stardust_mode()].tetris;
 
@@ -186,6 +194,18 @@ function loadTheme() {
   }
 }
 
+// The saved theme's file, asked for before the game has loaded, so the two
+// download together. A wrong guess, such as a locked theme, only wastes it.
+function requestSavedTheme() {
+  let id = null;
+  try {
+    id = cloud.getItem(THEME_KEY);
+  } catch {
+    // Blocked storage means the default theme.
+  }
+  requestThemeFile(/^[a-z0-9-]+$/.test(id ?? "") ? id : DEFAULT_THEME);
+}
+
 function saveTheme() {
   try {
     cloud.setItem(THEME_KEY, themes[currentTheme].id);
@@ -242,18 +262,17 @@ function readModes(memory) {
   });
 }
 
+// Every theme, drawn with glyphs and with no facts until its file arrives. See
+// needThemeFile.
 function readThemes(memory) {
   const text = (ptr, len) => readText(memory, ptr, len);
-  return Array.from({ length: game.stardust_theme_count() }, (_, theme) => ({
-    id: text(game.stardust_theme_id_ptr(theme), game.stardust_theme_id_len(theme)),
-    name: text(game.stardust_theme_name_ptr(theme), game.stardust_theme_name_len(theme)),
-    win: text(game.stardust_theme_win_ptr(theme), game.stardust_theme_win_len(theme)),
-    tiers: Array.from({ length: game.stardust_tier_count(theme) }, (_, tier) => ({
+  return Array.from({ length: game.stardust_theme_count() }, (_, theme) => {
+    const tiers = Array.from({ length: game.stardust_tier_count(theme) }, (_, tier) => ({
+      key: `${theme}:${tier}`, // Marks its pictures on the page, so they can be replaced.
       glyph: String.fromCodePoint(game.stardust_tier_glyph(theme, tier)),
-      sprite: readSprite(theme, tier),
-      label: game.stardust_tier_has_label(theme, tier)
-        ? text(game.stardust_tier_label_ptr(theme, tier), game.stardust_tier_label_len(theme, tier))
-        : null,
+      sprite: null,
+      label: null,
+      fact: "",
       // The short name fits the smallest tiles. Everything here shows the
       // full name, and tiles fall back to the short one when it's too wide.
       name: text(
@@ -264,12 +283,17 @@ function readThemes(memory) {
         game.stardust_tier_full_name_ptr(theme, tier),
         game.stardust_tier_full_name_len(theme, tier),
       ),
-      fact: text(
-        game.stardust_tier_fact_ptr(theme, tier),
-        game.stardust_tier_fact_len(theme, tier),
-      ),
-    })),
-  }));
+    }));
+    return {
+      id: text(game.stardust_theme_id_ptr(theme), game.stardust_theme_id_len(theme)),
+      name: text(game.stardust_theme_name_ptr(theme), game.stardust_theme_name_len(theme)),
+      win: text(game.stardust_theme_win_ptr(theme), game.stardust_theme_win_len(theme)),
+      tiers,
+      // The top tile again, for the theme's own picture. It can arrive before
+      // the rest, and the tiles shouldn't mix a sprite with glyphs.
+      top: { ...tiers[tiers.length - 1], key: `${theme}:top` },
+    };
+  });
 }
 
 // The theme tree: each node's theme, cost, requirements, place and branch.
@@ -298,17 +322,112 @@ function readRetired(memory) {
   }));
 }
 
-// A tier's sprite as image data, or null if it's drawn with its glyph.
-function readSprite(theme, tier) {
-  if (!game.stardust_tier_has_sprite(theme, tier)) return null;
-  const width = game.stardust_sprite_width();
-  const image = new ImageData(width, game.stardust_sprite_height());
-  image.data.forEach((_, byte) => {
-    const index = byte >> 2;
-    const pixel = game.stardust_tier_sprite_pixel(theme, tier, index % width, Math.floor(index / width));
-    image.data[byte] = [(pixel >> 16) & 255, (pixel >> 8) & 255, pixel & 255, pixel ? 255 : 0][byte & 3];
+// Fetches one of the files web/src/themes.rs writes. The only place that knows
+// where they come from. An unknown path gets 404.html with status 404, and
+// anything else that isn't JSON fails to parse, so both count as failures.
+async function fetchThemeFile(name) {
+  const release = new URL(import.meta.url).search;
+  const response = await fetch(new URL(`themes/${name}.json${release}`, import.meta.url), {
+    signal: AbortSignal.timeout(THEME_FILE_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+// Starts a request, or shares the one for the same file. Failed ones are forgotten.
+function requestThemeFile(name) {
+  if (!themeFiles.has(name)) {
+    const request = fetchThemeFile(name);
+    request.catch(() => themeFiles.delete(name));
+    themeFiles.set(name, request);
+  }
+  return themeFiles.get(name);
+}
+
+// Loads a file into `themes` unless that's done or under way, then updates the
+// page. Play never waits for it: glyphs stand in, and a failure keeps them
+// until the file is next needed.
+async function needThemeFile(name, read) {
+  if (themeFilesUsed.has(name)) return;
+  themeFilesUsed.add(name);
+  try {
+    read(await requestThemeFile(name));
+  } catch (error) {
+    console.warn(`Couldn't load the theme file ${name}.`, error);
+    themeFiles.delete(name); // It may have arrived but be malformed.
+    themeFilesUsed.delete(name);
+    themeFilesFailed.set(name, performance.now());
+    return;
+  }
+  refreshPictures();
+  if (name !== themes[currentTheme].id) return; // The player has moved on to another theme.
+  renderFact();
+  tetris.refresh();
+}
+
+// Loads the current theme's facts and pictures. This runs after every move, so
+// it waits a little before trying a failed file again.
+function needCurrentTheme() {
+  const theme = themes[currentTheme];
+  if (performance.now() - themeFilesFailed.get(theme.id) < THEME_FILE_RETRY_MS) return;
+  needThemeFile(theme.id, (file) => readThemeFile(theme, file));
+}
+
+// Puts a theme's file into its tiers: all of it, or nothing if it's malformed.
+function readThemeFile(theme, { tiers }) {
+  if (tiers.length !== theme.tiers.length) throw new Error("wrong number of tiers");
+  const read = tiers.map((tier, i) => {
+    if (typeof tier.fact !== "string") throw new Error("no fact");
+    return { ...readPicture(theme.tiers[i], tier), fact: tier.fact };
+  });
+  read.forEach((tier, i) => Object.assign(theme.tiers[i], tier));
+  const { sprite, label } = read[read.length - 1];
+  Object.assign(theme.top, { sprite, label });
+}
+
+// Puts every theme's top tile into `themes`, skipping any that doesn't match.
+function readTopTiles(file) {
+  for (const theme of themes) {
+    try {
+      Object.assign(theme.top, readPicture(theme.top, file[theme.id]));
+    } catch {
+      // Its glyph, or the sprite from its own file, stays.
+    }
+  }
+}
+
+// A tier's sprite and label from a file. A page left open since an older
+// release gets newer files, so the names must match the tiers it knows.
+function readPicture(tier, { name, sprite, label }) {
+  if (name !== tier.name) throw new Error(`${name} isn't ${tier.name}`);
+  if (label !== undefined && typeof label !== "string") throw new Error("not a label");
+  return { sprite: sprite ? readSprite(sprite) : null, label: label ?? null };
+}
+
+// A sprite as image data. Characters that aren't in its palette are transparent.
+function readSprite({ palette, rows }) {
+  const width = rows[0].length;
+  if (!rows.every((row) => typeof row === "string" && row.length === width)) throw new Error("not a sprite");
+  const image = new ImageData(width, rows.length);
+  const pixels = new DataView(image.data.buffer);
+  [...rows.join("")].forEach((char, i) => {
+    if (Object.hasOwn(palette, char)) pixels.setUint32(i * 4, Number.parseInt(`${palette[char]}ff`, 16));
   });
   return image;
+}
+
+// Swaps the glyphs on the page for sprites or labels that have arrived since.
+// Only the pictures change, in place, so a sliding tile keeps sliding and a
+// focused button keeps its focus.
+function refreshPictures() {
+  for (const old of document.querySelectorAll(".glyph[data-picture]")) {
+    const [theme, index] = old.dataset.picture.split(":");
+    const tier = index === "top" ? themes[theme].top : themes[theme].tiers[index];
+    if (!tier.sprite && !tier.label) continue;
+    const picture = createPicture(tier);
+    if (old.hasAttribute("aria-hidden")) picture.setAttribute("aria-hidden", "true");
+    old.replaceWith(picture);
+  }
 }
 
 // A canvas rather than an image: tiles are redrawn after every move, and a canvas
@@ -347,7 +466,9 @@ function createLabel(text) {
 function createPicture(tier) {
   if (tier.sprite) return createSprite(tier.sprite);
   if (tier.label) return createLabel(tier.label);
-  return createPart("glyph", tier.glyph);
+  const glyph = createPart("glyph", tier.glyph);
+  glyph.dataset.picture = tier.key; // So refreshPictures can replace it.
+  return glyph;
 }
 
 // The tiers the current board uses, lowest first: a theme's 12, or 11 on a
@@ -390,8 +511,6 @@ function createTile(rank, r, c, effect) {
   tile.style.setProperty("--ink", `var(--ink-${index + 1})`);
   placeTile(tile, r, c);
 
-  tile.classList.toggle("has-sprite", tier.sprite !== null);
-  tile.classList.toggle("has-label", tier.label !== null);
   const name = createPart("name", tier.fullName);
   if (tier.fullName !== tier.name) {
     name.dataset.full = tier.fullName;
@@ -542,6 +661,7 @@ function renderTierList() {
         // still sends the tier a click when the finger lifts.
         if (swipeEnded) return;
         chosenTier = index;
+        needCurrentTheme(); // If its facts failed to load, try again.
         const top = button.getBoundingClientRect().top;
         renderFact();
         // On phones, closing a fact above would move the tier from under the finger.
@@ -564,7 +684,7 @@ function renderTierList() {
 
 // A theme's picture: its top tile, as a sprite, a label or a glyph.
 function themePicture(theme) {
-  return createPicture(theme.tiers[theme.tiers.length - 1]);
+  return createPicture(theme.top);
 }
 
 // A mode's rules in words, such as "5×5: 1 blocked cell, 2 new tiles per move, 12 tiers".
@@ -596,6 +716,7 @@ function renderBoardControl() {
 function renderThemeControl() {
   const allowed = game.stardust_can_switch_theme() === 1;
   const theme = themes[currentTheme];
+  needCurrentTheme();
   document.documentElement.dataset.theme = theme.id;
   if (themeButton.dataset.theme !== theme.id) {
     themeButton.dataset.theme = theme.id;
@@ -774,6 +895,7 @@ function openThemeTree() {
   // The tree opens mid-game too, so a falling Tetris piece pauses behind it.
   if (isTetris()) game.stardust_tetris_set_paused(1);
   settle(); // Nothing should be moving behind the dialog.
+  needThemeFile(TOP_TILES, readTopTiles);
   themeDialog.showModal();
   renderTree();
   const current = tree.findIndex((node) => node.theme === currentTheme);
@@ -864,6 +986,7 @@ function celebrateUnlock(index) {
   yes.hidden = !fits;
   byId("unlock-no").textContent = fits ? "Not now" : "OK";
   unlockDialog.dataset.node = index;
+  needThemeFile(TOP_TILES, readTopTiles); // Does nothing if the tree already loaded it.
   scatterSparkles();
   unlockDialog.showModal();
   (fits ? yes : byId("unlock-no")).focus();
@@ -986,6 +1109,7 @@ function chooseTheme(index) {
   settle(); // Finish any slide first, so nothing animates across the switch.
   currentTheme = index;
   saveTheme();
+  themeFilesFailed.delete(themes[index].id); // Choosing a theme tries a failed file at once.
   renderTierList();
   renderTiles(null);
   renderStats();
@@ -1703,6 +1827,7 @@ function cloudChanged(replace) {
 async function start() {
   // Load the game file from the same release as this script. See web/build.sh.
   const release = new URL(import.meta.url).search;
+  requestSavedTheme();
   const response = await fetch(new URL(`stardust.wasm${release}`, import.meta.url));
   if (!response.ok) throw new Error(`Could not load the game (HTTP ${response.status}).`);
   const [{ instance }, { createTetris }, trackpadModule] = await Promise.all([

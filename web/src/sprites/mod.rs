@@ -33,6 +33,7 @@ mod scifi_works;
 mod syntax;
 mod theories;
 
+#[cfg(test)]
 pub const WIDTH: usize = 16;
 pub const HEIGHT: usize = 24;
 
@@ -42,17 +43,6 @@ pub struct Sprite {
     pub name: &'static str,
     pub palette: &'static [(char, u32)],
     pub rows: [&'static str; HEIGHT],
-}
-
-impl Sprite {
-    /// A pixel as 0xRRGGBB, or None if it's transparent or off the sprite.
-    pub fn pixel(&self, x: usize, y: usize) -> Option<u32> {
-        let wanted = *self.rows.get(y)?.as_bytes().get(x)? as char;
-        self.palette
-            .iter()
-            .find(|(ch, _)| *ch == wanted)
-            .map(|(_, rgb)| *rgb)
-    }
 }
 
 /// Every theme drawn with sprites, by theme id. Each list is in tier order,
@@ -94,6 +84,12 @@ pub fn for_theme(id: &str) -> Option<&'static [Sprite]> {
         .iter()
         .find(|(theme, _)| *theme == id)
         .map(|(_, sprites)| *sprites)
+}
+
+/// The ids of the themes listed above.
+#[cfg(test)]
+pub fn ids() -> impl Iterator<Item = &'static str> {
+    THEMED.iter().map(|(theme, _)| *theme)
 }
 
 #[cfg(test)]
@@ -167,14 +163,5 @@ mod tests {
         assert!(for_theme("theories").is_some());
         assert!(for_theme("syntax").is_some());
         assert!(for_theme("nope").is_none());
-    }
-
-    #[test]
-    fn pixels_read_from_the_drawing() {
-        let bard = &fantasy::FANTASY[0];
-        assert_eq!(bard.pixel(0, 0), None); // transparent
-        assert_eq!(bard.pixel(10, 0), Some(0xe84838)); // feather
-        assert_eq!(bard.pixel(WIDTH, 0), None);
-        assert_eq!(bard.pixel(0, HEIGHT), None);
     }
 }
