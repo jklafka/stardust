@@ -119,7 +119,7 @@ The game is live at https://stardust.jklafka.cloud. It's a Cloudflare Pages proj
 
 GitHub Actions (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo test`, the backend tests and the web build, on every PR and every push to `main`. It doesn't run clippy or test the page in a browser, and `main` has no branch protection, so GitHub won't block a merge on its own. Never push directly to `main`.
 
-1. Work on a branch.
+1. Work on a branch. Never check out `main` in a linked worktree: Git allows a branch in only one worktree at a time, so that blocks the main checkout from switching to it, and `gh pr merge` from updating it. Start a worktree on a new branch (`git worktree add -b <branch> <path> origin/main`), or use `--detach` to only look at `main`.
 2. Before opening a PR, make sure `cargo fmt --check`, `cargo test` and `cargo clippy --all-targets -- -D warnings` pass. For web changes, also check them in a browser as above.
 3. Open a PR that explains what changed, what was tested, and what wasn't.
 4. Wait for CI (`gh pr checks --watch`). Once it passes, you may merge without further sign-off: `gh pr merge --squash --delete-branch`
