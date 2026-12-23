@@ -1056,9 +1056,42 @@ pub enum Direction {
     Right,
 }
 
-/// Points for creating a tile: 1, 2, 4, ... 1024.
-pub fn tile_value(rank: u8) -> u32 {
-    1 << (rank - 1)
+/// The lowest rank that earns stardust when it's made.
+const FIRST_DUST_RANK: u8 = 6;
+
+/// Stardust earned for making a tile: 1 at rank 6, doubling with each rank
+/// above it, so rank 11 earns 32. Lower ranks earn nothing. A game's score is
+/// the stardust earned in it, so a decent 4x4 game scores about 100.
+pub fn tile_dust(rank: u8) -> u32 {
+    rank.checked_sub(FIRST_DUST_RANK)
+        .map_or(0, |above| 1 << above)
+}
+
+/// All the stardust that went into a tile. It took two tiles of the rank
+/// below, and spawned tiles are always too low to have earned any.
+fn dust_within(rank: u8) -> u32 {
+    (FIRST_DUST_RANK..=rank).fold(0, |below, made| 2 * below + tile_dust(made))
+}
+
+/// The score of the game that led to this board, which its tiles alone tell.
+pub fn score_of(board: &Board) -> u32 {
+    board.cells().map(|(r, c)| dust_within(board[r][c])).sum()
+}
+
+/// Roughly what a best score from before December 2026 is in stardust. Scores
+/// were points then: 1 for making a tile of rank 1, doubling with each rank.
+/// This finds the tiles a board with that many points most likely held.
+pub fn dust_from_points(points: u32) -> u32 {
+    let mut left = points as u64 * 10;
+    let mut dust = 0;
+    for rank in (FIRST_DUST_RANK..=MAX_RANK).rev() {
+        // A tile holds rank - 1 points for each unit of its size, less about
+        // 0.2 because some tiles spawn at rank 2 without a merge. In tenths.
+        let within = (rank as u64 * 10 - 12) << (rank - 1);
+        dust += dust_within(rank) * (left / within) as u32;
+        left %= within;
+    }
+    dust
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1075,6 +1108,7 @@ pub struct MoveResult {
     /// Every tile that was on the board before the move.
     pub slides: Vec<Slide>,
     pub merged: Vec<Cell>,
+    /// Stardust earned by the merges.
     pub gained: u32,
 }
 
@@ -1121,7 +1155,7 @@ pub fn slide(board: &Board, direction: Direction, top_rank: u8) -> MoveResult {
                 Some(to) if rank < top_rank && result.board[to.0][to.1] == rank => {
                     result.board[to.0][to.1] = rank + 1;
                     result.merged.push(to);
-                    result.gained += tile_value(rank + 1);
+                    result.gained += tile_dust(rank + 1);
                     mergeable = false;
                     to
                 }
@@ -1174,6 +1208,7 @@ impl Rng {
 
 pub struct Game {
     pub board: Board,
+    /// Stardust earned in this game.
     pub score: u32,
     /// The best score on this game's mode.
     pub best: u32,
@@ -1418,7 +1453,7 @@ mod tests {
             .cells()
             .map(|(r, c)| board[r][c])
             .filter(|&rank| rank != 0)
-            .map(tile_value)
+            .map(|rank| 1 << (rank - 1))
             .sum()
     }
 
@@ -1920,7 +1955,7 @@ mod tests {
     #[test]
     fn values_double_up_the_hierarchy() {
         for rank in 1..=MAX_RANK {
-            assert_eq!(tile_value(rank), 2u32.pow(rank as u32 - 1));
+            assert_eq!(tile_dust(rank), 2u32.pow(rank as u32 - 1) / 32);
         }
     }
 
@@ -2061,8 +2096,54 @@ mod tests {
     }
 
     #[test]
-    fn score_is_value_of_created_tile() {
-        assert_eq!(slide(&row([1, 1, 3, 3]), Left, T).gained, 2 + 8);
+    fn score_is_stardust_from_merges_of_rank_six_and_up() {
+        let board = Board::from_rows([[5, 5, 6, 6], [10, 10, 1, 1], [0; 4], [0; 4]]);
+        // Rank 6 earns 1, rank 7 earns 2, rank 11 earns 32 and rank 2 nothing.
+        assert_eq!(slide(&board, Left, T).gained, 1 + 2 + 32);
+        assert_eq!(slide(&row([1, 1, 4, 4]), Left, T).gained, 0);
+    }
+
+    /// Plays a whole game without much thought, and returns it with the points
+    /// it would have scored before scores were stardust.
+    fn played(seed: u64, mode: &'static Mode) -> (Game, u32) {
+        let mut game = Game::with_mode(seed, 0, mode);
+        let mut points = 0;
+        while let Some((result, _)) = [Down, Left, Right, Up]
+            .into_iter()
+            .find_map(|direction| game.try_move(direction))
+        {
+            let made = result.merged.iter().map(|&(r, c)| result.board[r][c]);
+            points += made.map(|rank| 1 << (rank - 1)).sum::<u32>();
+        }
+        (game, points)
+    }
+
+    #[test]
+    fn a_board_tells_its_score() {
+        for seed in 0..60 {
+            for mode in &MODES {
+                let (game, _) = played(seed, mode);
+                assert_eq!(score_of(&game.board), game.score);
+            }
+        }
+        assert_eq!(score_of(&row([5, 6, 7, 11])), 1 + 4 + 192);
+    }
+
+    #[test]
+    fn old_best_scores_convert_to_about_the_same_game() {
+        // These games are weak, which is where it's least exact.
+        let games = 200;
+        let (mut converted, mut scored) = (0, 0);
+        for seed in 0..games {
+            let (game, points) = played(seed, &MODES[0]);
+            converted += dust_from_points(points);
+            scored += game.score;
+        }
+        assert!(converted.abs_diff(scored) < 4 * games as u32);
+        // Making only a rank 11 tile, from tiles that all spawned at rank 1.
+        assert!((192..=196).contains(&dust_from_points(10 * 1024)));
+        assert_eq!(dust_from_points(0), 0);
+        dust_from_points(u32::MAX); // Doesn't overflow.
     }
 
     #[test]
@@ -2150,7 +2231,7 @@ mod tests {
     #[test]
     fn move_spawns_one_tile_and_scores() {
         let mut game = Game::new(1, 0);
-        game.board = row([1, 1, 0, 0]);
+        game.board = row([6, 6, 0, 0]);
         let (_, spawned) = game.try_move(Left).unwrap();
         assert_eq!(spawned.len(), 1);
         assert_eq!((game.score, game.best), (2, 2));

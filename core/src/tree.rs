@@ -4,7 +4,7 @@
 //! default theme, is unlocked at first. Players unlock nodes only when the
 //! game allows switching themes, through `Game::unlock`.
 
-use crate::{MoveResult, theme_index, tile_value};
+use crate::theme_index;
 
 /// A group of related themes. The page labels each branch's rows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,7 +57,7 @@ const fn node(
 }
 
 // The first unlock takes about one decent 4x4 game, and each step deeper costs
-// more. See `dust_for_move`.
+// more. See `tile_dust`.
 const STEP_1: u32 = 100;
 const STEP_2: u32 = 250;
 const STEP_3: u32 = 500;
@@ -136,18 +136,6 @@ pub fn requirements(node: usize) -> impl Iterator<Item = usize> {
         .map_or(&[][..], |n| n.requires)
         .iter()
         .filter_map(|id| node_index(id))
-}
-
-/// Stardust earned for a move: each merge that makes a tile of rank 6 or
-/// higher earns 1, doubling with each rank above that (rank 11 earns 32).
-/// That's a 32nd of the points those merges score, so a decent 4x4 game earns
-/// about 100 and reaching the top tile about twice that.
-pub fn dust_for_move(result: &MoveResult) -> u32 {
-    result
-        .merged
-        .iter()
-        .map(|&(r, c)| tile_value(result.board[r][c]) / 32)
-        .sum()
 }
 
 /// Where each node sits when the tree is drawn: (column, row). The column is
@@ -281,7 +269,7 @@ impl Unlocks {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Board, Direction, THEMES, slide};
+    use crate::THEMES;
     use std::collections::HashSet;
 
     #[test]
@@ -408,20 +396,6 @@ mod tests {
         assert!(!unlocks.is_available(theories));
         assert!(unlocks.theme_unlocked("theories"));
         assert_eq!(unlocks.dust(), 0, "restoring spends nothing");
-    }
-
-    #[test]
-    fn stardust_comes_from_merges_of_rank_six_and_up() {
-        let board = Board::from_rows([[5, 5, 6, 6], [10, 10, 1, 1], [0; 4], [0; 4]]);
-        let result = slide(&board, Direction::Left, 11);
-        // Rank 6 earns 1, rank 7 earns 2, rank 11 earns 32 and rank 2 nothing.
-        assert_eq!(dust_for_move(&result), 1 + 2 + 32);
-        let quiet = slide(
-            &Board::from_rows([[1, 1, 4, 4], [0; 4], [0; 4], [0; 4]]),
-            Direction::Left,
-            11,
-        );
-        assert_eq!(dust_for_move(&quiet), 0);
     }
 
     #[test]

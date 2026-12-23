@@ -5,8 +5,10 @@ const cloud = await import("./cloud.js" + new URL(import.meta.url).search);
 
 const SLIDE_MS = 200; // Keep in step with --slide-ms in style.css.
 const SWIPE_MIN_PX = 24;
+const TOAST_MS = 6000;
 const HELP_LINGER_MS = 200; // Time for the pointer to cross from "?" to its popover.
-const BEST_KEY = "stardust-best"; // The first mode's. Other modes add their id.
+const BEST_KEY = "stardust-best-dust"; // Each mode adds its id.
+const POINTS_KEY = "stardust-best"; // Best scores from when they were points. See loadBest.
 const GAME_KEY = "stardust-game";
 const THEME_KEY = "stardust-theme";
 const COLORS_KEY = "stardust-colors"; // Also read by the script in index.html's head.
@@ -84,12 +86,18 @@ const themeFiles = new Map(); // Requests for theme files, running or done, by f
 const themeFilesUsed = new Set(); // Names of the files being waited for or already in `themes`.
 const themeFilesFailed = new Map(); // When each file last failed, by name.
 
-// Each mode keeps its own best score. The first mode's key predates modes.
-const bestKey = (mode) => (mode === 0 ? BEST_KEY : `${BEST_KEY}-${modes[mode].id}`);
+// Each mode keeps its own best score, in stardust.
+const bestKey = (mode) => `${BEST_KEY}-${modes[mode].id}`;
+
+// Until December 2026 scores were points, under other keys. Those keys stay as
+// they are, because pages left open since then still write them, and they're
+// converted each time. The first mode's has no id, because it predates modes.
+const pointsKey = (mode) => (mode === 0 ? POINTS_KEY : `${POINTS_KEY}-${modes[mode].id}`);
 
 function loadBest(mode) {
+  const read = (key) => Number.parseInt(cloud.getItem(key), 10) || 0;
   try {
-    return Number.parseInt(cloud.getItem(bestKey(mode)), 10) || 0;
+    return Math.max(read(bestKey(mode)), game.stardust_dust_from_points(read(pointsKey(mode))));
   } catch {
     return 0; // Storage can be blocked; the game still works without it.
   }
@@ -156,6 +164,7 @@ function restoreGame() {
       if (blocked.includes(index)) game.stardust_restore_block(index);
       else game.stardust_restore_cell(index, rank);
     });
+    // The score isn't restored: the board tells it, and older saves hold points.
     // Version 1 didn't count moves. A game with a score had moves; one without
     // is treated as untouched.
     let moves;
@@ -165,7 +174,7 @@ function restoreGame() {
       moves = saved.moves;
       if (!Number.isInteger(moves) || moves < 0 || moves > 0xffffffff) return false;
     }
-    return game.stardust_restore_commit(score, won ? 1 : 0, continued ? 1 : 0, moves) === 1;
+    return game.stardust_restore_commit(won ? 1 : 0, continued ? 1 : 0, moves) === 1;
   } catch {
     return false;
   }
@@ -670,16 +679,13 @@ function renderBoardControl() {
   boardButton.textContent = modes[mode].name;
   boardButton.title = describeMode(mode);
   byId("board-rules").textContent = describeMode(mode);
-  boardButton.disabled = !allowed;
-  boardButton.setAttribute("aria-describedby", allowed ? "board-rules" : "board-rules theme-note");
+  // Not `disabled`, so that pressing it can say why it doesn't work now.
+  boardButton.setAttribute("aria-disabled", String(!allowed));
 }
 
-// Shows which theme is current, the stardust to spend, and whether the theme
-// can be changed now. The button always opens the theme tree, so players can
-// look at it mid-game, and the note says when themes can be chosen and
-// unlocked.
+// Shows which theme is current and the stardust to spend. The button always
+// opens the theme tree, so players can look at it mid-game.
 function renderThemeControl() {
-  const allowed = game.stardust_can_switch_theme() === 1;
   const theme = themes[currentTheme];
   needCurrentTheme();
   document.documentElement.dataset.theme = theme.id;
@@ -691,9 +697,6 @@ function renderThemeControl() {
     byId("info-title").textContent = theme.name;
   }
   byId("dust-count").textContent = game.stardust_dust();
-  if (allowed) themeButton.removeAttribute("aria-describedby");
-  else themeButton.setAttribute("aria-describedby", "theme-note");
-  byId("theme-note").hidden = allowed;
   renderBoardControl();
 }
 
@@ -783,7 +786,7 @@ function describeNode(index) {
     if (fit) return `${about} Unlocked, but it can't be played on this board.`;
     return game.stardust_can_switch_theme() === 1
       ? `${about} Unlocked. Press to use it.`
-      : `${about} Unlocked. Themes can be changed before the first move or when the game ends.`;
+      : `${about} Unlocked.`;
   }
   if (state === "affordable") return `${about} Press to unlock it for ${node.cost} stardust.`;
   if (state === "waiting") return `${about} Costs ${node.cost} stardust, which you have. ${WAITING_NOTE}`;
@@ -885,7 +888,7 @@ function pressNode(index) {
       chooseTheme(node.theme);
       themeDialog.close();
     } else {
-      say(`${name} is unlocked. Themes can be changed before the first move or when the game ends.`);
+      showToast(MID_GAME_NOTE);
     }
   } else if (state === "affordable" && game.stardust_unlock(index) === 1) {
     playChime(); // First, while the press still counts as a user gesture.
@@ -895,7 +898,7 @@ function pressNode(index) {
     say(`Unlocked ${name} for ${node.cost} stardust.`);
     celebrateUnlock(index);
   } else if (state === "waiting") {
-    say(`${name} costs ${node.cost} stardust, which you have. ${WAITING_NOTE} Themes unlock before the first move, after a win, or when the game is over.`);
+    showToast(MID_GAME_NOTE);
   } else {
     say(`${name} is locked. ${lockedReason(index)}`);
   }
@@ -1094,7 +1097,34 @@ function chooseMode(index) {
   byId("status").textContent = `New game. ${describeMode(index)}.`;
 }
 
-const nextMode = () => (game.stardust_mode() + 1) % modes.length;
+const MID_GAME_NOTE = "Themes and boards can be changed, and themes unlocked, before the first move or when the game ends.";
+
+// Moves to the next board, or says why the game doesn't allow it now.
+function changeBoard() {
+  if (game.stardust_can_switch_mode() === 1) chooseMode((game.stardust_mode() + 1) % modes.length);
+  else showToast(MID_GAME_NOTE);
+}
+
+let toastTimer = null;
+
+// Shows a message for a few seconds. It moves into the open dialog, if there is
+// one, because a dialog hides the rest of the page from screen readers.
+function showToast(text) {
+  const toast = byId("toast");
+  hideToast();
+  ([...document.querySelectorAll("dialog[open]")].at(-1) ?? document.querySelector(".app")).append(toast);
+  toast.classList.add("open");
+  toast.showPopover?.();
+  toast.textContent = text;
+  toastTimer = setTimeout(hideToast, TOAST_MS);
+}
+
+function hideToast() {
+  const toast = byId("toast");
+  clearTimeout(toastTimer);
+  toast.classList.remove("open");
+  toast.hidePopover?.();
+}
 
 // Finishes any running animation, so fast input never waits for one.
 function settle() {
@@ -1180,7 +1210,7 @@ function onKeyDown(event) {
     event.preventDefault();
     openThemeTree();
   } else if (event.key === "b" || event.key === "B") {
-    chooseMode(nextMode());
+    changeBoard();
   } else if ((event.key === "c" || event.key === "C") && overlayKind === "win") {
     continuePlaying();
   } else if (event.key === "Escape") {
@@ -1347,7 +1377,7 @@ function placeControls() {
     if (phone.matches) slot.append(part);
     else homes.get(part).after(part);
   }
-  if (!phone.matches) byId("tiers").after(tierFact);
+  if (!phone.matches) byId("tiers").append(tierFact);
 }
 
 function openSheet(dialog) {
@@ -1621,7 +1651,7 @@ function buildPage() {
     if (themeDialog.open) nodeButtons()[Number(unlockDialog.dataset.node)]?.focus();
   });
 
-  boardButton.addEventListener("click", () => chooseMode(nextMode()));
+  boardButton.addEventListener("click", changeBoard);
 
   soundOn = loadSound();
   renderSoundButtons();
@@ -1700,8 +1730,9 @@ async function start() {
   game = instance.exports;
 
   const [seed] = crypto.getRandomValues(new Uint32Array(1));
-  game.stardust_init(seed, loadBest(0));
+  game.stardust_init(seed, 0);
   modes = readModes(game.memory);
+  game.stardust_raise_best(loadBest(0)); // Its key needs the mode's id.
   themes = readThemes(game.memory);
   tree = readTree(game.memory);
   retired = readRetired(game.memory);

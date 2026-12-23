@@ -92,7 +92,7 @@ queued too, and the Account button then says "Sign in again".
 number of times:
 
 - Themes: every theme unlocked on any device.
-- Best scores: the highest per board. Statistics: the highest per device
+- Best scores: the highest per board, and the same for the older ones in points. Statistics: the highest per device
   counter, added up.
 - Stardust: `stardust-ledger` holds lifetime earnings per installation, a base
   for earnings from before it existed, and what each unlocked theme cost. The
