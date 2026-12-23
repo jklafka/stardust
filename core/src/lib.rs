@@ -101,7 +101,7 @@ impl Theme {
 pub const MAX_FACT_CHARS: usize = 700;
 
 /// Every theme. The first is the default.
-pub const THEMES: [Theme; 26] = [
+pub const THEMES: [Theme; 27] = [
     // The page draws these tiers as sprites. See web/src/sprites/.
     Theme {
         id: "scale",
@@ -291,6 +291,41 @@ pub const THEMES: [Theme; 26] = [
             tier("Mammoth", '🦣'),
         ],
         facts: facts::fossils::FACTS,
+    },
+    // Our lineage and its relatives, in the order they first appear in the
+    // fossil record, by the age of the oldest fossils widely assigned to each
+    // (Smithsonian Human Origins dates where it gives them): Sahelanthropus
+    // (Toumaï, 7-6 million years ago), Orrorin (6), Ardipithecus (5.8),
+    // Australopithecus (4.2), Kenyanthropus (3.5), Paranthropus (2.7), Homo
+    // habilis (2.4), Homo erectus (1.9), Homo antecessor (over 0.8),
+    // Neanderthals (0.43, Sima de los Huesos), Homo naledi (0.335) and Homo
+    // sapiens (about 0.3, Jebel Irhoud). Sahelanthropus goes by its skull's
+    // nickname, because its genus name is too long for the panel. The order
+    // leaves out Denisovans and Homo floresiensis: their own fossils are younger
+    // than the oldest Homo sapiens, so they'd have to come after the top tier.
+    // Kenyanthropus, whose only skull is too distorted to settle whether it's
+    // its own genus, is the extra tier. The page draws these tiers as sprites.
+    // See web/src/sprites/.
+    Theme {
+        id: "hominins",
+        name: "Hominins",
+        win_message: "You became human!",
+        extra_tier: Some(4),
+        tiers: &[
+            tier("Toumaï", '💀'),
+            tier("Orrorin", '🦴'),
+            abbreviated_tier("Ardipith.", "Ardipithecus", '🌳'),
+            abbreviated_tier("Australop.", "Australopith", '👣'),
+            abbreviated_tier("Kenyanth.", "Kenyanthropus", '🪨'),
+            abbreviated_tier("Paranth.", "Paranthropus", '🥜'),
+            tier("H. habilis", '🔨'),
+            tier("H. erectus", '🔥'),
+            abbreviated_tier("H. antec.", "H. antecessor", '🧭'),
+            abbreviated_tier("Neandert.", "Neanderthal", '🦣'),
+            tier("H. naledi", '⭐'),
+            tier("H. sapiens", '🧍'),
+        ],
+        facts: facts::hominins::FACTS,
     },
     // Chinese dynasties in order, skipping the periods of division between
     // them. Xia, which archaeology hasn't confirmed, is the extra tier, so only
@@ -1439,24 +1474,25 @@ mod tests {
         assert_eq!(THEMES[5].id, "messages");
         assert_eq!(THEMES[6].id, "botany");
         assert_eq!(THEMES[7].id, "fossils");
-        assert_eq!(THEMES[8].id, "dynasties");
-        assert_eq!(THEMES[9].id, "phonemes");
-        assert_eq!(THEMES[10].id, "databases");
-        assert_eq!(THEMES[11].id, "indo-european");
-        assert_eq!(THEMES[12].id, "theories");
-        assert_eq!(THEMES[13].id, "syntax");
-        assert_eq!(THEMES[14].id, "philosophers");
-        assert_eq!(THEMES[15].id, "greek");
-        assert_eq!(THEMES[16].id, "revolution");
-        assert_eq!(THEMES[17].id, "cryptography");
-        assert_eq!(THEMES[18].id, "empires");
-        assert_eq!(THEMES[19].id, "scifi");
-        assert_eq!(THEMES[20].id, "chinese");
-        assert_eq!(THEMES[21].id, "indian");
-        assert_eq!(THEMES[22].id, "logic");
-        assert_eq!(THEMES[23].id, "fantasy-works");
-        assert_eq!(THEMES[24].id, "arabic");
-        assert_eq!(THEMES[25].id, "scifi-works");
+        assert_eq!(THEMES[8].id, "hominins");
+        assert_eq!(THEMES[9].id, "dynasties");
+        assert_eq!(THEMES[10].id, "phonemes");
+        assert_eq!(THEMES[11].id, "databases");
+        assert_eq!(THEMES[12].id, "indo-european");
+        assert_eq!(THEMES[13].id, "theories");
+        assert_eq!(THEMES[14].id, "syntax");
+        assert_eq!(THEMES[15].id, "philosophers");
+        assert_eq!(THEMES[16].id, "greek");
+        assert_eq!(THEMES[17].id, "revolution");
+        assert_eq!(THEMES[18].id, "cryptography");
+        assert_eq!(THEMES[19].id, "empires");
+        assert_eq!(THEMES[20].id, "scifi");
+        assert_eq!(THEMES[21].id, "chinese");
+        assert_eq!(THEMES[22].id, "indian");
+        assert_eq!(THEMES[23].id, "logic");
+        assert_eq!(THEMES[24].id, "fantasy-works");
+        assert_eq!(THEMES[25].id, "arabic");
+        assert_eq!(THEMES[26].id, "scifi-works");
         for theme in THEMES.iter().chain(&MIXED) {
             let count = theme.tiers.len();
             assert!(count == 11 || count == 12, "{}", theme.id);
@@ -1504,7 +1540,7 @@ mod tests {
             }
             assert!(theme.fits(&MODES[0]), "{}", theme.id);
         }
-        assert_eq!(THEMES[13].tiers.len(), 11); // Syntax
+        assert_eq!(THEMES[14].tiers.len(), 11); // Syntax
         let ids: std::collections::HashSet<_> = THEMES.iter().map(|t| t.id).collect();
         assert_eq!(ids.len(), THEMES.len());
         assert_eq!(THEMES[0].win_message, "You made a Universe!");
@@ -1515,24 +1551,25 @@ mod tests {
         assert_eq!(THEMES[5].win_message, "You built a Smartphone!");
         assert_eq!(THEMES[6].win_message, "You grew a Flower!");
         assert_eq!(THEMES[7].win_message, "You raised a Mammoth!");
-        assert_eq!(THEMES[8].win_message, "You reached the Qing!");
-        assert_eq!(THEMES[9].win_message, "You reached the glottis!");
-        assert_eq!(THEMES[10].win_message, "You built Spanner!");
-        assert_eq!(THEMES[11].win_message, "You reconstructed PIE!");
-        assert_eq!(THEMES[12].win_message, "You reached Optimality!");
-        assert_eq!(THEMES[13].win_message, "You found OSV!");
-        assert_eq!(THEMES[14].win_message, "You reached Sartre!");
-        assert_eq!(THEMES[15].win_message, "You reached Epicurus!");
-        assert_eq!(THEMES[16].win_message, "You reached 18 Brumaire!");
-        assert_eq!(THEMES[17].win_message, "You went post-quantum!");
-        assert_eq!(THEMES[18].win_message, "You built the British Empire!");
-        assert_eq!(THEMES[19].win_message, "You made Captain!");
-        assert_eq!(THEMES[20].win_message, "You reached Wang Yangming!");
-        assert_eq!(THEMES[21].win_message, "You reached Ramanuja!");
-        assert_eq!(THEMES[22].win_message, "You built a Turing machine!");
-        assert_eq!(THEMES[23].win_message, "You reached Hogwarts!");
-        assert_eq!(THEMES[24].win_message, "You reached Mulla Sadra!");
-        assert_eq!(THEMES[25].win_message, "You made first contact!");
+        assert_eq!(THEMES[8].win_message, "You became human!");
+        assert_eq!(THEMES[9].win_message, "You reached the Qing!");
+        assert_eq!(THEMES[10].win_message, "You reached the glottis!");
+        assert_eq!(THEMES[11].win_message, "You built Spanner!");
+        assert_eq!(THEMES[12].win_message, "You reconstructed PIE!");
+        assert_eq!(THEMES[13].win_message, "You reached Optimality!");
+        assert_eq!(THEMES[14].win_message, "You found OSV!");
+        assert_eq!(THEMES[15].win_message, "You reached Sartre!");
+        assert_eq!(THEMES[16].win_message, "You reached Epicurus!");
+        assert_eq!(THEMES[17].win_message, "You reached 18 Brumaire!");
+        assert_eq!(THEMES[18].win_message, "You went post-quantum!");
+        assert_eq!(THEMES[19].win_message, "You built the British Empire!");
+        assert_eq!(THEMES[20].win_message, "You made Captain!");
+        assert_eq!(THEMES[21].win_message, "You reached Wang Yangming!");
+        assert_eq!(THEMES[22].win_message, "You reached Ramanuja!");
+        assert_eq!(THEMES[23].win_message, "You built a Turing machine!");
+        assert_eq!(THEMES[24].win_message, "You reached Hogwarts!");
+        assert_eq!(THEMES[25].win_message, "You reached Mulla Sadra!");
+        assert_eq!(THEMES[26].win_message, "You made first contact!");
         assert_eq!(theme_index("scale"), Some(0));
         assert_eq!(theme_index("fantasy"), Some(1));
         assert_eq!(theme_index("minerals"), Some(2));
@@ -1541,24 +1578,25 @@ mod tests {
         assert_eq!(theme_index("messages"), Some(5));
         assert_eq!(theme_index("botany"), Some(6));
         assert_eq!(theme_index("fossils"), Some(7));
-        assert_eq!(theme_index("dynasties"), Some(8));
-        assert_eq!(theme_index("phonemes"), Some(9));
-        assert_eq!(theme_index("databases"), Some(10));
-        assert_eq!(theme_index("indo-european"), Some(11));
-        assert_eq!(theme_index("theories"), Some(12));
-        assert_eq!(theme_index("syntax"), Some(13));
-        assert_eq!(theme_index("philosophers"), Some(14));
-        assert_eq!(theme_index("greek"), Some(15));
-        assert_eq!(theme_index("revolution"), Some(16));
-        assert_eq!(theme_index("cryptography"), Some(17));
-        assert_eq!(theme_index("empires"), Some(18));
-        assert_eq!(theme_index("scifi"), Some(19));
-        assert_eq!(theme_index("chinese"), Some(20));
-        assert_eq!(theme_index("indian"), Some(21));
-        assert_eq!(theme_index("logic"), Some(22));
-        assert_eq!(theme_index("fantasy-works"), Some(23));
-        assert_eq!(theme_index("arabic"), Some(24));
-        assert_eq!(theme_index("scifi-works"), Some(25));
+        assert_eq!(theme_index("hominins"), Some(8));
+        assert_eq!(theme_index("dynasties"), Some(9));
+        assert_eq!(theme_index("phonemes"), Some(10));
+        assert_eq!(theme_index("databases"), Some(11));
+        assert_eq!(theme_index("indo-european"), Some(12));
+        assert_eq!(theme_index("theories"), Some(13));
+        assert_eq!(theme_index("syntax"), Some(14));
+        assert_eq!(theme_index("philosophers"), Some(15));
+        assert_eq!(theme_index("greek"), Some(16));
+        assert_eq!(theme_index("revolution"), Some(17));
+        assert_eq!(theme_index("cryptography"), Some(18));
+        assert_eq!(theme_index("empires"), Some(19));
+        assert_eq!(theme_index("scifi"), Some(20));
+        assert_eq!(theme_index("chinese"), Some(21));
+        assert_eq!(theme_index("indian"), Some(22));
+        assert_eq!(theme_index("logic"), Some(23));
+        assert_eq!(theme_index("fantasy-works"), Some(24));
+        assert_eq!(theme_index("arabic"), Some(25));
+        assert_eq!(theme_index("scifi-works"), Some(26));
         assert_eq!(theme_index("plants"), None); // retired
         assert_eq!(theme_index("notes"), None); // retired
         assert_eq!(theme_index("nope"), None);
@@ -1601,6 +1639,7 @@ mod tests {
             "Cave art|Cuneiform|Alphabet|Paper|Printing|Telegraph|Telephone|Radio|Television|Satellite|Smartphone",
             "Algae|Liverwort|Clubmoss|Fern|Horsetail|Seed fern|Moss|Conifer|Cycad|Ginkgo|Flower",
             "Trilobite|Anomalo.|Placoderm|Tiktaalik|Dimetrodon|Ichthyo.|Stegosaur|Archaeop.|Tyranno.|Smilodon|Mammoth",
+            "Toumaï|Orrorin|Ardipith.|Australop.|Paranth.|H. habilis|H. erectus|H. antec.|Neandert.|H. naledi|H. sapiens",
             "Shang|Zhou|Qin|Han|Jin|Sui|Tang|Song|Yuan|Ming|Qing",
             "Bilabial|Lip-teeth|Dental|Alveolar|Post-ridge|Retroflex|Palatal|Velar|Uvular|Pharyngeal|Glottal",
             "Punch card|IDS|IMS|System R|Oracle|Postgres|MySQL|SQLite|Bigtable|MongoDB|Spanner",

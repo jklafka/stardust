@@ -59,7 +59,7 @@ Keep game rules in `core` so they can be tested without a browser. Tests live in
 
 **Theme tree**
 - Only the root (Scale, the default) is unlocked at first, for new and existing players. A saved theme that's locked falls back to it.
-- Merges earn stardust (`dust_for_move`), which adds up across games and boards. Unlocking spends it, needs every required node unlocked, and is allowed at any time. Choosing a theme still follows `Game::can_switch_theme`.
+- Merges earn stardust (`dust_for_move`), which adds up across games and boards. Unlocking spends it, needs every required node unlocked, and is allowed only when switching themes is (`Game::can_unlock`).
 - `Game::theme_available` is the one place that decides whether a theme can be chosen: unlocked and fitting the board.
 - Unlocks are kept by theme id, so a node stays unlocked when what it requires changes.
 - Retiring a node means one line in `RETIRED` in `core/src/tree.rs`, with the id and cost it had: players who unlocked it get the cost back when their unlocks load, and the page saves again at once, which drops the id, so the refund happens once.

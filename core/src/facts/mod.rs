@@ -14,6 +14,7 @@ pub mod fantasy_works;
 pub mod fossils;
 pub mod fusion;
 pub mod greek;
+pub mod hominins;
 pub mod indian;
 pub mod indo_european;
 pub mod logic;

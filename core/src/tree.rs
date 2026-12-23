@@ -76,6 +76,7 @@ pub const TREE: &[Node] = &[
     node("cryptography", Science, STEP_3, &["minerals"]),
     node("botany", Life, STEP_1, &["scale"]),
     node("fossils", Life, STEP_2, &["botany"]),
+    node("hominins", Life, STEP_3, &["fossils"]),
     node("dynasties", History, STEP_1, &["scale"]),
     node("empires", History, STEP_2, &["dynasties"]),
     node("revolution", History, STEP_3, &["empires"]),
@@ -468,6 +469,7 @@ mod tests {
         assert_eq!(place("cryptography"), (3, 0));
         assert_eq!(place("botany"), (1, 1));
         assert_eq!(place("fossils"), (2, 1));
+        assert_eq!(place("hominins"), (3, 1));
         assert_eq!(place("dynasties"), (1, 2));
         assert_eq!(place("empires"), (2, 2));
         assert_eq!(place("revolution"), (3, 2));
